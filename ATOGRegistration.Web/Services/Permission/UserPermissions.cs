@@ -7,7 +7,7 @@ namespace ATOGRegistration.Web.Services.Permission
 {
     public class UserPermissions : IUserPermissions
     {
-        private const string SuperAdminRole = "Super Admin";
+        private const string SuperAdminRole = "ATOGRegistration SuperAdmin";
 
         // Short on purpose: the web app and the API are separate processes, so the API's own
         // cache invalidation does not reach this cache. Changes show up within this time.

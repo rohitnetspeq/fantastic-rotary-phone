@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using ATOGRegistration.DynamicDashboard.Configurations;
 using ATOGRegistration.DynamicDashboard.Data;
 using ATOGRegistration.DynamicDashboard.Services.Interfaces;
 
@@ -8,12 +10,14 @@ namespace ATOGRegistration.DynamicDashboard.Services
     {
         private readonly DynamicDashboardDbContext _db;
         private readonly ICurrentUserContext _currentUser;
+		private readonly DynamicDashboardScopeOptions _options;
 
-        public ReportAccessService(DynamicDashboardDbContext db, ICurrentUserContext currentUser)
+		public ReportAccessService(DynamicDashboardDbContext db, ICurrentUserContext currentUser, IOptions<DynamicDashboardScopeOptions> options)
         {
             _db = db;
             _currentUser = currentUser;
-        }
+			_options = options.Value;
+		}
 
         public async Task<bool> HasAccessAsync(long reportID, CancellationToken cancellationToken = default)
         {
@@ -22,7 +26,7 @@ namespace ATOGRegistration.DynamicDashboard.Services
 
             var userID = _currentUser.UserID;
             var roles = _currentUser.Roles.ToArray();
-            if (roles.Contains("Super Admin"))
+			if(roles.Any(role => _options.UnrestrictedRoles.Contains(role, StringComparer.OrdinalIgnoreCase)))
                 return true;
 
             return await _db.Reports

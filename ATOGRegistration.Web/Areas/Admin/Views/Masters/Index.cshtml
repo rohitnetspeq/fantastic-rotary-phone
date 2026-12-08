@@ -126,10 +126,10 @@
             Documents
         </button>
     </li>
-    @if (User.IsInRole("Super Admin"))
+    @if (User.IsInRole("ATOGRegistration SuperAdmin"))
     {
         <li class="nav-item" role="presentation">
-            @* Super Admin only (the action checks it too): which endpoint a form or a developer uses for a list's items *@
+            @* ATOGRegistration SuperAdmin only (the action checks it too): which endpoint a form or a developer uses for a list's items *@
             <button class="nav-link custom-pill"
                     id="pills-masters-guide-tab"
                     data-bs-toggle="pill"
@@ -223,7 +223,7 @@
                     $targetPane.html(html);
 
                     // EXAMPLE 3: can(). A user who may view this list but not change it gets a short explanation
-                    // for the missing Add/Edit/Delete buttons. (Super Admin always passes can(), so never sees it.)
+                    // for the missing Add/Edit/Delete buttons. (ATOGRegistration SuperAdmin always passes can(), so never sees it.)
                     const writeKey = $tab.data('write-permission');
                     if (writeKey && !can(writeKey)) {
                         $targetPane.prepend(

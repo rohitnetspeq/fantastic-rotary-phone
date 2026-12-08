@@ -31,8 +31,8 @@ namespace ATOGRegistration.Workflow.Tests
             foreach (var (user, role) in new[] { (Ro, "RO"), (Ri, "RI"), (Rc, "RC"), (Sdm, "SDM"), (Dc, "DC"), (Rs, "RS"),
                          (Operator, "Operator"), (MarriageOfficer, "Marriage Officer") })
                 _host.Directory.AddUser(user, "ATOGRegistration " + role, WfZoneLevel.District, 10);
-            // The samples' roles are the names created on Sikkim GO ("ATOGRegistration RO", …); Super Admin is not prefixed
-            _host.Directory.AddUser(Hod, "ATOGRegistration HOD").AddUser(Principal, "ATOGRegistration Principal").AddUser(Deo, "ATOGRegistration DEO").AddUser(Admin, "Super Admin");
+            // The samples' roles are the names created on Sikkim GO ("ATOGRegistration RO", …); ATOGRegistration SuperAdmin is not prefixed
+            _host.Directory.AddUser(Hod, "ATOGRegistration HOD").AddUser(Principal, "ATOGRegistration Principal").AddUser(Deo, "ATOGRegistration DEO").AddUser(Admin, "ATOGRegistration SuperAdmin");
         }
 
         public void Dispose() => _host.Dispose();

@@ -8,7 +8,7 @@ using System.Security.Claims;
 namespace ATOGRegistration.Api.Controllers
 {
     /// <summary>
-    /// The site's branding: read by every page, before sign-in too (anonymous); changed only by the Super Admin.
+    /// The site's branding: read by every page, before sign-in too (anonymous); changed only by the ATOGRegistration SuperAdmin.
     /// </summary>
     [Route("api/sitebranding")]
     [ApiController]
@@ -35,7 +35,7 @@ namespace ATOGRegistration.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Super Admin")]
+        [Authorize(Roles = "ATOGRegistration SuperAdmin")]
         public async Task<IActionResult> Save([FromBody] SiteBrandingSaveDto request, CancellationToken cancellationToken)
         {
             var result = await _branding.SaveAsync(request, User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, cancellationToken);

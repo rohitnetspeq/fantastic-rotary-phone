@@ -75,7 +75,7 @@ namespace ATOGRegistration.Web.Controllers
 
         /// <summary>
         /// Where a person goes after signing in when no page was asked for: the first of their roles listed in the Web
-        /// app's "StartPages" section ({ "Super Admin": "/Admin/Masters/Index" }), else "StartPages:Default", else "/".
+        /// app's "StartPages" section ({ "ATOGRegistration SuperAdmin": "/Admin/Masters/Index" }), else "StartPages:Default", else "/".
         /// </summary>
         private string StartPage(IEnumerable<string> roles)
         {

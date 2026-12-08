@@ -6,7 +6,7 @@ using ATOGRegistration.Shared.Models;
 
 namespace ATOGRegistration.Web.Controllers
 {
-    [Authorize(Roles = "Super Admin")]
+    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
     public class FormBuilderController : Controller
     {
         private readonly IHttpService _httpService;

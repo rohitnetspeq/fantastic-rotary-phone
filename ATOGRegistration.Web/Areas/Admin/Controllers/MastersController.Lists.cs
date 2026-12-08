@@ -15,8 +15,8 @@ namespace ATOGRegistration.Web.Areas.Admin.Controllers
     {
         public IActionResult GetMasterLists() => PartialView("MasterLists");
 
-        /// <summary>Developer guide (Super Admin only): the endpoints for a list's items, cascading and paging.</summary>
-        [Authorize(Roles = "Super Admin")]
+        /// <summary>Developer guide (ATOGRegistration SuperAdmin only): the endpoints for a list's items, cascading and paging.</summary>
+        [Authorize(Roles = "ATOGRegistration SuperAdmin")]
         public IActionResult GetMastersGuide() => PartialView("MastersGuide");
 
         [HttpGet]

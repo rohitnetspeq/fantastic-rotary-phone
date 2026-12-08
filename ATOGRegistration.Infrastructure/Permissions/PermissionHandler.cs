@@ -26,7 +26,7 @@ namespace ATOGRegistration.Infrastructure.Permissions
         protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
         {
             // 1. Super-admin bypass (Fast path)
-            if (context.User.IsInRole("Super Admin"))
+            if (context.User.IsInRole("ATOGRegistration SuperAdmin"))
             {
                 context.Succeed(requirement);
                 return;

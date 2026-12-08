@@ -1214,7 +1214,11 @@ const WidgetRenderer = (() => {
 		wrapper.append(canvas);
 		$container.append(wrapper);
 
-		const chartStyles = getComputedStyle(wrapper[0]);
+		// Resolve theme values from the dashboard/report root. Chart wrappers can
+		// live several levels below that root, and reading the root keeps report
+		// summary charts on the same palette as dashboard widgets.
+		const themeRoot = wrapper[0].closest("#dashboardGrid, #reportViewer") || wrapper[0];
+		const chartStyles = getComputedStyle(themeRoot);
 
 		const palette = colors.map((color, index) =>
 			chartStyles.getPropertyValue(`--dd-chart-color-${index + 1}`).trim() || color

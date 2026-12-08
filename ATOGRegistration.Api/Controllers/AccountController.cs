@@ -66,7 +66,7 @@ namespace ATOGRegistration.Api.Controllers
         }
 
         [HttpGet("users")]
-        [Authorize(Roles = "Super Admin")]
+        [Authorize(Roles = "ATOGRegistration SuperAdmin")]
         public async Task<IActionResult> Users()
         {
             var result = await _accountService.GetUsersAsync();
@@ -76,7 +76,7 @@ namespace ATOGRegistration.Api.Controllers
         }
 
         [HttpGet("userbyid/{id}")]
-        [Authorize(Roles = "Super Admin")]
+        [Authorize(Roles = "ATOGRegistration SuperAdmin")]
         public async Task<IActionResult> UserByID(string id)
         {
             var result = await _accountService.GetUserByIDAsync(id);

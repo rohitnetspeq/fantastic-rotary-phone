@@ -11,7 +11,7 @@ using ATOGRegistration.Web.Services.Permission;
 
 namespace ATOGRegistration.Web.Controllers
 {
-    [Authorize(Roles = "Super Admin")]
+    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
     public class PermissionController : Controller
     {
         private readonly IHttpService _httpService;

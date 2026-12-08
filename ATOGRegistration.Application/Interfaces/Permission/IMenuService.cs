@@ -14,7 +14,7 @@ namespace ATOGRegistration.Application.Interfaces.Permission
         /// <summary>The menu for one context, filtered for the signed-in user.</summary>
         Task<Result<List<MenuItemDto>>> GetUserMenuAsync(string context, ClaimsPrincipal user);
 
-        // ---- Super Admin management ----
+        // ---- ATOGRegistration SuperAdmin management ----
         Task<Result<List<MenuItemAdminDto>>> GetMenuItemsAsync(string context);
         Task<Result> SaveMenuItemAsync(MenuItemAdminDto dto);
         Task<Result> DeleteMenuItemAsync(int menuItemId);

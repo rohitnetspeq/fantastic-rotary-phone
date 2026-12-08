@@ -47,7 +47,7 @@ namespace ATOGRegistration.Infrastructure.Services
                 };
 
             // A draft (or a finished form whose fee is being paid) belongs to the user who created it: nobody else
-            // sees it (Super Admin and Admin included), in lists and in dashboard figures alike
+            // sees it (ATOGRegistration SuperAdmin and Admin included), in lists and in dashboard figures alike
             var currentUserId = _currentUserService.UserID;
             query = query.Where(x => (x.Application.Status != ApplicationStatus.Draft && x.Application.Status != ApplicationStatus.PaymentPending)
                 || x.Application.CreatedById == currentUserId);

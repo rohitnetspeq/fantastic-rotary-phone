@@ -8,7 +8,7 @@ namespace ATOGRegistration.Api.Controllers.Permission
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Super Admin")]
+    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
     public class PermissionController : ControllerBase
     {
         private readonly IPermissionService _permissionService;

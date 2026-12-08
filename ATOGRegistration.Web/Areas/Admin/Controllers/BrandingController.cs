@@ -9,9 +9,9 @@ namespace ATOGRegistration.Web.Areas.Admin.Controllers
 {
     /// <summary>
     /// Branding: the site's name, department, footer and logo, shown in the sidebar, the browser title, the footer and
-    /// the sign-in pages. Super Admin only.
+    /// the sign-in pages. ATOGRegistration SuperAdmin only.
     /// </summary>
-    [Authorize(Roles = "Super Admin")]
+    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
     public class BrandingController : AdminBaseController
     {
         private const long MaxLogoBytes = 512 * 1024;

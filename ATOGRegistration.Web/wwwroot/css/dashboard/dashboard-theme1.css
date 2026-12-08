@@ -3,7 +3,7 @@
    ======================================================== */
 
 /* Explicit scoped foundation: do not depend on root Bootstrap aliases. */
-#dashboardGrid,
+:is(#dashboardGrid, #reportViewer),
 #dashboardFilters,
 .dashboard-actions,
 .widget-drilldown-action-menu,
@@ -32,7 +32,7 @@
 }
 
 /* Theme integration */
-:where(#dashboardGrid, #dashboardFilters) {
+:where(:is(#dashboardGrid, #reportViewer), #dashboardFilters) {
     --bs-body-bg: #ffffff;
     --bs-body-color: #202e39;
     --bs-secondary-color: #52656b;
@@ -46,13 +46,13 @@
 }
 
 /* Dashboard canvas and EMMIS host layout integration. */
-.content-card:has(#dashboardGrid),
+.content-card:has(:is(#dashboardGrid, #reportViewer)),
 .container-fluid:has(> #dashboardAntiForgeryForm),
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     --dd-dashboard-bg: #eef3f2;
 }
 
-.content-card:has(#dashboardGrid) {
+.content-card:has(:is(#dashboardGrid, #reportViewer)) {
     background: var(--dd-dashboard-bg);
 }
 
@@ -60,7 +60,7 @@
    1. WIDGET CARDS
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     --dd-widget-header-min-height: 42px;
     --dd-widget-header-padding: 0.625rem 1rem;
     --dd-widget-body-padding: 0.75rem 1rem 1rem;
@@ -98,7 +98,7 @@
    2. KPI & METRIC WIDGETS
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     /* Metric widgets */
     --dd-metric-color: #203e70;
     --dd-metric-font-size: 2.125rem;
@@ -200,7 +200,7 @@
    ======================================================== */
 
 #dashboardFilters,
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     /* Filter container */
     --dd-filter-bg: #ffffff;
     --dd-filter-border-color: #dce5e4;
@@ -234,7 +234,7 @@
    4. WIDGET FILTER DISCLOSURE
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     --dd-filter-toggle-bg: #edf3fa;
     --dd-filter-toggle-color: #203e70;
     --dd-filter-toggle-border-color: #d4e1ef;
@@ -252,7 +252,7 @@
    5. BUTTONS & ACTIONS
    ======================================================== */
 
-#dashboardGrid,
+:is(#dashboardGrid, #reportViewer),
 #dashboardFilters,
 .dashboard-actions {
     /* Shared buttons */
@@ -318,7 +318,7 @@
    6. TABLE WIDGETS
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     --dd-table-bg: #ffffff;
     --dd-table-color: #202e39;
     --dd-table-border-color: #dce5e4;
@@ -351,7 +351,7 @@
    7. RESPONSIVE TABLE CARDS
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     /* Card container */
     --dd-table-card-bg: #ffffff;
     --dd-table-card-border-color: #dce5e4;
@@ -379,7 +379,7 @@
    8. STATUS BADGES
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     --dd-badge-radius: 50rem;
     --dd-badge-font-weight: 600;
     /* Primary */
@@ -422,7 +422,7 @@
    9. DROPDOWNS
    ======================================================== */
 
-#dashboardGrid,
+:is(#dashboardGrid, #reportViewer),
 .widget-drilldown-action-menu {
     /* Menu appearance */
     --dd-dropdown-bg: #ffffff;
@@ -455,7 +455,7 @@
    10. PAGINATION
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     /* General appearance */
     --dd-pagination-color: #52656b;
     --dd-pagination-font-size: 0.875rem;
@@ -501,7 +501,7 @@
    11. DRILL-DOWN & LOADERS
    ======================================================== */
 
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     --dd-drilldown-bg: #edf3fa;
     --dd-drilldown-border-color: #dce5e4;
     --dd-drilldown-border-width: 1px;
@@ -516,7 +516,7 @@
     --dd-drilldown-focus-outline: 3px solid #203e70;
 }
 
-#dashboardGrid,
+:is(#dashboardGrid, #reportViewer),
 #dashboardFilterConfigModal,
 #addWidgetModal,
 #widgetConfigModal {
@@ -533,7 +533,7 @@
 }
 
 /* Widget empty, warning and error states */
-#dashboardGrid {
+:is(#dashboardGrid, #reportViewer) {
     --dd-message-padding: 1rem;
     --dd-message-radius: 12px;
     --dd-message-border-width: 1px;
@@ -555,25 +555,25 @@
    12. ACCESSIBILITY
    ======================================================== */
 
-:where(#dashboardGrid, #dashboardFilters, .dashboard-actions) :focus-visible {
+:where(:is(#dashboardGrid, #reportViewer), #dashboardFilters, .dashboard-actions) :focus-visible {
     outline: 3px solid #203e70;
     outline-offset: 2px;
 }
 
 @media (pointer: coarse) {
-    :where(#dashboardGrid, #dashboardFilters, .dashboard-actions)
+    :where(:is(#dashboardGrid, #reportViewer), #dashboardFilters, .dashboard-actions)
     :is(.btn, .form-control, .form-select, .table-widget-filters-toggle, .widget-table-action) {
         min-height: var(--dd-touch-target-size);
         min-width: var(--dd-touch-target-size);
     }
-    :where(#dashboardGrid, .widget-drilldown-action-menu) .dropdown-item {
+    :where(:is(#dashboardGrid, #reportViewer), .widget-drilldown-action-menu) .dropdown-item {
         min-height: var(--dd-touch-target-size);
     }
 }
 
 /* High contrast integration */
 :where([data-contrast="high"], body.contrast-high)
-:where(#dashboardGrid, #dashboardFilters) .app-status {
+:where(:is(#dashboardGrid, #reportViewer), #dashboardFilters) .app-status {
     --dd-badge-bg: var(--gov-surface, #000000);
     --dd-badge-color: var(--gov-text, #ffffff);
     --dd-badge-border-width: 1px;
@@ -581,7 +581,7 @@
 }
 
 :where([data-contrast="high"], body.contrast-high)
-:where(#dashboardGrid) .widget-table-export {
+:where(:is(#dashboardGrid, #reportViewer)) .widget-table-export {
     --dd-export-color: #ffff00;
     --dd-export-border-color: #ffff00;
     --dd-export-hover-bg: #ffff00;
@@ -590,7 +590,7 @@
 }
 
 :where([data-contrast="high"], body.contrast-high)
-:where(#dashboardGrid) .widget-message {
+:where(:is(#dashboardGrid, #reportViewer)) .widget-message {
     --dd-message-variant-bg: var(--gov-surface, #000000);
     --dd-message-variant-color: var(--gov-text, #ffffff);
     --dd-message-variant-border-color: var(--gov-border, #ffffff);
@@ -598,7 +598,7 @@
 }
 
 /* Visible keyboard focus on the light widget header. */
-#dashboardGrid .dashboard-widget-header :focus-visible {
+:is(#dashboardGrid, #reportViewer) .dashboard-widget-header :focus-visible {
     outline: 3px solid #203e70;
     outline-offset: 2px;
 }

@@ -16,7 +16,7 @@
                         <th scope="col">NAME</th>
                         <th scope="col">PERIOD</th>
                         <th scope="col">STATUS</th>
-                        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                        @if (User.IsInRole("ATOGRegistration SuperAdmin") || User.IsInRole("Admin"))
                         {
                             <th scope="col" class="text-end pe-3"></th>
                         }
@@ -35,7 +35,7 @@
                                     @(item.Status ? "Open" : "Closed")
                                 </span>
                             </td>
-                            @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                            @if (User.IsInRole("ATOGRegistration SuperAdmin") || User.IsInRole("Admin"))
                             {
                             <td class="text-end ">
                                 <a role="button" data-id="@item.Id" class="action-link action-edit btn-edit-survey">Edit</a>

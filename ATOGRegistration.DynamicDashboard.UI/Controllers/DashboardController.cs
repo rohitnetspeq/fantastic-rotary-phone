@@ -5,6 +5,8 @@ using ATOGRegistration.DynamicDashboard.Contracts.ViewModels.Dashboard;
 using ATOGRegistration.DynamicDashboard.UI.Services.Abstractions;
 using ATOGRegistration.DynamicDashboard.Contracts.DTOs.DrillDown;
 using ATOGRegistration.DynamicDashboard.Contracts.Response;
+using Microsoft.Extensions.Options;
+using ATOGRegistration.DynamicDashboard.UI.Configurations;
 
 namespace ATOGRegistration.DynamicDashboard.UI.Controllers
 {
@@ -13,11 +15,13 @@ namespace ATOGRegistration.DynamicDashboard.UI.Controllers
     {
         private readonly IDashboardApiClient _dashboardApiClient;
         private readonly ILogger<DashboardController> _logger;
+		private readonly DynamicDashboardUIOptions _options;
 
-        public DashboardController(IDashboardApiClient dashboardApiClient, ILogger<DashboardController> logger)
+        public DashboardController(IDashboardApiClient dashboardApiClient, ILogger<DashboardController> logger, IOptions<DynamicDashboardUIOptions> options)
         {
             _dashboardApiClient = dashboardApiClient;
             _logger = logger;
+			_options = options.Value;
         }
 
         public async Task<IActionResult> Index(long? id, CancellationToken cancellationToken)
@@ -39,9 +43,9 @@ namespace ATOGRegistration.DynamicDashboard.UI.Controllers
                     response?.Message);
             }
 
-            ViewData["IsSuperAdmin"] = User.IsInRole("Super Admin");
+            ViewData["IsSuperAdmin"] = _options.SuperAdminRoles.Any(role => User.IsInRole(role));
 
-            return View("Index", model);
+			return View("Index", model);
         }
 
         [HttpPost]

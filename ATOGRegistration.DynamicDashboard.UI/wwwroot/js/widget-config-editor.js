@@ -1564,9 +1564,9 @@
                             <input type="number"
                                    class="form-control widget-config"
                                    data-config="pageSize"
-                                   min="5"
-                                   max="100"
-                                   value="${Number(config.pageSize ?? 10)}">
+                                   min="${this.isMatrixMode ? 50 : 5}"
+                                   max="${this.isMatrixMode ? 500 : 100}"
+                                   value="${Number(config.pageSize ?? isMatrixMode ? 50 : 10)}">
 
                         </div>
 

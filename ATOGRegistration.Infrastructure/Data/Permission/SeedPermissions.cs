@@ -105,7 +105,7 @@ namespace ATOGRegistration.Infrastructure.Data.Permission
 
                 if (catalogLookup.TryGetValue(key, out var catalogItem))
                 {
-                    // Super Admin edits are never overwritten
+                    // ATOGRegistration SuperAdmin edits are never overwritten
                     if (!catalogItem.IsDisplayNameCustomized)
                     {
                         catalogItem.ModuleName = moduleName;

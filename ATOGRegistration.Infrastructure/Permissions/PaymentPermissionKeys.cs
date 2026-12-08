@@ -5,7 +5,7 @@ namespace ATOGRegistration.Infrastructure.Permissions
     ///   Applications.Read  – see the fee and payments of an application
     ///   Applications.Write – pay (the payment module also checks the workflow is waiting for this user's payment),
     ///                        and save a fee assessment (the workflow checks the step assesses it)
-    ///   Payment.Manage     – merchant accounts, fee lines, transaction register (Super Admin passes automatically)
+    ///   Payment.Manage     – merchant accounts, fee lines, transaction register (ATOGRegistration SuperAdmin passes automatically)
     /// Gateway returns and webhooks are anonymous and verified by the gateway's hash/signature.
     /// A key changed in utblAppPermissions still takes precedence.
     /// </summary>

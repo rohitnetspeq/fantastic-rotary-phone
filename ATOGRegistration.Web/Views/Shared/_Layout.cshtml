@@ -34,7 +34,7 @@
                         </li>
                         @if (User.Identity!.IsAuthenticated)
                         {
-                            if(User.IsInRole("Super Admin"))
+                            if(User.IsInRole("ATOGRegistration SuperAdmin"))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-area="" asp-controller="Permission" asp-action="Index">Permissions</a>

@@ -101,7 +101,8 @@
 				'Report';
 
 			const $widget = $('<div class="dashboard-widget"></div>');
-			const $header = $('<div class="dashboard-widget-header"></div>').text(title);
+			const $header = $('<div class="dashboard-widget-header"></div>');
+			$header.append($('<span class="dashboard-widget-title"></span>').text(title));
 			const $body = $('<div class="dashboard-widget-body widget-content"></div>');
 
 			this.$table.before($widget);
@@ -871,10 +872,10 @@
 				const $searchWrapper = $toolbar.find('.widget-table-filter[data-field-key="searchTerm"]').closest('.input-group');
 				const $resetBtn = $(`
                     <button type="button"
-                            class="btn btn-sm btn-outline-secondary text-nowrap"
+                            class="btn btn-sm btn-outline-secondary text-nowrap widget-table-reset"
                             id="btnResetReportFilters"
                             title="Reset filters and search">
-                        <i class="fas fa-undo me-1"></i> Reset
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
                     </button>
                 `);
 
@@ -1110,10 +1111,10 @@
 
 					$rightActions.append(`
                 <button type="button"
-                        class="btn btn-sm btn-outline-secondary text-nowrap"
+                        class="btn btn-sm btn-outline-secondary text-nowrap widget-table-reset"
                         id="btnResetReportFilters"
                         title="Reset filters and search">
-                    <i class="fas fa-undo me-1"></i> Reset
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
                 </button>
             `);
 
@@ -1430,7 +1431,7 @@
 					hasPreviousPage: executionResult.hasPreviousPage ?? (page > 1),
 					hasNextPage: executionResult.hasNextPage ?? (page < totalPages),
 					contextId: this.widget.DashboardWidgetID,
-					pageSizes: [10, 25, 50, 100, 250]
+					pageSizes: [50, 100, 250, 500]
 				});
 
 				$paginationHost.append($pagination);
@@ -1486,7 +1487,7 @@
 			if (!$container.length) return;
 
 			if (typeof WidgetRenderer === 'undefined' || typeof WidgetRenderer.renderTable !== 'function') {
-				$container.html('<div class="alert alert-warning small mb-0">WidgetRenderer is not available.</div>');
+				$container.html('<div class="widget-message widget-message-warning small">WidgetRenderer is not available.</div>');
 				return;
 			}
 
@@ -1567,7 +1568,7 @@
 			} catch (error) {
 				if (version !== state.requestVersion) return;
 				console.error('Drill-through data request failed:', error);
-				$container.html(`<div class="alert alert-danger small mb-0">${this.escape(
+				$container.html(`<div class="widget-message widget-message-danger small">${this.escape(
 					error?.responseJSON?.message || error.message || 'Unable to load drill-through records.'
 				)}</div>`);
 			} finally {
@@ -2077,7 +2078,7 @@
 
 			if (!aggregationValues || typeof aggregationValues !== 'object' || Array.isArray(aggregationValues)) {
 				this.$summary.html(
-					'<div class="alert alert-light border small mb-0">' +
+					'<div class="widget-message widget-message-info small">' +
 					'Summary calculations are configured, but the report dataset has not returned aggregation results. ' +
 					'Aggregations must be calculated server-side across the complete filtered dataset.' +
 					'</div>'
@@ -2181,7 +2182,7 @@
 				const wideCard = ['List', 'BarChart', 'PieChart', 'DonutChart', 'LineChart'].includes(visualizationType);
 				const $column = $(`<div class="${wideCard ? 'col-12 col-xl-6' : 'col-12 col-sm-6 col-xl-3'}"></div>`);
 				const $shell = $('<div class="dashboard-widget h-100"></div>');
-				const $header = $('<div class="dashboard-widget-header d-flex justify-content-between align-items-center"></div>');
+				const $header = $('<div class="dashboard-widget-header dashboard-widget-title-text d-flex justify-content-between align-items-center"></div>');
 				const $body = $('<div class="dashboard-widget-body widget-content"></div>');
 				const $content = $('<div class="h-100"></div>');
 
@@ -2224,7 +2225,7 @@
 
 		showError(message) {
 			this.$table.html(
-				`<div class="alert alert-danger mb-0">${this.escape(message)}</div>`
+				`<div class="widget-message widget-message-danger">${this.escape(message)}</div>`
 			);
 		}
 		async refreshWithConfig(previewConfig = {}) {

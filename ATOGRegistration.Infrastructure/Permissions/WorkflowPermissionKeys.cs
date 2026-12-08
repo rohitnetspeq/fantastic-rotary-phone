@@ -9,7 +9,7 @@ namespace ATOGRegistration.Infrastructure.Permissions
     ///   Applications.Write  – take workflow actions (approve, return, …), mark generation/payment done
     ///   Dashboard.User.Read – workflow figures on dashboards
     ///   Workflow.Manage     – design workflows, services, statuses, users and roles, organisation, migration, admin move
-    ///                         (Super Admin passes automatically)
+    ///                         (ATOGRegistration SuperAdmin passes automatically)
     ///
     /// A key changed in utblAppPermissions still takes precedence.
     /// </summary>

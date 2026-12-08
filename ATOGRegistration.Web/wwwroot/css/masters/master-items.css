@@ -43,7 +43,7 @@
 .ml-mgr-list { max-height: 15rem; overflow-y: auto; }
 .ml-mgr-list .list-group-item { cursor: pointer; }
 
-/* Developer guide (Super Admin) */
+/* Developer guide (ATOGRegistration SuperAdmin) */
 .mg-guide section { scroll-margin-top: 1rem; }
 .mg-guide h5 { font-size: 1.05rem; }
 .mg-code { background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: .375rem; padding: .75rem 1rem; font-size: .8rem; white-space: pre; overflow-x: auto; margin-bottom: .75rem; }

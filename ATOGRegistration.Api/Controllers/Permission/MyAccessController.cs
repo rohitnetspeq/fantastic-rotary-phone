@@ -31,8 +31,8 @@ namespace ATOGRegistration.Api.Controllers
         [HttpGet("permissions")]
         public async Task<IActionResult> Permissions()
         {
-            // Super Admin passes every check (same rule as PermissionHandler), so no list is needed
-            if (User.IsInRole("Super Admin"))
+            // ATOGRegistration SuperAdmin passes every check (same rule as PermissionHandler), so no list is needed
+            if (User.IsInRole("ATOGRegistration SuperAdmin"))
             {
                 return Ok(ApiResponseDto<List<string>>.Ok(new List<string>()));
             }
