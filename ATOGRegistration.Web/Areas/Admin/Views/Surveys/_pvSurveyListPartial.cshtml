@@ -1,0 +1,68 @@
+@model ATOGRegistration.Shared.Models.PaginatedResult<ATOGRegistration.Application.DTOs.SurveyListItemDto>
+
+@{
+    var serialNumber = 0;
+}
+
+<div id="DataGrid">
+    @if (Model.Items.Count > 0)
+    {
+        <div class="table-responsive mb-3">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        @* <th scope="col">ID</th> *@
+                        <th scope="col">NAME</th>
+                        <th scope="col">PERIOD</th>
+                        <th scope="col">STATUS</th>
+                        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                        {
+                            <th scope="col" class="text-end pe-3"></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="">@(++serialNumber)</td>
+                            @* <td class="text-muted font-monospace small">@item.Id</td> *@
+                            <td class="text-muted font-monospace small">@item.Name</td>
+                            <td class="text-muted font-monospace small">@item.Period</td>
+                            <td class="text-muted font-monospace small">
+                                <span class="badge @(item.Status ? "badge-active" : "badge-inactive")">
+                                    @(item.Status ? "Open" : "Closed")
+                                </span>
+                            </td>
+                            @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                            {
+                            <td class="text-end ">
+                                <a role="button" data-id="@item.Id" class="action-link action-edit btn-edit-survey">Edit</a>
+                                @* <a role="button" data-id="@item.Id" class="action-link action-delete btn-delete-survey">Delete</a> *@
+                            </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            No dashboards found.
+        </div>
+    }
+
+    <div class="ns-grid-pager" data-sks-target="#DataGrid">
+        <div class="row">
+            <div class="d-none d-sm-block col-md-3 col-sm-3">
+                @Model.TotalCount &nbsp;Record(s)
+            </div>
+            <div class="col-md-9 col-sm-9 ns-pagination text-right" data-sks-target="#DataGrid" data-sks-actionlink="@Url.Action("Index", "DashboardAdmin", new { Area = "Dashboard" })">
+                @Html.PageLinks(Model, x => Url.Action("Index", "DashboardAdmin", new { Area = "Dashboard", PageNo = x, PageSize = Model.PageSize, SearchTerm = Context.Request.Query["SearchTerm"] }))
+            </div>
+        </div>
+    </div>
+</div>

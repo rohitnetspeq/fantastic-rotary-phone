@@ -1,0 +1,604 @@
+/* ========================================================
+   DYNAMIC DASHBOARD - EMMIS MODERN NAVY & SAGE - HOST THEME ADAPTER
+   ======================================================== */
+
+/* Explicit scoped foundation: do not depend on root Bootstrap aliases. */
+#dashboardGrid,
+#dashboardFilters,
+.dashboard-actions,
+.widget-drilldown-action-menu,
+#dashboardFilterConfigModal,
+#addWidgetModal,
+#widgetConfigModal {
+    --dd-primary: #203e70;
+    --dd-primary-hover: #162d54;
+    --dd-primary-light: #edf3fa;
+    --dd-primary-contrast: #ffffff;
+    --dd-surface: #ffffff;
+    --dd-surface-secondary: #f4f7f6;
+    --dd-text: #202e39;
+    --dd-text-heading: #203e70;
+    --dd-text-muted: #52656b;
+    --dd-border-color: #dce5e4;
+    --dd-border-width: 1px;
+    --dd-radius-sm: 10px;
+    --dd-radius-md: 10px;
+    --dd-radius-lg: 14px;
+    --dd-success: #006b58;
+    --dd-danger: #ba1a1a;
+    --dd-warning: #87521e;
+    --dd-focus-outline: 3px solid #203e70;
+    --dd-focus-ring: 0 0 0 3px rgba(32, 62, 112, 0.22);
+}
+
+/* Theme integration */
+:where(#dashboardGrid, #dashboardFilters) {
+    --bs-body-bg: #ffffff;
+    --bs-body-color: #202e39;
+    --bs-secondary-color: #52656b;
+    --bs-border-width: 1px;
+    --bs-border-color: #dce5e4;
+    --bs-border-radius: 10px;
+    --bs-tertiary-bg: #f4f7f6;
+    --bs-primary: #203e70;
+    font-family: inherit;
+    color: #202e39;
+}
+
+/* Dashboard canvas and EMMIS host layout integration. */
+.content-card:has(#dashboardGrid),
+.container-fluid:has(> #dashboardAntiForgeryForm),
+#dashboardGrid {
+    --dd-dashboard-bg: #eef3f2;
+}
+
+.content-card:has(#dashboardGrid) {
+    background: var(--dd-dashboard-bg);
+}
+
+/* ========================================================
+   1. WIDGET CARDS
+   ======================================================== */
+
+#dashboardGrid {
+    --dd-widget-header-min-height: 42px;
+    --dd-widget-header-padding: 0.625rem 1rem;
+    --dd-widget-body-padding: 0.75rem 1rem 1rem;
+    --dd-metric-text-align: left;
+    --dd-metric-decoration-display: none;
+    --dd-gauge-size: 180px;
+    --dd-gauge-stroke-width: 12;
+    --dd-gauge-value-size: 2rem;
+    --dd-progress-height: 6px;
+    --dd-progress-fill-bg: #203e70;
+    --dd-progress-item-gap: 0.625rem;
+    --dd-list-item-bg: #ffffff;
+    --dd-list-item-padding: 0.625rem 0.75rem;
+    --dd-list-item-gap: 0.5rem;
+    --dd-list-item-radius: 8px;
+    --dd-list-item-border-width: 1px;
+    --dd-list-last-item-border-width: 1px;
+    --dd-drilldown-radius: 10px;
+    --dd-badge-padding: 0.35em 0.8em;
+    --dd-pagination-mobile-button-size: 40px;
+    --dd-widget-bg: #ffffff;
+    --dd-widget-color: #202e39;
+    --dd-widget-border-width: 1px;
+    --dd-widget-border-color: #dce5e4;
+    --dd-widget-radius: 14px;
+    --dd-widget-shadow: 0 1px 2px rgba(24, 48, 59, 0.04), 0 4px 14px rgba(24, 48, 59, 0.06);
+    --dd-widget-header-bg: #ffffff;
+    --dd-widget-header-color: #203e70;
+    --dd-widget-header-border-color: transparent;
+    --dd-widget-title-size: 0.9375rem;
+    --dd-widget-title-weight: 600;
+    --dd-widget-body-bg: #ffffff;
+}
+/* ========================================================
+   2. KPI & METRIC WIDGETS
+   ======================================================== */
+
+#dashboardGrid {
+    /* Metric widgets */
+    --dd-metric-color: #203e70;
+    --dd-metric-font-size: 2.125rem;
+    --dd-metric-mobile-font-size: 1.75rem;
+    --dd-metric-font-weight: 750;
+    --dd-metric-line-height: 1.1;
+    --dd-metric-value-margin: 0;
+    --dd-metric-label-color: #52656b;
+    --dd-metric-label-size: 0.8125rem;
+    --dd-metric-label-weight: 500;
+    --dd-metric-label-transform: none;
+    --dd-metric-label-spacing: 0.01em;
+    --dd-metric-subtitle-color: #52656b;
+    --dd-metric-subtitle-size: 0.8125rem;
+    /* Modern metric presentation */
+    --dd-metric-gap: 0.875rem;
+    --dd-metric-horizontal-align: start;
+    --dd-metric-icon-size: 3rem;
+    --dd-metric-icon-font-size: 1.25rem;
+    --dd-metric-icon-radius: 12px;
+    --dd-metric-icon-bg: #e5f2ef;
+    --dd-metric-icon-color: #006b58;
+    --dd-metric-decoration-size: 5.5rem;
+    --dd-metric-decoration-offset: -2rem;
+    --dd-metric-decoration-color: #203e70;
+    --dd-metric-decoration-opacity: 0.06;
+    /* Gauge widgets */
+    --dd-gauge-track-color: #dce5e4;
+    --dd-gauge-fill-color: #203e70;
+    --dd-gauge-value-color: #203e70;
+    --dd-gauge-label-color: #52656b;
+    /* Progress widgets */
+    --dd-progress-track-bg: #dce5e4;
+    --dd-progress-label-color: #202e39;
+    --dd-progress-value-color: #52656b;
+    --dd-progress-value-weight: 600;
+    --dd-progress-radius: 10px;
+    /* List widgets */
+    --dd-list-item-color: #202e39;
+    --dd-list-item-border-color: #dce5e4;
+    --dd-list-item-hover-bg: #f4f7f6;
+    --dd-list-primary-color: #203e70;
+    --dd-list-label-color: #202e39;
+    --dd-list-value-color: #52656b;
+    /* Chart widgets */
+    --dd-chart-bg: transparent;
+    --dd-chart-color-1: #203e70;
+    --dd-chart-color-2: #168477;
+    --dd-chart-color-3: #b47b36;
+    --dd-chart-color-4: #b65c68;
+    --dd-chart-color-5: #7869a5;
+    --dd-chart-color-6: #557e52;
+    --dd-chart-color-7: #a76b83;
+    --dd-chart-color-8: #47849c;
+    /* Bar chart appearance */
+    --dd-chart-bar-radius: 6;
+    --dd-chart-bar-border-width: 0;
+    --dd-chart-bar-percentage: 0.55;
+    --dd-chart-category-percentage: 0.8;
+    /* Line chart appearance */
+    --dd-chart-line-width: 2.5;
+    --dd-chart-line-tension: 0.25;
+    --dd-chart-point-radius: 3;
+    --dd-chart-point-hover-radius: 5;
+    /* Pie & doughnut appearance */
+    --dd-chart-segment-border-color: #ffffff;
+    --dd-chart-segment-border-width: 2;
+    --dd-chart-segment-spacing: 2;
+    --dd-chart-segment-hover-offset: 6;
+    --dd-chart-doughnut-cutout: 72%;
+    /* Chart typography and axes */
+    --dd-chart-font-size: 12;
+    --dd-chart-font-weight: 400;
+    --dd-chart-text-color: #52656b;
+    --dd-chart-grid-color: #e8eeed;
+    --dd-chart-axis-color: #dce5e4;
+    /* Chart legend */
+    --dd-chart-legend-color: #202e39;
+    --dd-chart-legend-font-size: 12;
+    --dd-chart-legend-box-width: 9;
+    --dd-chart-legend-box-height: 9;
+    --dd-chart-legend-padding: 12;
+    --dd-chart-legend-point-style: true;
+    /* Chart tooltip */
+    --dd-chart-tooltip-bg: #ffffff;
+    --dd-chart-tooltip-title-color: #203e70;
+    --dd-chart-tooltip-color: #202e39;
+    --dd-chart-tooltip-border-color: #dce5e4;
+    --dd-chart-tooltip-border-width: 1;
+    --dd-chart-tooltip-radius: 10;
+    --dd-chart-tooltip-padding: 10;
+    /* Chart animation */
+    --dd-chart-animation-duration: 300;
+    --dd-chart-animation-easing: easeOutQuart;
+}
+
+/* ========================================================
+   3. DASHBOARD FILTERS
+   ======================================================== */
+
+#dashboardFilters,
+#dashboardGrid {
+    /* Filter container */
+    --dd-filter-bg: #ffffff;
+    --dd-filter-border-color: #dce5e4;
+    --dd-filter-radius: 14px;
+    --dd-filter-shadow: 0 1px 2px rgba(24, 48, 59, 0.04), 0 4px 14px rgba(24, 48, 59, 0.05);
+    /* Filter labels */
+    --dd-filter-label-color: #203e70;
+    --dd-filter-label-size: 0.8125rem;
+    --dd-filter-label-weight: 600;
+    /* Filter controls */
+    --dd-filter-control-bg: #ffffff;
+    --dd-filter-control-color: #202e39;
+    --dd-filter-control-border-color: #dce5e4;
+    --dd-filter-control-border-width: 1px;
+    --dd-filter-control-radius: 8px;
+    --dd-filter-control-font-size: 0.875rem;
+    --dd-filter-control-line-height: 1.5;
+    --dd-filter-control-min-height: 40px;
+    --dd-filter-control-padding-y: 0.375rem;
+    --dd-filter-control-padding-x: 0.625rem;
+    --dd-filter-select-padding-end: 2.25rem;
+    --dd-filter-placeholder-color: #52656b;
+    /* Focus and disabled states */
+    --dd-filter-focus-border-color: #203e70;
+    --dd-filter-focus-ring: 0 0 0 3px rgba(32, 62, 112, 0.22);
+    --dd-filter-disabled-bg: #f4f7f6;
+    --dd-filter-disabled-color: #52656b;
+}
+
+/* ========================================================
+   4. WIDGET FILTER DISCLOSURE
+   ======================================================== */
+
+#dashboardGrid {
+    --dd-filter-toggle-bg: #edf3fa;
+    --dd-filter-toggle-color: #203e70;
+    --dd-filter-toggle-border-color: #d4e1ef;
+    --dd-filter-toggle-radius: 8px;
+    --dd-filter-toggle-font-size: 0.8125rem;
+    --dd-filter-toggle-weight: 600;
+    --dd-filter-toggle-active-bg: #edf3fa;
+    --dd-filter-toggle-active-color: #203e70;
+    /* Active filter count */
+    --dd-filter-count-bg: #203e70;
+    --dd-filter-count-color: #ffffff;
+    --dd-filter-count-padding-x: 0.25rem;
+}
+/* ========================================================
+   5. BUTTONS & ACTIONS
+   ======================================================== */
+
+#dashboardGrid,
+#dashboardFilters,
+.dashboard-actions {
+    /* Shared buttons */
+    --dd-button-radius: 10px;
+    --dd-button-font-weight: 600;
+    /* Compact buttons */
+    --dd-button-sm-radius: 8px;
+    --dd-button-sm-font-size: 0.8125rem;
+    --dd-button-sm-padding: 0.35rem 0.85rem;
+    /* Primary buttons */
+    --dd-button-primary-bg: #203e70;
+    --dd-button-primary-color: #ffffff;
+    --dd-button-primary-border-color: #203e70;
+    --dd-button-primary-hover-bg: #162d54;
+    --dd-button-primary-hover-color: #ffffff;
+    --dd-button-primary-hover-border-color: #162d54;
+    /* Outline buttons */
+    --dd-button-outline-color: #203e70;
+    --dd-button-outline-border-color: #203e70;
+    --dd-button-outline-hover-bg: #203e70;
+    --dd-button-outline-hover-color: #ffffff;
+    --dd-button-outline-hover-border-color: #203e70;
+    /* Export */
+    --dd-export-color: #006b58;
+    --dd-export-border-color: #006b58;
+    --dd-export-hover-bg: #006b58;
+    --dd-export-hover-color: #ffffff;
+    --dd-export-hover-border-color: #006b58;
+    /* Reset and back */
+    --dd-reset-color: #52656b;
+    --dd-reset-border-color: #dce5e4;
+    --dd-reset-hover-bg: #f4f7f6;
+    --dd-reset-hover-color: #202e39;
+    --dd-reset-hover-border-color: #52656b;
+    /* Save layout */
+    --dd-save-bg: #006b58;
+    --dd-save-color: #ffffff;
+    --dd-save-border-color: #006b58;
+    --dd-save-hover-bg: #005345;
+    --dd-save-hover-border-color: #005345;
+    /* Unsaved layout */
+    --dd-save-warning-bg: #fffbeb;
+    --dd-save-warning-color: #92400e;
+    --dd-save-warning-border-color: #87521e;
+    --dd-save-warning-hover-bg: #fef3c7;
+    --dd-save-warning-hover-color: #92400e;
+    --dd-save-warning-hover-border-color: #87521e;
+    /* Widget menu */
+    --dd-menu-button-bg: transparent;
+    --dd-menu-button-color: #52656b;
+    --dd-menu-button-border-color: transparent;
+    --dd-menu-button-hover-bg: #edf3fa;
+    --dd-menu-button-hover-color: #203e70;
+    --dd-menu-button-hover-border-color: #d4e1ef;
+    /* Table actions */
+    --dd-table-action-color: #203e70;
+    --dd-table-action-hover-color: #162d54;
+    --dd-table-action-font-size: 0.8125rem;
+    --dd-table-action-weight: 600;
+}
+
+/* ========================================================
+   6. TABLE WIDGETS
+   ======================================================== */
+
+#dashboardGrid {
+    --dd-table-bg: #ffffff;
+    --dd-table-color: #202e39;
+    --dd-table-border-color: #dce5e4;
+    --dd-table-font-size: 0.875rem;
+    /* Table headers */
+    --dd-table-header-bg: #f4f7f6;
+    --dd-table-header-color: #40576a;
+    --dd-table-header-border-color: #dce5e4;
+    --dd-table-header-font-size: 0.75rem;
+    --dd-table-header-font-weight: 600;
+    --dd-table-header-text-transform: uppercase;
+    --dd-table-header-letter-spacing: 0.025em;
+    --dd-table-header-padding: 0.5rem 0.75rem;
+    --dd-table-cell-padding: 0.5rem 0.75rem;
+    /* Row appearance */
+    --dd-table-striped-bg: #f8faf9;
+    --dd-table-hover-bg: #edf3fa;
+    /* Sorting controls */
+    --dd-table-sort-icon-color: #52656b;
+    --dd-table-sort-active-color: #203e70;
+    --dd-table-sort-hover-color: #203e70;
+    /* Table cell progress */
+    --dd-table-progress-height: 8px;
+    --dd-table-progress-track-bg: #dce5e4;
+    --dd-table-progress-fill-bg: #006b58;
+    --dd-table-progress-radius: 50rem;
+}
+
+/* ========================================================
+   7. RESPONSIVE TABLE CARDS
+   ======================================================== */
+
+#dashboardGrid {
+    /* Card container */
+    --dd-table-card-bg: #ffffff;
+    --dd-table-card-border-color: #dce5e4;
+    --dd-table-card-border-width: 1px;
+    --dd-table-card-radius: 12px;
+    --dd-table-card-shadow: 0 1px 3px rgba(24, 48, 59, 0.06);
+    --dd-table-card-padding: 0.875rem;
+    --dd-table-card-gap: 0.75rem;
+    /* Field layout */
+    --dd-table-card-field-padding: 0.5rem 0;
+    --dd-table-card-field-gap: 0.75rem;
+    --dd-table-card-separator-color: #dce5e4;
+    --dd-table-card-separator-width: 1px;
+    /* Field labels */
+    --dd-table-card-label-width: 38%;
+    --dd-table-card-label-color: #52656b;
+    --dd-table-card-label-size: 0.8125rem;
+    --dd-table-card-label-weight: 600;
+    /* Field values */
+    --dd-table-card-value-color: #202e39;
+    --dd-table-card-value-size: 0.875rem;
+    --dd-table-card-value-weight: 400;
+}
+/* ========================================================
+   8. STATUS BADGES
+   ======================================================== */
+
+#dashboardGrid {
+    --dd-badge-radius: 50rem;
+    --dd-badge-font-weight: 600;
+    /* Primary */
+    --dd-badge-primary-bg: #e0e9f5;
+    --dd-badge-primary-color: #203e70;
+    /* Success */
+    --dd-badge-success-bg: #dcfce7;
+    --dd-badge-success-color: #166534;
+    /* Warning */
+    --dd-badge-warning-bg: #fef3c7;
+    --dd-badge-warning-color: #92400e;
+    /* Danger */
+    --dd-badge-danger-bg: #fee2e2;
+    --dd-badge-danger-color: #991b1b;
+    /* Info */
+    --dd-badge-info-bg: #e0f2fe;
+    --dd-badge-info-color: #0369a1;
+    /* Secondary */
+    --dd-badge-secondary-bg: #dce5e4;
+    --dd-badge-secondary-color: #34483f;
+    /* Dark */
+    --dd-badge-dark-bg: #343a40;
+    --dd-badge-dark-color: #ffffff;
+    /* Purple */
+    --dd-badge-purple-bg: #ece6ff;
+    --dd-badge-purple-color: #5b3cc4;
+    /* Form type badges */
+    --dd-form-type-min-height: 1.375rem;
+    --dd-form-type-padding: 0.1875rem 0.5625rem;
+    --dd-form-type-font-size: 0.6875rem;
+    --dd-form-type-font-weight: 500;
+    --dd-form-type-line-height: 1;
+    --dd-badge-form-a-bg: #edf3fa;
+    --dd-badge-form-a-color: #203e70;
+    --dd-badge-form-b-bg: #f4f7f6;
+    --dd-badge-form-b-color: #52656b;
+}
+
+/* ========================================================
+   9. DROPDOWNS
+   ======================================================== */
+
+#dashboardGrid,
+.widget-drilldown-action-menu {
+    /* Menu appearance */
+    --dd-dropdown-bg: #ffffff;
+    --dd-dropdown-color: #202e39;
+    --dd-dropdown-border-width: 1px;
+    --dd-dropdown-border-color: #dce5e4;
+    --dd-dropdown-radius: 10px;
+    --dd-dropdown-shadow: 0 4px 8px rgba(24, 48, 59, 0.06), 0 12px 28px rgba(24, 48, 59, 0.12);
+    --dd-dropdown-font-size: 0.8125rem;
+    /* Menu items */
+    --dd-dropdown-item-font-weight: 500;
+    --dd-dropdown-item-padding: 0.375rem 1rem;
+    /* Hover and active states */
+    --dd-dropdown-hover-bg: #edf3fa;
+    --dd-dropdown-hover-color: #203e70;
+    --dd-dropdown-active-bg: #203e70;
+    --dd-dropdown-active-color: #ffffff;
+    /* Disabled state */
+    --dd-dropdown-disabled-color: #52656b;
+    /* Divider */
+    --dd-dropdown-divider-color: #dce5e4;
+    /* Action icons */
+    --dd-dropdown-configure-icon-color: #203e70;
+    --dd-dropdown-remove-icon-color: #ba1a1a;
+    /* Focus */
+    --dd-dropdown-focus-outline: 3px solid #203e70;
+}
+
+/* ========================================================
+   10. PAGINATION
+   ======================================================== */
+
+#dashboardGrid {
+    /* General appearance */
+    --dd-pagination-color: #52656b;
+    --dd-pagination-font-size: 0.875rem;
+    /* Record information */
+    --dd-pagination-info-color: #52656b;
+    --dd-pagination-info-weight: 400;
+    /* Page buttons */
+    --dd-pagination-button-bg: #ffffff;
+    --dd-pagination-button-color: #202e39;
+    --dd-pagination-button-border-color: #dce5e4;
+    --dd-pagination-button-radius: 8px;
+    --dd-pagination-button-size: 36px;
+    /* Hover */
+    --dd-pagination-hover-bg: #edf3fa;
+    --dd-pagination-hover-color: #203e70;
+    --dd-pagination-hover-border-color: #203e70;
+    /* Active page */
+    --dd-pagination-active-bg: #203e70;
+    --dd-pagination-active-color: #ffffff;
+    --dd-pagination-active-border-color: #203e70;
+    --dd-pagination-active-weight: 600;
+    /* Disabled buttons */
+    --dd-pagination-disabled-bg: #f4f7f6;
+    --dd-pagination-disabled-color: #52656b;
+    --dd-pagination-disabled-border-color: #dce5e4;
+    --dd-pagination-disabled-opacity: 0.45;
+    /* Ellipsis */
+    --dd-pagination-ellipsis-color: #52656b;
+    /* Page size */
+    --dd-pagination-size-label-color: #52656b;
+    --dd-pagination-select-bg: #ffffff;
+    --dd-pagination-select-color: #202e39;
+    --dd-pagination-select-border-color: #dce5e4;
+    --dd-pagination-select-radius: 8px;
+    --dd-pagination-select-height: 36px;
+    /* Focus */
+    --dd-pagination-focus-border-color: #203e70;
+    --dd-pagination-focus-outline: 3px solid #203e70;
+    --dd-pagination-focus-ring: none;
+}
+
+/* ========================================================
+   11. DRILL-DOWN & LOADERS
+   ======================================================== */
+
+#dashboardGrid {
+    --dd-drilldown-bg: #edf3fa;
+    --dd-drilldown-border-color: #dce5e4;
+    --dd-drilldown-border-width: 1px;
+    --dd-drilldown-gap: 0.5rem;
+    --dd-drilldown-padding: 0.375rem 0.5rem;
+    --dd-drilldown-margin-bottom: 0.5rem;
+    --dd-drilldown-color: #52656b;
+    --dd-drilldown-font-size: 0.75rem;
+    --dd-drilldown-font-weight: 400;
+    --dd-drilldown-line-height: 1.5;
+    --dd-drilldown-hover-bg: #edf3fa;
+    --dd-drilldown-focus-outline: 3px solid #203e70;
+}
+
+#dashboardGrid,
+#dashboardFilterConfigModal,
+#addWidgetModal,
+#widgetConfigModal {
+    --dd-loader-bg: rgba(255, 255, 255, 0.75);
+    --dd-loader-color: #52656b;
+    --dd-loader-spinner-color: #203e70;
+    --dd-loader-font-size: 0.875rem;
+    --dd-loader-font-weight: 500;
+    --dd-loader-spinner-size: 1.5rem;
+    --dd-loader-spinner-border-width: 0.2em;
+    --dd-loader-gap: 0.75rem;
+    --dd-modal-loader-padding: 1.5rem 0;
+    --dd-button-spinner-gap: 0.25rem;
+}
+
+/* Widget empty, warning and error states */
+#dashboardGrid {
+    --dd-message-padding: 1rem;
+    --dd-message-radius: 12px;
+    --dd-message-border-width: 1px;
+    --dd-message-font-size: 0.875rem;
+    --dd-message-font-weight: 400;
+    --dd-message-line-height: 1.5;
+    --dd-empty-bg: #f8faf9;
+    --dd-empty-color: #52656b;
+    --dd-empty-border-color: #dce5e4;
+    --dd-empty-text-align: center;
+    --dd-warning-message-bg: #fffbeb;
+    --dd-warning-message-color: #92400e;
+    --dd-warning-message-border-color: #fcd34d;
+    --dd-error-bg: #fff1f2;
+    --dd-error-color: #ba1a1a;
+    --dd-error-border-color: #fda4af;
+}
+/* ========================================================
+   12. ACCESSIBILITY
+   ======================================================== */
+
+:where(#dashboardGrid, #dashboardFilters, .dashboard-actions) :focus-visible {
+    outline: 3px solid #203e70;
+    outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+    :where(#dashboardGrid, #dashboardFilters, .dashboard-actions)
+    :is(.btn, .form-control, .form-select, .table-widget-filters-toggle, .widget-table-action) {
+        min-height: var(--dd-touch-target-size);
+        min-width: var(--dd-touch-target-size);
+    }
+    :where(#dashboardGrid, .widget-drilldown-action-menu) .dropdown-item {
+        min-height: var(--dd-touch-target-size);
+    }
+}
+
+/* High contrast integration */
+:where([data-contrast="high"], body.contrast-high)
+:where(#dashboardGrid, #dashboardFilters) .app-status {
+    --dd-badge-bg: var(--gov-surface, #000000);
+    --dd-badge-color: var(--gov-text, #ffffff);
+    --dd-badge-border-width: 1px;
+    --dd-badge-border-color: var(--gov-border, #ffffff);
+}
+
+:where([data-contrast="high"], body.contrast-high)
+:where(#dashboardGrid) .widget-table-export {
+    --dd-export-color: #ffff00;
+    --dd-export-border-color: #ffff00;
+    --dd-export-hover-bg: #ffff00;
+    --dd-export-hover-color: #000000;
+    --dd-export-hover-border-color: #ffff00;
+}
+
+:where([data-contrast="high"], body.contrast-high)
+:where(#dashboardGrid) .widget-message {
+    --dd-message-variant-bg: var(--gov-surface, #000000);
+    --dd-message-variant-color: var(--gov-text, #ffffff);
+    --dd-message-variant-border-color: var(--gov-border, #ffffff);
+    --dd-message-border-width: 1px;
+}
+
+/* Visible keyboard focus on the light widget header. */
+#dashboardGrid .dashboard-widget-header :focus-visible {
+    outline: 3px solid #203e70;
+    outline-offset: 2px;
+}

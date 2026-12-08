@@ -1,0 +1,2110 @@
+﻿/*
+ * Dynamic Dashboard
+ * Bootstrap 5 supplies the theme, colors, typography, controls and utilities.
+ * This file contains only layout and behavior for dashboard-specific elements.
+ */
+
+/* Dashboard layout */
+:where(#dashboardGrid) {
+    background: var(--dd-dashboard-bg, transparent);
+    padding: var(--dd-dashboard-padding, 0);
+}
+:where(.container-fluid:has(> #dashboardAntiForgeryForm)) {
+    background: var(--dd-dashboard-bg, transparent);
+}
+:where(.card:has(> .card-body #dashboardGrid) > .card-header) {
+    background: var(--dd-dashboard-bg, transparent);
+}
+
+/* Dashboard widget layout */
+.dashboard-widget {
+    font-family: var(--dd-font-family, inherit);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--dd-font-family, inherit);
+    color: var(--dd-widget-color, var(--dd-text));
+    border: var(--dd-widget-border-width, var(--dd-border-width)) solid var(--dd-widget-border-color, var(--dd-border-color));
+    border-radius: var(--dd-widget-radius, var(--dd-radius-md));
+    background: var(--dd-metric-card-bg, var(--dd-widget-bg, var(--dd-surface)));
+    box-shadow: var(--dd-widget-shadow, none);
+    position: relative;
+    isolation: isolate;
+}
+
+.dashboard-widget-header {
+    display: flex;
+    min-height: var(--dd-widget-header-min-height);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dd-widget-header-gap);
+    padding: var(--dd-widget-header-padding);
+    background: var(--dd-metric-card-bg, var(--dd-widget-header-bg));
+    color: var(--dd-widget-header-color, var(--dd-text-heading));
+    border-bottom: var(--dd-widget-border-width, var(--dd-border-width)) solid var(--dd-widget-header-border-color, var(--dd-border-color));
+    cursor: move;
+}
+
+.dashboard-widget-title {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--dd-widget-header-gap);
+    min-width: 0;
+    margin: 0;
+    color: inherit;
+    font-size: var(--dd-widget-title-size);
+    font-weight: var(--dd-widget-title-weight, var(--dd-font-weight-semibold));
+    line-height: var(--dd-widget-title-line-height);
+}
+
+    .dashboard-widget-title.header-align-left {
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .dashboard-widget-title.header-align-center {
+        justify-content: center;
+        text-align: center;
+    }
+
+    .dashboard-widget-title.header-align-right {
+        justify-content: flex-end;
+        text-align: right;
+    }
+
+.dashboard-widget-title-icon {
+    flex-shrink: 0;
+    color: var(--dd-widget-header-icon-color, inherit);
+    font-size: var(--dd-widget-header-icon-size, 1em);
+}
+
+.dashboard-widget-title-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-widget-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    background: var(--dd-metric-card-bg, var(--dd-widget-body-bg));
+    padding: var(--dd-widget-body-padding);
+}
+
+/* Headerless widget layout */
+.dashboard-widget.widget-header-hidden {
+    position: relative;
+}
+
+.widget-header-hidden > .dashboard-widget-header {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 5;
+    min-height: 2rem;
+    padding: 0.25rem 0.5rem;
+    justify-content: flex-end;
+    background: transparent;
+    border-bottom: 0;
+}
+
+    .widget-header-hidden > .dashboard-widget-header
+    [data-widget-display-title] {
+        display: none;
+    }
+
+
+/* Metrics */
+.metric-widget {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    align-items: var(--dd-metric-content-align, center);
+    min-width: 0;
+    min-height: 100%;
+    gap: var(--dd-metric-gap);
+    text-align: var(--dd-metric-content-text-align, center);
+}
+
+.metric-content {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 0;
+    overflow-wrap: anywhere;
+    text-align: inherit;
+}
+
+.metric-widget.metric-horizontal {
+    flex-direction: row;
+    align-items: center;
+    justify-content: safe var(--dd-metric-content-align, center);
+}
+
+.metric-horizontal .metric-content {
+    flex: 0 1 auto;
+}
+
+.metric-align-left {
+    --dd-metric-content-align: flex-start;
+    --dd-metric-content-text-align: left;
+}
+
+.metric-align-center {
+    --dd-metric-content-align: center;
+    --dd-metric-content-text-align: center;
+}
+
+.metric-align-right {
+    --dd-metric-content-align: flex-end;
+    --dd-metric-content-text-align: right;
+}
+
+
+.metric-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--dd-metric-icon-size);
+    height: var(--dd-metric-icon-size);
+    border-radius: var(--dd-metric-icon-radius, var(--dd-radius-md));
+    background: var(--dd-metric-icon-bg, var(--dd-primary-light));
+    color: var(--dd-metric-icon-color, var(--dd-primary));
+    font-size: var(--dd-metric-icon-font-size);
+}
+
+.metric-horizontal.metric-icon-right .metric-icon {
+    order: 1;
+}
+
+.dashboard-widget:has(.metric-widget)::before {
+    content: "";
+    display: var(--dd-metric-decoration-display, none);
+    position: absolute;
+    inset-block-start: var(--dd-metric-decoration-offset);
+    inset-inline-end: var(--dd-metric-decoration-offset);
+    width: var(--dd-metric-decoration-size);
+    height: var(--dd-metric-decoration-size);
+    border-radius: 50%;
+    background: var(--dd-metric-decoration-color, var(--dd-primary));
+    opacity: var(--dd-metric-decoration-opacity);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.dashboard-widget:has(.metric-widget) .metric-widget {
+    z-index: 2;
+}
+
+    .metric-widget .metric-value {
+        margin: var(--dd-metric-value-margin);
+        color: var(--dd-metric-color, var(--dd-metric-default-color, var(--dd-primary)));
+        font-size: var(--dd-metric-font-size);
+        font-weight: var(--dd-metric-font-weight, var(--dd-font-weight-bold));
+        line-height: var(--dd-metric-line-height);
+    }
+
+    .metric-widget .metric-label {
+        color: var(--dd-metric-label-color, var(--dd-text-muted));
+        font-size: var(--dd-metric-label-size);
+        font-weight: var(--dd-metric-label-weight, var(--dd-font-weight-normal));
+        text-transform: var(--dd-metric-label-transform, none);
+        letter-spacing: var(--dd-metric-label-spacing, normal);
+        line-height: 1.35;
+    }
+
+    .metric-widget .metric-subtitle {
+        color: var(--dd-metric-subtitle-color, var(--dd-text-muted));
+        font-size: var(--dd-metric-subtitle-size);
+        line-height: 1.35;
+    }
+
+/* Gauges */
+.gauge-widget {
+    min-height: 0;
+}
+
+    .gauge-widget .gauge-circle {
+        position: relative;
+        width: var(--dd-gauge-size);
+        max-width: 100%;
+        aspect-ratio: 1;
+        flex-shrink: 0;
+    }
+
+    .gauge-widget .gauge-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .gauge-widget .gauge-track {
+        stroke: var(--dd-gauge-track-color);
+        stroke-width: var(--dd-gauge-stroke-width);
+    }
+
+    .gauge-widget .gauge-fill {
+        stroke: var(--dd-gauge-fill-color, var(--dd-success));
+        stroke-width: var(--dd-gauge-stroke-width);
+        stroke-linecap: var(--dd-gauge-stroke-linecap);
+        transition: stroke-dashoffset 0.5s ease;
+    }
+
+    .gauge-widget .gauge-value {
+        color: var(--dd-gauge-value-color, var(--dd-text-heading, var(--dd-text)));
+        font-size: var(--dd-gauge-value-size);
+        font-weight: var(--dd-gauge-value-weight, var(--dd-font-weight-bold));
+    }
+
+    .gauge-widget .gauge-label,
+    .gauge-widget .gauge-detail {
+        color: var(--dd-gauge-label-color, var(--dd-text-muted));
+        font-size: var(--dd-gauge-label-size);
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .gauge-widget .gauge-fill {
+        transition: none;
+    }
+}
+
+/* Progress lists */
+/* Progress lists */
+.progress-list-widget {
+    width: 100%;
+}
+
+    .progress-list-widget .progress-list-item {
+        margin-bottom: var(--dd-progress-item-gap);
+    }
+
+        .progress-list-widget .progress-list-item:last-child {
+            margin-bottom: 0;
+        }
+
+    .progress-list-widget .progress-list-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: var(--dd-progress-label-gap);
+        font-size: var(--dd-progress-label-size);
+    }
+
+    .progress-list-widget .progress-list-label {
+        color: var(--dd-progress-label-color, var(--dd-text));
+        font-weight: var(--dd-progress-label-weight, var(--dd-font-weight-normal));
+    }
+
+    .progress-list-widget .progress-list-value {
+        color: var(--dd-progress-value-color, var(--dd-text-muted));
+        font-weight: var(--dd-progress-value-weight, var(--dd-font-weight-normal));
+    }
+
+    .progress-list-widget .progress {
+        height: var(--dd-progress-height);
+        background-color: var(--dd-progress-track-bg);
+        border-radius: var(--dd-progress-radius, var(--dd-radius-md));
+        overflow: hidden;
+    }
+
+    .progress-list-widget .progress-bar {
+        background-color: var(--dd-progress-fill-bg, var(--dd-progress-default-color, var(--dd-primary)));
+    }
+
+/* Lists */
+/* Lists */
+.widget-list {
+    width: 100%;
+}
+
+.widget-list-item {
+    width: 100%;
+    background: var(--dd-list-item-bg);
+    color: var(--dd-list-item-color, var(--dd-text));
+    padding: var(--dd-list-item-padding);
+    margin-bottom: var(--dd-list-item-gap);
+    border-style: solid;
+    border-width: var(--dd-list-item-border-width);
+    border-color: var(--dd-list-item-border-color, var(--dd-border-color));
+    border-radius: var(--dd-list-item-radius);
+    box-shadow: var(--dd-list-item-shadow, none);
+}
+
+    .widget-list-item:last-child {
+        margin-bottom: 0;
+        border-bottom-width: var(--dd-list-last-item-border-width, 0);
+    }
+
+    .widget-list-item:hover {
+        background: var(--dd-list-item-hover-bg, var(--dd-list-item-bg));
+    }
+
+.widget-list-primary {
+    color: var(--dd-list-primary-color, inherit);
+    font-size: var(--dd-list-primary-size);
+    font-weight: var(--dd-list-primary-weight, var(--dd-font-weight-semibold));
+}
+
+    .widget-list-primary:not(:last-child) {
+        margin-bottom: var(--dd-list-primary-gap);
+    }
+
+.widget-list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--dd-list-row-gap);
+}
+
+.widget-list-detail {
+    padding: var(--dd-list-detail-padding);
+}
+
+.widget-list-label {
+    color: var(--dd-list-label-color, inherit);
+    font-size: var(--dd-list-label-size);
+    font-weight: var(--dd-list-label-weight, var(--dd-font-weight-semibold));
+}
+
+.widget-list-value {
+    color: var(--dd-list-value-color, var(--dd-text-muted));
+    font-size: var(--dd-list-value-size);
+    font-weight: var(--dd-list-value-weight, var(--dd-font-weight-normal));
+}
+/* Charts */
+.widget-chart {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: var(--dd-chart-config-height, var(--dd-chart-height));
+    max-height: 100%;
+    background: var(--dd-chart-bg);
+}
+
+/* Responsive chart layout inside dashboard widgets */
+.dashboard-widget-body:has(> .widget-chart),
+.dashboard-widget-body:has(> .widget-chart-layout),
+.dashboard-widget-body:has(> .widget-filter-layout .widget-chart) {
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-widget-body > .widget-chart,
+.dashboard-widget-body > .widget-chart-layout {
+    flex-shrink: 1;
+}
+
+.dashboard-widget-body:has(.widget-chart) > .widget-drilldown-nav {
+    flex-shrink: 0;
+}
+
+.dashboard-widget-body > .widget-filter-layout:has(.widget-chart) {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.widget-visualization-content:has(> .widget-chart),
+.widget-visualization-content:has(> .widget-chart-layout) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.widget-visualization-content > .widget-chart,
+.widget-visualization-content > .widget-chart-layout {
+    flex-shrink: 1;
+}
+
+.dashboard-widget canvas {
+    display: block;
+    max-width: 100%;
+}
+/* Detailed circular chart legend */
+
+.widget-chart-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+    .widget-chart-layout.legend-left,
+    .widget-chart-layout.legend-right {
+        flex-direction: row;
+    }
+
+.widget-chart.widget-chart-detailed {
+    min-height: 120px;
+    flex-shrink: 1;
+}
+
+.widget-chart-legend {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    max-width: 32rem;
+    padding: .5rem 1rem;
+}
+
+.widget-chart-layout.legend-left > .widget-chart,
+.widget-chart-layout.legend-right > .widget-chart {
+    flex: 1 1 50%;
+    min-width: 100px;
+}
+
+.widget-chart-layout.legend-left > .widget-chart-legend,
+.widget-chart-layout.legend-right > .widget-chart-legend {
+    flex: 1 1 50%;
+    width: auto;
+    padding: .5rem;
+}
+
+.widget-chart-legend-row {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto 3.5rem;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    padding: .5rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--dd-border-color);
+    background: transparent;
+    color: var(--dd-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+    .widget-chart-legend-row:last-child {
+        border-bottom: 0;
+    }
+
+.widget-chart-legend-marker {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.widget-chart-legend-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--dd-text-muted);
+    font-weight: var(--dd-font-weight-medium);
+}
+
+.widget-chart-legend-value {
+    font-weight: var(--dd-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.widget-chart-legend-percentage {
+    padding: .125rem .375rem;
+    border-radius: var(--dd-radius-pill);
+    background: var(--dd-primary-light);
+    color: var(--dd-primary);
+    font-size: .75rem;
+    font-weight: var(--dd-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.widget-chart-legend-row:hover {
+    background: var(--dd-surface-secondary);
+}
+
+.widget-chart-legend-row:focus-visible {
+    outline: var(--dd-focus-outline);
+    outline-offset: -2px;
+}
+
+.widget-chart-legend-row.is-hidden {
+    opacity: var(--dd-disabled-opacity);
+}
+
+    .widget-chart-legend-row.is-hidden .widget-chart-legend-label {
+        text-decoration: line-through;
+    }
+
+/* Tables */
+.dashboard-widget .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard-widget .table {
+    --bs-table-bg: var(--dd-table-bg, var(--dd-surface));
+    --bs-table-color: var(--dd-table-color, var(--dd-text));
+    --bs-table-border-color: var(--dd-table-border-color, var(--dd-border-color));
+    margin-bottom: 0;
+    vertical-align: middle;
+    font-size: var(--dd-table-font-size);
+}
+
+    .dashboard-widget .table > :not(caption) > * > * {
+        padding: var(--dd-table-cell-padding);
+        border-color: var(--dd-table-border-color, var(--dd-border-color));
+    }
+
+    .dashboard-widget .table thead th {
+        padding: var(--dd-table-header-padding);
+        background-color: var(--dd-table-header-bg, var(--bs-table-bg));
+        color: var(--dd-table-header-color, var(--bs-table-color));
+        border-bottom-color: var(--dd-table-header-border-color, var(--bs-table-border-color));
+        font-size: var(--dd-table-header-font-size);
+        font-weight: var(--dd-table-header-font-weight, var(--dd-font-weight-semibold));
+        text-transform: var(--dd-table-header-text-transform);
+        letter-spacing: var(--dd-table-header-letter-spacing);
+        white-space: nowrap;
+    }
+
+    .dashboard-widget .table tbody td {
+        color: var(--dd-table-color, var(--dd-text));
+        font-size: var(--dd-table-font-size);
+        white-space: nowrap;
+    }
+
+    .dashboard-widget .table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+/* Optional desktop row appearance */
+@container widget-table (width > 600px) {
+    .dashboard-widget .table tbody tr:nth-child(even) > td {
+        background-image: linear-gradient( var(--dd-table-striped-bg), var(--dd-table-striped-bg) );
+    }
+
+    .dashboard-widget .table tbody tr:hover > td {
+        background-image: linear-gradient( var(--dd-table-hover-bg), var(--dd-table-hover-bg) );
+    }
+}
+
+/* Table cell progress */
+.dashboard-widget .table .widget-table-progress {
+    height: var(--dd-table-progress-height);
+    min-width: 80px;
+    max-width: 140px;
+    background-color: var(--dd-table-progress-track-bg, #e9ecef);
+    border-radius: var(--dd-table-progress-radius, var(--dd-radius-md));
+}
+
+    .dashboard-widget .table .widget-table-progress .progress-bar {
+        background-color: var(--dd-table-progress-fill-bg, var(--dd-success));
+    }
+
+/* Dashboard buttons */
+:where(#dashboardGrid, #dashboardFilters, .dashboard-actions) .btn {
+    border-width: var(--dd-button-border-width, var(--dd-border-width));
+    border-radius: var(--dd-button-radius, var(--dd-radius-md));
+    font-size: var(--dd-button-font-size);
+    font-weight: var(--dd-button-font-weight, var(--dd-font-weight-normal));
+    line-height: var(--dd-button-line-height);
+    padding: var(--dd-button-padding);
+    transition: color var(--dd-transition-duration) ease, background-color var(--dd-transition-duration) ease, border-color var(--dd-transition-duration) ease, box-shadow var(--dd-transition-duration) ease;
+}
+
+:where(#dashboardGrid, #dashboardFilters) :is(.btn-sm, .btn-group-sm > .btn) {
+    border-radius: var(--dd-button-sm-radius, var(--dd-radius-sm));
+    font-size: var(--dd-button-sm-font-size);
+    padding: var(--dd-button-sm-padding);
+}
+
+/* Primary buttons */
+:where(#dashboardGrid, #dashboardFilters, .dashboard-actions) .btn.btn-primary {
+    color: var(--dd-button-primary-color, var(--dd-primary-contrast));
+    background-color: var(--dd-button-primary-bg, var(--dd-primary));
+    border-color: var(--dd-button-primary-border-color, var(--dd-primary));
+}
+
+    :where(#dashboardGrid, #dashboardFilters, .dashboard-actions) .btn.btn-primary:is(:hover, :active, .active):not(:disabled):not(.disabled) {
+        color: var(--dd-button-primary-hover-color, var(--dd-primary-contrast));
+        background-color: var(--dd-button-primary-hover-bg, var(--dd-primary-hover));
+        border-color: var(--dd-button-primary-hover-border-color, var(--dd-primary-hover));
+    }
+
+/* Outline primary buttons */
+:where(#dashboardGrid, #dashboardFilters, .dashboard-actions) .btn.btn-outline-primary {
+    color: var(--dd-button-outline-color, var(--dd-primary));
+    background-color: var(--dd-button-outline-bg, transparent);
+    border-color: var(--dd-button-outline-border-color, var(--dd-primary));
+}
+
+    :where(#dashboardGrid, #dashboardFilters, .dashboard-actions) .btn.btn-outline-primary:is(:hover, :active, .active):not(:disabled):not(.disabled) {
+        color: var(--dd-button-outline-hover-color, var(--dd-primary-contrast));
+        background-color: var(--dd-button-outline-hover-bg, var(--dd-primary));
+        border-color: var(--dd-button-outline-hover-border-color, var(--dd-primary));
+    }
+
+/* Export button */
+:where(#dashboardGrid) .btn.widget-table-export {
+    color: var(--dd-export-color, var(--dd-success));
+    background-color: var(--dd-export-bg, transparent);
+    border-color: var(--dd-export-border-color, var(--dd-success));
+}
+
+    :where(#dashboardGrid) .btn.widget-table-export:is(:hover, :active, .active):not(:disabled):not(.disabled) {
+        color: var(--dd-export-hover-color, #fff);
+        background-color: var(--dd-export-hover-bg, var(--dd-success));
+        border-color: var(--dd-export-hover-border-color, var(--dd-success));
+    }
+
+/* Filter reset and drill-down back buttons */
+:where(#dashboardGrid, #dashboardFilters)
+.btn:is(.dashboard-filter-reset, .widget-table-reset, .widget-drilldown-back) {
+    color: var(--dd-reset-color, var(--dd-text-muted));
+    background-color: var(--dd-reset-bg, transparent);
+    border-color: var(--dd-reset-border-color, var(--dd-text-muted));
+}
+
+    :where(#dashboardGrid, #dashboardFilters)
+    .btn:is(.dashboard-filter-reset, .widget-table-reset, .widget-drilldown-back):is(:hover, :active, .active):not(:disabled):not(.disabled) {
+        color: var(--dd-reset-hover-color, #fff);
+        background-color: var(--dd-reset-hover-bg, var(--dd-text-muted));
+        border-color: var(--dd-reset-hover-border-color, var(--dd-text-muted));
+    }
+
+/* Dashboard navigation buttons */
+.dashboard-actions .btn-outline-secondary {
+    color: var(--dd-reset-color, var(--dd-text-muted));
+    background-color: var(--dd-reset-bg, transparent);
+    border-color: var(--dd-reset-border-color, var(--dd-text-muted));
+}
+
+    .dashboard-actions .btn-outline-secondary:is(:hover, :active, .active):not(:disabled):not(.disabled) {
+        color: var(--dd-reset-hover-color, #fff);
+        background-color: var(--dd-reset-hover-bg, var(--dd-text-muted));
+        border-color: var(--dd-reset-hover-border-color, var(--dd-text-muted));
+    }
+
+/* Save layout - normal state */
+.dashboard-actions #btnSaveLayout.btn-success {
+    color: var(--dd-save-color, #fff);
+    background-color: var(--dd-save-bg, var(--dd-success));
+    border-color: var(--dd-save-border-color, var(--dd-success));
+}
+
+    .dashboard-actions #btnSaveLayout.btn-success:is(:hover, :active, .active):not(:disabled):not(.disabled) {
+        color: var(--dd-save-hover-color, #fff);
+        background-color: var(--dd-save-hover-bg, #157347);
+        border-color: var(--dd-save-hover-border-color, #146c43);
+    }
+
+/* Save layout - unsaved changes */
+.dashboard-actions #btnSaveLayout.btn-warning {
+    color: var(--dd-save-warning-color, #212529);
+    background-color: var(--dd-save-warning-bg, var(--dd-warning));
+    border-color: var(--dd-save-warning-border-color, var(--dd-warning));
+}
+
+    .dashboard-actions #btnSaveLayout.btn-warning:is(:hover, :active, .active):not(:disabled):not(.disabled) {
+        color: var(--dd-save-warning-hover-color, #212529);
+        background-color: var(--dd-save-warning-hover-bg, #ffca2c);
+        border-color: var(--dd-save-warning-hover-border-color, #ffc720);
+    }
+
+/* Widget menu button */
+#dashboardGrid .widget-menu-button {
+    color: var(--dd-menu-button-color, var(--dd-text));
+    background-color: var(--dd-menu-button-bg, var(--dd-surface-secondary));
+    border-color: var(--dd-menu-button-border-color, var(--dd-surface-secondary));
+}
+
+    #dashboardGrid .widget-menu-button:is(:hover, :active, .active, [aria-expanded="true"]):not(:disabled):not(.disabled) {
+        color: var(--dd-menu-button-hover-color, var(--dd-primary));
+        background-color: var(--dd-menu-button-hover-bg, var(--dd-primary-light));
+        border-color: var(--dd-menu-button-hover-border-color, var(--dd-border-color));
+    }
+
+/* Disabled buttons */
+:where(#dashboardGrid, #dashboardFilters) .btn:is(:disabled, .disabled) {
+    opacity: var(--dd-button-disabled-opacity, 0.65);
+}
+
+/* Button focus */
+:where(#dashboardGrid, #dashboardFilters) .btn:focus {
+    box-shadow: var(--dd-button-focus-ring, var(--dd-focus-ring));
+}
+
+:where(#dashboardGrid, #dashboardFilters) .btn:focus-visible {
+    outline: var(--dd-button-focus-outline, var(--dd-focus-outline));
+    outline-offset: var(--dd-focus-outline-offset);
+}
+
+
+/* Application status badges (shared host-application palette). */
+/* Application status badges */
+.app-status {
+    display: inline-block;
+    padding: var(--dd-badge-padding);
+    border: var(--dd-badge-border-width) solid var(--dd-badge-border-color, transparent);
+    border-radius: var(--dd-badge-radius, var(--dd-radius-pill));
+    font-size: var(--dd-badge-font-size);
+    font-weight: var(--dd-badge-font-weight, var(--dd-font-weight-semibold));
+    line-height: var(--dd-badge-line-height);
+    white-space: nowrap;
+    background-color: var(--dd-badge-bg, var(--dd-badge-variant-bg, #e9ecef));
+    color: var(--dd-badge-color, var(--dd-badge-variant-color, #495057));
+}
+
+.app-status-secondary {
+    --dd-badge-variant-bg: var(--dd-badge-secondary-bg, #e9ecef);
+    --dd-badge-variant-color: var(--dd-badge-secondary-color, #495057);
+}
+
+.app-status-primary {
+    --dd-badge-variant-bg: var(--dd-badge-primary-bg, #dbe7ff);
+    --dd-badge-variant-color: var(--dd-badge-primary-color, #1d4ed8);
+}
+
+.app-status-info {
+    --dd-badge-variant-bg: var(--dd-badge-info-bg, #d9f4fb);
+    --dd-badge-variant-color: var(--dd-badge-info-color, #0e7490);
+}
+
+.app-status-success {
+    --dd-badge-variant-bg: var(--dd-badge-success-bg, #d1f2df);
+    --dd-badge-variant-color: var(--dd-badge-success-color, #15803d);
+}
+
+.app-status-warning {
+    --dd-badge-variant-bg: var(--dd-badge-warning-bg, #fff1c2);
+    --dd-badge-variant-color: var(--dd-badge-warning-color, #92400e);
+}
+
+.app-status-danger {
+    --dd-badge-variant-bg: var(--dd-badge-danger-bg, #fde0e0);
+    --dd-badge-variant-color: var(--dd-badge-danger-color, #b91c1c);
+}
+
+.app-status-dark {
+    --dd-badge-variant-bg: var(--dd-badge-dark-bg, #343a40);
+    --dd-badge-variant-color: var(--dd-badge-dark-color, #ffffff);
+}
+
+.app-status-purple {
+    --dd-badge-variant-bg: var(--dd-badge-purple-bg, #ece6ff);
+    --dd-badge-variant-color: var(--dd-badge-purple-color, #5b3cc4);
+}
+
+/* Form type badges */
+.app-status.widget-form-type {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--dd-form-type-min-height, 1.375rem);
+    padding: var(--dd-form-type-padding, var(--dd-badge-padding));
+    font-size: var(--dd-form-type-font-size, var(--dd-badge-font-size));
+    font-weight: var(--dd-form-type-font-weight, var(--dd-badge-font-weight, var(--dd-font-weight-semibold)));
+    line-height: var(--dd-form-type-line-height, var(--dd-badge-line-height));
+}
+
+.app-status-form-a {
+    --dd-badge-variant-bg: var(--dd-badge-form-a-bg, transparent);
+    --dd-badge-variant-color: var(--dd-badge-form-a-color, var(--dd-primary));
+}
+
+.app-status-form-b {
+    --dd-badge-variant-bg: var(--dd-badge-form-b-bg, transparent);
+    --dd-badge-variant-color: var(--dd-badge-form-b-color, var(--dd-text-muted));
+}
+
+/* Table filters and export */
+.table-widget-filters {
+    margin: var(--dd-widget-filter-margin);
+}
+
+.widget-table-export {
+    white-space: nowrap;
+}
+
+
+/* Dashboard table actions */
+.widget-table-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--dd-table-action-gap);
+    min-width: 0;
+}
+
+.widget-table-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--dd-table-action-padding);
+    background-color: var(--dd-table-action-bg, transparent);
+    color: var(--dd-table-action-color, var(--dd-primary));
+    border: var(--dd-table-action-border-width, 0) solid var(--dd-table-action-border-color, transparent);
+    border-radius: var(--dd-table-action-radius, var(--dd-radius-sm));
+    font-family: inherit;
+    font-size: var(--dd-table-action-font-size);
+    font-weight: var(--dd-table-action-weight, var(--dd-font-weight-medium));
+    line-height: var(--dd-table-action-line-height);
+    text-decoration: var(--dd-table-action-decoration);
+    cursor: pointer;
+    transition: color var(--dd-transition-duration) ease, background-color var(--dd-transition-duration) ease, border-color var(--dd-transition-duration) ease;
+}
+
+    .widget-table-action:hover {
+        color: var(--dd-table-action-hover-color, var(--dd-primary-hover));
+        background-color: var(--dd-table-action-hover-bg, transparent);
+        border-color: var(--dd-table-action-hover-border-color, var(--dd-table-action-border-color, transparent));
+        text-decoration: var(--dd-table-action-hover-decoration);
+    }
+
+    .widget-table-action:focus-visible {
+        outline: var(--dd-focus-outline);
+        outline-offset: var(--dd-focus-outline-offset);
+    }
+/* Responsive adjustments */
+@media (max-width: 991.98px) {
+    .dashboard-widget-header {
+        padding-inline: 0.875rem;
+    }
+
+    .dashboard-widget-body {
+        padding-inline: 0.875rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .dashboard-widget-header {
+        cursor: move;
+        pointer-events: auto;
+    }
+
+    .metric-widget .metric-value {
+        font-size: var(--dd-metric-mobile-font-size);
+    }
+
+    .metric-widget .metric-label,
+    .metric-widget .metric-subtitle {
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    /*    .dashboard-widget .table {
+        min-width: 40.625rem;
+    }*/
+}
+
+/* Responsive circular chart layout */
+@media (max-width: 767.98px) {
+
+    .widget-chart-layout.legend-left,
+    .widget-chart-layout.legend-right {
+        flex-direction: column;
+    }
+
+        .widget-chart-layout.legend-left > .widget-chart,
+        .widget-chart-layout.legend-right > .widget-chart {
+            flex: 0 1 auto;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .widget-chart-layout.legend-left > .widget-chart-legend,
+        .widget-chart-layout.legend-right > .widget-chart-legend {
+            flex: 0 0 auto;
+            width: 100%;
+            padding: .5rem 1rem;
+        }
+
+    .widget-chart-layout > .widget-chart {
+        order: 0;
+    }
+
+    .widget-chart-layout > .widget-chart-legend {
+        order: 1;
+    }
+}
+
+/* Widget filter layout */
+.widget-filter-layout,
+.widget-filter-toolbar,
+.widget-visualization-content {
+    width: 100%;
+    min-width: 0;
+}
+
+.widget-visualization-content {
+    min-height: 0;
+}
+
+/* Widget filter disclosure */
+
+
+/* Responsive widget filter controls */
+/* Responsive widget filter controls */
+.table-widget-filter-panel {
+    padding: var(--dd-widget-filter-panel-padding);
+}
+
+    .table-widget-filter-panel > .row {
+        display: grid;
+        grid-template-columns: repeat( auto-fill, minmax(min(100%, var(--dd-widget-filter-min-width)), var(--dd-widget-filter-width)) );
+        gap: var(--dd-widget-filter-gap);
+        margin: 0;
+    }
+
+        .table-widget-filter-panel > .row > * {
+            width: 100%;
+            min-width: 0;
+            max-width: var(--dd-widget-filter-width);
+            margin: 0;
+            padding: 0;
+        }
+
+
+/* Server-side sortable table headers */
+.widget-table-container {
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: var(--bs-border-radius, 0.375rem);
+    background-color: var(--bs-body-bg, #fff);
+    overflow: hidden;
+}
+
+#reportDrillThroughModal .widget-table-container {
+    border: 0;
+    border-radius: 0;
+}
+
+.widget-renderer-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+    color: var(--bs-body-color, #212529);
+}
+
+.widget-renderer-table th,
+.widget-renderer-table td {
+    white-space: nowrap;
+    padding: 0.6rem 0.75rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    border-right: 0;
+}
+
+.widget-renderer-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.dashboard-widget .widget-renderer-table thead th,
+#reportDrillThroughModal .widget-renderer-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--bs-tertiary-bg, #f8f9fa);
+    color: var(--bs-secondary-color, #6c757d);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.dashboard-widget .widget-renderer-table > :not(caption) > * > * {
+    border-color: var(--bs-border-color, #dee2e6);
+    background-image: none;
+}
+
+.dashboard-widget .widget-renderer-table tbody tr:nth-child(even) > td {
+    background-image: none;
+}
+
+.widget-renderer-table tbody tr:hover > * {
+    background-color: var(--bs-table-hover-bg, #f8f9fa);
+    background-image: none;
+}
+
+.dashboard-widget .widget-table-sort,
+.widget-renderer-table .widget-table-sort,
+#reportDrillThroughModal .widget-table-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dd-table-sort-gap);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+    .dashboard-widget .widget-table-sort:hover,
+    .widget-renderer-table .widget-table-sort:hover,
+    #reportDrillThroughModal .widget-table-sort:hover {
+        color: var(--dd-table-sort-hover-color, var(--dd-primary));
+    }
+
+    .dashboard-widget .widget-table-sort:focus-visible,
+    .widget-renderer-table .widget-table-sort:focus-visible,
+    #reportDrillThroughModal .widget-table-sort:focus-visible {
+        outline: 2px solid var(--dd-table-sort-active-color, var(--dd-primary));
+        outline-offset: 3px;
+        border-radius: 2px;
+    }
+
+.widget-table-sort-indicator {
+    display: inline-block;
+    min-width: 0.75rem;
+    color: var(--dd-table-sort-icon-color, var(--dd-text-muted));
+    font-size: var(--dd-table-sort-icon-size);
+    line-height: 1;
+}
+
+.widget-table-sort[aria-label*="currently"] .widget-table-sort-indicator {
+    color: var(--dd-table-sort-active-color, var(--dd-primary));
+}
+
+
+
+
+
+
+/* ==========================================
+   Dynamic Table - Responsive Container
+   ========================================== */
+
+.widget-table-container {
+    width: 100%;
+    min-width: 0;
+    container-type: inline-size;
+    container-name: widget-table;
+}
+
+.widget-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+    .widget-table-responsive .table {
+        width: 100%;
+    }
+
+/* ==========================================
+   Responsive Table Cards
+   ========================================== */
+
+@container widget-table (max-width: 600px) {
+    .widget-table-responsive {
+        overflow: visible;
+    }
+
+        .widget-table-responsive .table {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+            .widget-table-responsive .table thead {
+                display: none;
+            }
+
+            .widget-table-responsive .table tbody {
+                display: grid;
+                gap: var(--dd-table-card-gap);
+            }
+
+                .widget-table-responsive .table tbody tr {
+                    display: block;
+                    width: 100%;
+                    min-width: 0;
+                    padding: var(--dd-table-card-padding);
+                    background: var(--dd-table-card-bg, var(--dd-table-bg, var(--dd-surface)));
+                    border: var(--dd-table-card-border-width, var(--dd-border-width)) solid var(--dd-table-card-border-color, var(--dd-border-color));
+                    border-radius: var(--dd-table-card-radius, var(--dd-radius-md));
+                    box-shadow: var(--dd-table-card-shadow, none);
+                }
+
+        .widget-table-responsive .widget-table-row-number {
+            display: none;
+        }
+
+        .widget-table-responsive .table tbody td {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--dd-table-card-field-gap);
+            width: 100%;
+            min-width: 0;
+            padding: var(--dd-table-card-field-padding);
+            background-color: transparent;
+            color: var(--dd-table-card-value-color, var(--dd-table-color, var(--dd-text)));
+            font-size: var(--dd-table-card-value-size, var(--dd-table-font-size));
+            font-weight: var(--dd-table-card-value-weight, var(--dd-font-weight-normal));
+            white-space: normal;
+            overflow-wrap: anywhere;
+            border: 0;
+            border-bottom: var(--dd-table-card-separator-width, var(--dd-border-width)) solid var(--dd-table-card-separator-color, var(--dd-table-border-color, var(--dd-border-color)));
+        }
+
+        .widget-table-responsive .table tbody tr:last-child td {
+            border-bottom: var(--dd-table-card-separator-width, var(--dd-border-width)) solid var(--dd-table-card-separator-color, var(--dd-table-border-color, var(--dd-border-color)));
+        }
+
+            .widget-table-responsive .table tbody td:last-child,
+            .widget-table-responsive .table tbody tr:last-child td:last-child {
+                border-bottom: 0;
+            }
+
+        .widget-table-responsive .table tbody td::before {
+            content: attr(data-label);
+            flex: 0 0 var(--dd-table-card-label-width);
+            max-width: var(--dd-table-card-label-width);
+            color: var(--dd-table-card-label-color, var(--dd-text-muted));
+            font-size: var(--dd-table-card-label-size);
+            font-weight: var(--dd-table-card-label-weight, var(--dd-font-weight-semibold));
+            overflow-wrap: anywhere;
+        }
+
+        .widget-table-responsive .table tbody td > * {
+            min-width: 0;
+        }
+
+        .widget-table-responsive .table tbody td .btn-group,
+        .widget-table-responsive .table tbody td .d-flex {
+            flex-wrap: wrap;
+        }
+}
+
+/* Drill-down interaction */
+.widget-drilldown-clickable {
+    cursor: pointer;
+}
+
+    .widget-drilldown-clickable:focus-visible {
+        outline: var(--dd-drilldown-focus-outline, var(--dd-focus-outline));
+        outline-offset: var(--dd-focus-outline-offset);
+    }
+
+/* Drill-down navigation */
+.widget-drilldown-navigation {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: var(--dd-drilldown-gap);
+    padding: var(--dd-drilldown-padding);
+    margin-bottom: var(--dd-drilldown-margin-bottom);
+    background-color: var(--dd-drilldown-bg);
+    border-bottom: var(--dd-drilldown-border-width, var(--dd-border-width)) solid var(--dd-drilldown-border-color, var(--dd-border-color));
+    border-radius: var(--dd-drilldown-radius, 0);
+}
+
+.widget-drilldown-back {
+    flex-shrink: 0;
+}
+
+.widget-drilldown-breadcrumb {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--dd-drilldown-font-size);
+    font-weight: var(--dd-drilldown-font-weight, var(--dd-font-weight-normal));
+    color: var(--dd-drilldown-color, var(--dd-text-muted));
+    line-height: var(--dd-drilldown-line-height);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Interactive drill-down elements */
+td.widget-drilldown-clickable:hover,
+tr.widget-drilldown-clickable:hover > td,
+.widget-list-item.widget-drilldown-clickable:hover,
+.progress-list-widget .widget-drilldown-clickable:hover {
+    background-color: var(--dd-drilldown-hover-bg, var(--dd-primary-light));
+}
+
+td.widget-drilldown-clickable {
+    text-decoration: var(--dd-drilldown-link-decoration, underline);
+    text-underline-offset: var(--dd-drilldown-link-offset);
+}
+
+.metric-value.widget-drilldown-clickable:hover {
+    text-decoration: var(--dd-drilldown-link-decoration, underline);
+    text-underline-offset: var(--dd-drilldown-metric-link-offset);
+}
+
+/* Dashboard dropdown menus */
+:is(:where(#dashboardGrid) .dropdown-menu, .widget-drilldown-action-menu) {
+    min-width: var(--dd-dropdown-min-width);
+    padding: var(--dd-dropdown-padding);
+    background-color: var(--dd-dropdown-bg, var(--dd-surface));
+    color: var(--dd-dropdown-color, var(--dd-text));
+    border: var(--dd-dropdown-border-width, var(--dd-border-width)) solid var(--dd-dropdown-border-color, var(--dd-border-color));
+    border-radius: var(--dd-dropdown-radius, var(--dd-radius-md));
+    box-shadow: var(--dd-dropdown-shadow, var(--dd-shadow-md));
+    font-size: var(--dd-dropdown-font-size);
+}
+
+    :is(:where(#dashboardGrid) .dropdown-menu, .widget-drilldown-action-menu) .dropdown-item {
+        padding: var(--dd-dropdown-item-padding);
+        background-color: var(--dd-dropdown-item-bg, transparent);
+        color: var(--dd-dropdown-item-color, var(--dd-dropdown-color, var(--dd-text)));
+        font-size: var(--dd-dropdown-item-font-size, var(--dd-dropdown-font-size));
+        font-weight: var(--dd-dropdown-item-font-weight, var(--dd-font-weight-normal));
+        line-height: var(--dd-dropdown-item-line-height);
+        border-radius: var(--dd-dropdown-item-radius, 0);
+    }
+
+        :is(:where(#dashboardGrid) .dropdown-menu, .widget-drilldown-action-menu)
+        .dropdown-item:is(:hover, :focus):not(:disabled):not(.disabled) {
+            background-color: var(--dd-dropdown-hover-bg, var(--dd-surface-secondary));
+            color: var(--dd-dropdown-hover-color, var(--dd-primary));
+        }
+
+        :is(:where(#dashboardGrid) .dropdown-menu, .widget-drilldown-action-menu)
+        .dropdown-item:is(:active, .active):not(:disabled):not(.disabled) {
+            background-color: var(--dd-dropdown-active-bg, var(--dd-primary));
+            color: var(--dd-dropdown-active-color, var(--dd-primary-contrast));
+        }
+
+        :is(:where(#dashboardGrid) .dropdown-menu, .widget-drilldown-action-menu)
+        .dropdown-item:is(:disabled, .disabled) {
+            background-color: var(--dd-dropdown-disabled-bg, transparent);
+            color: var(--dd-dropdown-disabled-color, var(--dd-text-muted));
+            opacity: var(--dd-dropdown-disabled-opacity);
+        }
+
+        :is(:where(#dashboardGrid) .dropdown-menu, .widget-drilldown-action-menu)
+        .dropdown-item:focus-visible {
+            outline: var(--dd-dropdown-focus-outline, var(--dd-focus-outline));
+            outline-offset: -2px;
+        }
+
+    :is(:where(#dashboardGrid) .dropdown-menu, .widget-drilldown-action-menu) .dropdown-divider {
+        margin: var(--dd-dropdown-divider-margin);
+        border: 0;
+        border-top: var(--dd-dropdown-divider-width) solid var(--dd-dropdown-divider-color, var(--dd-border-color));
+        background-color: transparent;
+        opacity: 1;
+    }
+
+/* Dropdown action icons */
+.dropdown-menu .widget-configure-icon {
+    color: var(--dd-dropdown-configure-icon-color, var(--dd-primary));
+}
+
+.dropdown-menu .widget-remove-icon {
+    color: var(--dd-dropdown-remove-icon-color, var(--dd-danger));
+}
+
+/* Detached drill-down action menu */
+.widget-drilldown-action-menu {
+    min-width: min(var(--dd-drilldown-menu-min-width), calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+}
+
+    .widget-drilldown-action-menu .dropdown-item {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+/* Dashboard-level filters */
+.dashboard-filters {
+    background: var(--dd-filter-bg, var(--dd-surface));
+    border: var(--dd-filter-border-width, var(--dd-border-width)) solid var(--dd-filter-border-color, var(--dd-border-color));
+    border-radius: var(--dd-filter-radius, var(--dd-radius-md));
+    box-shadow: var(--dd-filter-shadow);
+    padding: var(--dd-filter-padding);
+    margin: var(--dd-filter-margin);
+}
+
+.dashboard-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--dd-filter-gap);
+}
+
+.dashboard-filter-group {
+    flex: 1 1 var(--dd-filter-group-width);
+    min-width: min(100%, var(--dd-filter-group-min-width));
+    max-width: var(--dd-filter-group-max-width);
+}
+
+.dashboard-filter-actions {
+    display: flex;
+    align-items: flex-end;
+    margin-left: auto;
+}
+
+/* Shared filter labels */
+:is(.dashboard-filters, .table-widget-filter-panel) .form-label {
+    color: var(--dd-filter-label-color, var(--dd-text));
+    font-size: var(--dd-filter-label-size);
+    font-weight: var(--dd-filter-label-weight, var(--dd-font-weight-semibold));
+    margin: var(--dd-filter-label-margin);
+}
+
+/* Shared filter controls */
+/* Shared filter controls */
+:is(.dashboard-filters, .table-widget-filter-panel)
+:is(.form-control, .form-select) {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--dd-filter-control-min-height);
+    padding: var(--dd-filter-control-padding-y) var(--dd-filter-control-padding-x);
+    background-color: var(--dd-filter-control-bg, var(--dd-surface));
+    color: var(--dd-filter-control-color, var(--dd-text));
+    border-width: var(--dd-filter-control-border-width, var(--dd-border-width));
+    border-color: var(--dd-filter-control-border-color, var(--dd-border-color));
+    border-radius: var(--dd-filter-control-radius, var(--dd-radius-sm));
+    font-size: var(--dd-filter-control-font-size);
+    line-height: var(--dd-filter-control-line-height);
+}
+
+:is(.dashboard-filters, .table-widget-filter-panel) .form-select {
+    padding-inline-end: var(--dd-filter-select-padding-end);
+}
+
+:is(.dashboard-filters, .table-widget-filter-panel)
+.form-control::placeholder {
+    color: var(--dd-filter-placeholder-color, var(--dd-text-muted));
+}
+
+:is(.dashboard-filters, .table-widget-filter-panel)
+:is(.form-control, .form-select):focus {
+    border-color: var(--dd-filter-focus-border-color, var(--dd-primary));
+    box-shadow: var(--dd-filter-focus-ring, var(--dd-focus-ring));
+}
+
+:is(.dashboard-filters, .table-widget-filter-panel)
+:is(.form-control, .form-select):disabled {
+    background-color: var(--dd-filter-disabled-bg, var(--dd-surface-secondary));
+    color: var(--dd-filter-disabled-color, var(--dd-text-muted));
+    cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+    .dashboard-filter-group {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+    .dashboard-filter-actions {
+        margin-left: 0;
+    }
+}
+
+
+/* Widget loading */
+.widget-loading-host {
+    position: relative;
+}
+
+.widget-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dd-loader-bg, rgba(var(--bs-body-bg-rgb, 255, 255, 255), 0.75));
+    border-radius: var(--dd-loader-radius, inherit);
+    padding: var(--dd-loader-padding);
+    cursor: wait;
+}
+
+.widget-loading-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--dd-loader-gap);
+    color: var(--dd-loader-color, var(--dd-text-muted));
+    font-size: var(--dd-loader-font-size);
+    font-weight: var(--dd-loader-font-weight, var(--dd-font-weight-normal));
+    line-height: var(--dd-loader-line-height);
+    text-align: center;
+}
+
+    /* Shared loading spinner */
+    .widget-loading-content .spinner-border,
+    .widget-button-spinner {
+        flex-shrink: 0;
+        width: var(--dd-loader-spinner-size);
+        height: var(--dd-loader-spinner-size);
+        border-width: var(--dd-loader-spinner-border-width);
+        animation-duration: var(--dd-loader-spinner-duration);
+    }
+
+    .widget-loading-content .spinner-border {
+        color: var(--dd-loader-spinner-color, var(--dd-primary));
+    }
+
+/* Administration modal loaders */
+.widget-modal-loader {
+    padding: var(--dd-modal-loader-padding);
+}
+
+.widget-modal-loader-stacked {
+    flex-direction: column;
+}
+
+/* Added loader in config  */
+#dashboardWidgetConfigContainer > .widget-modal-loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    width: 100%;
+}
+#widgetConfigLoader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 200px;
+    gap: 12px;
+    text-align: center;
+}
+
+/* Button loading spinner */
+.widget-button-spinner {
+    width: var(--dd-button-spinner-size, var(--dd-loader-spinner-size));
+    height: var(--dd-button-spinner-size, var(--dd-loader-spinner-size));
+    color: var(--dd-button-spinner-color, currentColor);
+    margin-inline-end: var(--dd-button-spinner-gap);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .widget-loading-content .spinner-border,
+    .widget-button-spinner {
+        animation: none;
+    }
+}
+
+/* Widget empty, warning and error states */
+/* Widget empty, warning and error states */
+
+.widget-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--dd-message-gap);
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--dd-message-min-height);
+    margin: 0;
+    padding: var(--dd-message-padding);
+    border: var(--dd-message-border-width, var(--dd-border-width)) dashed var(--dd-message-variant-border-color, var(--dd-border-color));
+    border-radius: var(--dd-message-radius, var(--dd-radius-lg));
+    background: var( --dd-message-variant-bg, var(--dd-surface-secondary) );
+    color: var( --dd-message-variant-color, var(--dd-text-muted) );
+    font-size: var(--dd-message-font-size);
+    font-weight: var( --dd-message-font-weight, var(--dd-font-weight-normal) );
+    line-height: var(--dd-message-line-height);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.widget-message-icon {
+    flex-shrink: 0;
+    font-size: var(--dd-message-icon-size);
+    color: var( --dd-message-variant-icon-color, var(--dd-text-muted) );
+    line-height: 1;
+    opacity: var(--dd-message-icon-opacity);
+}
+
+.widget-message-text {
+    min-width: 0;
+}
+
+.widget-message-description {
+    min-width: 0;
+    font-size: var(--dd-message-description-font-size);
+    color: var(--dd-text-muted);
+}
+
+/* Empty state */
+
+.widget-message-info {
+    --dd-message-variant-bg: var(--dd-empty-bg, var(--dd-surface-secondary));
+    --dd-message-variant-color: var(--dd-empty-color, var(--dd-text-muted));
+    --dd-message-variant-border-color: var(--dd-empty-border-color, var(--dd-border-color));
+    padding: var(--dd-empty-padding, var(--dd-message-padding));
+}
+
+/* Warning state */
+
+.widget-message-warning {
+    --dd-message-variant-bg: var(--dd-warning-message-bg, var(--dd-surface-secondary));
+    --dd-message-variant-color: var(--dd-warning-message-color, var(--dd-text-muted));
+    --dd-message-variant-border-color: var(--dd-warning-message-border-color, var(--dd-border-color));
+    --dd-message-variant-icon-color: var(--dd-warning-text);
+}
+
+/* Error state */
+
+.widget-message-danger {
+    --dd-message-variant-bg: var(--dd-error-bg, var(--dd-surface-secondary));
+    --dd-message-variant-color: var(--dd-error-color, var(--dd-text-muted));
+    --dd-message-variant-border-color: var(--dd-error-border-color, var(--dd-border-color));
+    --dd-message-variant-icon-color: var(--dd-danger-text);
+    padding: var(--dd-error-padding, var(--dd-message-padding));
+}
+
+.dashboard-widget-body:has(> .widget-message),
+.widget-visualization-content:has(> .widget-message) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.dashboard-widget-body > .widget-message,
+.widget-visualization-content > .widget-message {
+    flex: 1 1 auto;
+}
+
+.dashboard-widget-body:has(> .widget-message) > :not(.widget-message),
+.widget-visualization-content:has(> .widget-message) > :not(.widget-message) {
+    flex-shrink: 0;
+}
+
+/* Widget filter and export toolbar */
+/* Widget filter disclosure */
+/* Widget filter disclosure */
+.table-widget-filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dd-filter-toggle-gap);
+    padding: var(--dd-filter-toggle-padding);
+    border: var(--dd-filter-toggle-border-width, var(--dd-border-width)) solid var(--dd-filter-toggle-border-color, var(--dd-border-color));
+    border-radius: var(--dd-filter-toggle-radius, var(--dd-radius-md));
+    background: var(--dd-filter-toggle-bg, var(--dd-surface));
+    color: var(--dd-filter-toggle-color, var(--dd-text));
+    cursor: pointer;
+    font-size: var(--dd-filter-toggle-font-size);
+    font-weight: var(--dd-filter-toggle-weight, var(--dd-font-weight-semibold));
+    white-space: nowrap;
+}
+
+    .table-widget-filters-toggle:hover,
+    .table-widget-filters-toggle[aria-expanded="true"] {
+        background: var(--dd-filter-toggle-active-bg, var(--dd-surface-secondary));
+        color: var(--dd-filter-toggle-active-color, var(--dd-primary));
+    }
+
+    .table-widget-filters-toggle:focus-visible {
+        outline: var(--dd-focus-outline);
+        outline-offset: var(--dd-focus-outline-offset);
+    }
+
+    .table-widget-filters-toggle::after {
+        content: "+";
+        font-size: var(--dd-filter-toggle-icon-size);
+        line-height: 1;
+    }
+
+    .table-widget-filters-toggle[aria-expanded="true"]::after {
+        content: "−";
+    }
+
+/* Active filter count */
+.table-widget-filters-count {
+    display: inline-flex;
+    min-width: var(--dd-filter-count-size);
+    height: var(--dd-filter-count-size);
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--dd-filter-count-padding-x);
+    border-radius: var(--dd-filter-count-radius, var(--dd-radius-pill));
+    background: var(--dd-filter-count-bg, var(--dd-surface-secondary));
+    color: var(--dd-filter-count-color, var(--dd-text));
+    font-size: var(--dd-filter-count-font-size);
+    font-weight: var(--dd-filter-count-weight, var(--dd-font-weight-semibold));
+}
+
+/* Widget filter and export toolbar */
+.table-widget-filter-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dd-widget-filter-gap);
+    width: 100%;
+    min-width: 0;
+}
+
+    .table-widget-filter-toolbar > * {
+        flex-shrink: 0;
+        max-width: 100%;
+    }
+
+    .table-widget-filter-toolbar > .widget-table-reset {
+        white-space: nowrap;
+    }
+
+.widget-table-export-slot {
+    margin-left: auto;
+}
+
+    .widget-table-export-slot:not(:has(.widget-table-export)) {
+        display: none;
+    }
+
+.widget-table-export-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+}
+
+.widget-table-export-slot .widget-table-export-wrapper {
+    margin-bottom: 0;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Themeing Handle  */
+/*
+ * Platform Dynamic Dashboard - Theme Tokens
+ * Default values preserve the existing dashboard appearance.
+ * Consuming applications can override these variables.
+ */
+
+:where(:root) {
+    /* =====================================================
+       1. FOUNDATION
+       ===================================================== */
+
+    --dd-primary: var(--bs-primary, #0d6efd);
+    --dd-primary-hover: #0b5ed7;
+    --dd-primary-light: #e7f1ff;
+    --dd-primary-contrast: #ffffff;
+    --dd-surface: var(--bs-body-bg, #ffffff);
+    --dd-surface-secondary: var(--bs-tertiary-bg, #f8f9fa);
+    --dd-text: var(--bs-body-color, #212529);
+    --dd-text-heading: var(--dd-text);
+    --dd-text-muted: var(--bs-secondary-color, #6c757d);
+    --dd-border-color: var(--bs-border-color, #dee2e6);
+    --dd-border-width: var(--bs-border-width, 1px);
+    /*--dd-font-family: var(--bs-body-font-family, inherit);*/
+    --dd-font-size: 0.875rem;
+    --dd-font-weight-normal: 400;
+    --dd-font-weight-medium: 500;
+    --dd-font-weight-semibold: 600;
+    --dd-font-weight-bold: 700;
+    --dd-radius-sm: 0.25rem;
+    --dd-radius-md: var(--bs-border-radius, 0.375rem);
+    --dd-radius-lg: 0.5rem;
+    --dd-radius-pill: 50rem;
+    --dd-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --dd-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+    --dd-focus-ring: 0 0 0 0.2rem rgba(var(--bs-primary-rgb, 13, 110, 253), 0.2);
+    --dd-disabled-opacity: 0.45;
+    /* =====================================================
+       2. SEMANTIC COLORS
+       ===================================================== */
+
+    --dd-success: #198754;
+    --dd-success-bg: #dcfce7;
+    --dd-success-text: #166534;
+    --dd-warning: #ffc107;
+    --dd-warning-bg: #fef3c7;
+    --dd-warning-text: #92400e;
+    --dd-danger: #dc3545;
+    --dd-danger-bg: #fee2e2;
+    --dd-danger-text: #991b1b;
+    --dd-info: #0dcaf0;
+    --dd-info-bg: #e0f2fe;
+    --dd-info-text: #0369a1;
+    --dd-secondary-bg: #f1f5f9;
+    --dd-secondary-text: #475569;
+    --dd-purple-bg: #f3e8ff;
+    --dd-purple-text: #7e22ce;
+    /* =====================================================
+       3. DASHBOARD & GRID
+       ===================================================== */
+
+    --dd-dashboard-bg: transparent;
+    --dd-dashboard-padding: 0;
+    --dd-grid-margin: 6px;
+    /* =====================================================
+       4. WIDGET CONTAINER
+       ===================================================== */
+    /*--dd-widget-bg: var(--dd-surface);*/
+    /*--dd-widget-color: var(--dd-text);*/
+    /*--dd-widget-border-color: var(--dd-border-color);*/
+    /*--dd-widget-border-width: var(--dd-border-width);*/
+    /*--dd-widget-radius: var(--dd-radius-md);*/
+    --dd-widget-shadow: none;
+    --dd-widget-header-bg: transparent;
+    /*--dd-widget-header-color: var(--dd-text-heading);*/
+    /*--dd-widget-header-border-color: var(--dd-border-color);*/
+    --dd-widget-header-min-height: 42px;
+    --dd-widget-header-padding: 0.625rem 1rem;
+    --dd-widget-header-gap: 0.625rem;
+    --dd-widget-title-size: 0.875rem;
+    /*--dd-widget-title-weight: var(--dd-font-weight-semibold);*/
+    --dd-widget-title-line-height: 1.25;
+    --dd-widget-body-bg: transparent;
+    --dd-widget-body-padding: 0.75rem 1rem 1rem;
+    /* =====================================================
+   5. METRIC WIDGET
+   ===================================================== */
+
+    --dd-metric-font-size: clamp(1.75rem, 3vw, 2rem);
+    --dd-metric-mobile-font-size: 1.75rem;
+    --dd-metric-line-height: 1.1;
+    --dd-metric-value-margin: 0 0 0.1875rem;
+    --dd-metric-label-size: 0.875rem;
+    --dd-metric-subtitle-size: 0.8125rem;
+    --dd-metric-text-align: center;
+    --dd-metric-gap: 0.75rem;
+    --dd-metric-horizontal-align: start;
+    --dd-metric-icon-size: 2.75rem;
+    --dd-metric-icon-font-size: 1.125rem;
+    --dd-metric-decoration-display: none;
+    --dd-metric-decoration-size: 5rem;
+    --dd-metric-decoration-offset: -1.75rem;
+    --dd-metric-decoration-opacity: 0.06;
+    /* =====================================================
+   6. GAUGE WIDGET
+   ===================================================== */
+
+    --dd-gauge-size: 180px;
+    --dd-gauge-track-color: #e9ecef;
+    --dd-gauge-stroke-width: 14;
+    --dd-gauge-stroke-linecap: round;
+    --dd-gauge-value-size: 1.75rem;
+    --dd-gauge-label-size: 0.875rem;
+    /* =====================================================
+   7. PROGRESS WIDGET
+   ===================================================== */
+
+    --dd-progress-height: 10px;
+    --dd-progress-track-bg: #e9ecef;
+    --dd-progress-item-gap: 0.5rem;
+    --dd-progress-label-gap: 0.25rem;
+    --dd-progress-label-size: 0.875rem;
+    /* =====================================================
+   8. LIST WIDGET
+   ===================================================== */
+
+    --dd-list-item-bg: transparent;
+    --dd-list-item-padding: 0.5rem 0;
+    --dd-list-item-gap: 0;
+    --dd-list-item-radius: 0;
+    --dd-list-item-border-width: 0 0 1px;
+    --dd-list-primary-size: 1rem;
+    --dd-list-primary-gap: 0.25rem;
+    --dd-list-label-size: 0.875rem;
+    --dd-list-value-size: 0.875rem;
+    --dd-list-row-gap: 1rem;
+    --dd-list-detail-padding: 0.25rem 0;
+    /* =====================================================
+       9. CHART PALETTE
+       ===================================================== */
+
+    --dd-chart-color-1: #6668ec;
+    --dd-chart-color-2: #00b883;
+    --dd-chart-color-3: #f59e2d;
+    --dd-chart-color-4: #f54361;
+    --dd-chart-color-5: #aa58f2;
+    --dd-chart-color-6: #4083f2;
+    --dd-chart-color-7: #ed4b98;
+    --dd-chart-color-8: #09b7a6;
+    /* =====================================================
+   10. CHART GENERAL APPEARANCE
+   ===================================================== */
+
+    --dd-chart-bg: transparent;
+    --dd-chart-height: 220px;
+    --dd-chart-font-size: 12;
+    --dd-chart-font-weight: 400;
+    --dd-chart-grid-color: rgba(0, 0, 0, 0.06);
+    --dd-chart-grid-width: 1;
+    --dd-chart-grid-display: true;
+    /* Bar chart */
+    --dd-chart-bar-radius: 4;
+    --dd-chart-bar-border-width: 0;
+    --dd-chart-bar-percentage: 0.65;
+    --dd-chart-category-percentage: 0.8;
+    /* Line chart */
+    /* Line chart */
+    --dd-chart-line-width: 2.5;
+    --dd-chart-line-tension: 0.3;
+    --dd-chart-point-radius: 3;
+    --dd-chart-point-hover-radius: 4;
+    --dd-chart-point-border-width: 1;
+    --dd-chart-line-fill: false;
+    /* Pie & doughnut */
+    --dd-chart-segment-border-color: #ffffff;
+    --dd-chart-segment-border-width: 2;
+    --dd-chart-segment-spacing: 2;
+    --dd-chart-segment-hover-offset: 4;
+    --dd-chart-doughnut-cutout: 70%;
+    /* Legend */
+    --dd-chart-legend-position: bottom;
+    --dd-chart-legend-align: center;
+    --dd-chart-legend-font-size: 12;
+    --dd-chart-legend-box-width: 10;
+    --dd-chart-legend-box-height: 10;
+    --dd-chart-legend-padding: 12;
+    --dd-chart-legend-point-style: true;
+    /* Tooltip */
+    --dd-chart-tooltip-bg: rgba(0, 0, 0, 0.8);
+    --dd-chart-tooltip-color: #ffffff;
+    --dd-chart-tooltip-title-color: #ffffff;
+    --dd-chart-tooltip-border-color: transparent;
+    --dd-chart-tooltip-border-width: 0;
+    --dd-chart-tooltip-radius: 6;
+    --dd-chart-tooltip-padding: 10;
+    /* Animation */
+    --dd-chart-animation-duration: 300;
+    --dd-chart-animation-easing: easeOutQuart;
+    /* =====================================================
+       11. TABLE WIDGET
+       ===================================================== */
+
+    --dd-table-font-size: 0.875rem;
+    --dd-table-header-font-size: 0.75rem;
+    --dd-table-header-text-transform: none;
+    --dd-table-header-letter-spacing: normal;
+    --dd-table-header-padding: 0.5rem 0.75rem;
+    --dd-table-cell-padding: 0.5rem 0.75rem;
+    --dd-table-striped-bg: transparent;
+    --dd-table-hover-bg: transparent;
+    --dd-table-sort-icon-size: 0.7rem;
+    --dd-table-sort-gap: 0.375rem;
+    --dd-table-progress-height: 8px;
+    /* Responsive table cards */
+    --dd-table-card-padding: 0.5rem 0.75rem;
+    --dd-table-card-gap: 0.75rem;
+    --dd-table-card-field-padding: 0.5rem 0;
+    --dd-table-card-field-gap: 0.75rem;
+    --dd-table-card-label-width: 38%;
+    --dd-table-card-label-size: 0.75rem;
+    /* =====================================================
+       12. DASHBOARD FILTERS
+       ===================================================== */
+    /* Dashboard filters */
+    --dd-filter-shadow: none;
+    --dd-filter-padding: 0.875rem 1rem;
+    --dd-filter-margin: 0 0 1rem;
+    --dd-filter-gap: 0.75rem;
+    --dd-filter-group-width: 180px;
+    --dd-filter-group-min-width: 160px;
+    --dd-filter-group-max-width: 280px;
+    /* Filter labels and controls */
+    --dd-filter-label-size: 0.875rem;
+    --dd-filter-label-margin: 0 0 0.25rem;
+    --dd-filter-control-font-size: 0.875rem;
+    --dd-filter-control-line-height: 1.5;
+    --dd-filter-control-min-height: 0;
+    --dd-filter-control-padding-y: 0.25rem;
+    --dd-filter-control-padding-x: 0.5rem;
+    --dd-filter-select-padding-end: 2.25rem;
+    /* Widget filter toolbar */
+    --dd-widget-filter-gap: 0.5rem;
+    --dd-widget-filter-margin: 0 0 0.75rem;
+    --dd-widget-filter-panel-padding: 0.5rem 0 0;
+    --dd-widget-filter-min-width: 140px;
+    --dd-widget-filter-width: 220px;
+    /* Filter disclosure */
+    --dd-filter-toggle-padding: 0.375rem 0.625rem;
+    --dd-filter-toggle-font-size: 0.75rem;
+    --dd-filter-toggle-gap: 0.5rem;
+    --dd-filter-toggle-icon-size: 1rem;
+    /* Active filter count */
+    --dd-filter-count-size: 1.25rem;
+    --dd-filter-count-font-size: 0.6875rem;
+    --dd-filter-count-padding-x: 0.25rem;
+    /* =====================================================
+       13. BUTTONS
+       ===================================================== */
+
+    --dd-button-font-size: 1rem;
+    --dd-button-padding: 0.375rem 0.75rem;
+    --dd-button-line-height: 1.5;
+    --dd-button-sm-font-size: 0.875rem;
+    --dd-button-sm-padding: 0.25rem 0.5rem;
+    /* Table actions */
+    --dd-table-action-gap: 0.5rem;
+    --dd-table-action-padding: 0;
+    --dd-table-action-font-size: 0.875rem;
+    --dd-table-action-line-height: 1.5;
+    --dd-table-action-decoration: underline;
+    --dd-table-action-hover-decoration: underline;
+    /* =====================================================
+       14. STATUS BADGES
+       ===================================================== */
+
+    --dd-badge-font-size: 0.78rem;
+    --dd-badge-padding: 0.3em 0.75em;
+    --dd-badge-line-height: 1.2;
+    --dd-badge-border-width: 0;
+    /* =====================================================
+       15. PAGINATION
+       ===================================================== */
+
+    --dd-pagination-padding: 10px;
+    --dd-pagination-inner-padding: 4px 0;
+    --dd-pagination-font-size: 0.875rem;
+    --dd-pagination-gap: 12px;
+    --dd-pagination-info-min-width: 150px;
+    --dd-pagination-controls-gap: 16px;
+    --dd-pagination-pages-gap: 4px;
+    /* Page buttons */
+    --dd-pagination-button-size: 34px;
+    --dd-pagination-button-padding: 0 9px;
+    --dd-pagination-button-radius: 6px;
+    /* Ellipsis */
+    --dd-pagination-ellipsis-width: 24px;
+    /* Page size */
+    --dd-pagination-size-gap: 8px;
+    --dd-pagination-select-height: 34px;
+    --dd-pagination-select-min-width: 68px;
+    --dd-pagination-select-radius: 6px;
+    --dd-pagination-select-padding: 4px 26px 4px 8px;
+    /* Responsive pagination */
+    --dd-pagination-mobile-button-size: 36px;
+    --dd-pagination-mobile-gap: 10px;
+    --dd-pagination-mobile-pages-gap: 6px;
+    /* =====================================================
+   16. DROPDOWNS
+   ===================================================== */
+
+    --dd-dropdown-min-width: 10rem;
+    --dd-dropdown-padding: 0.5rem 0;
+    --dd-dropdown-font-size: 0.875rem;
+    --dd-dropdown-item-padding: 0.25rem 1rem;
+    --dd-dropdown-item-line-height: 1.5;
+    --dd-dropdown-divider-margin: 0.5rem 0;
+    --dd-dropdown-divider-width: 1px;
+    --dd-dropdown-disabled-opacity: 0.65;
+    --dd-drilldown-menu-min-width: 180px;
+    /* =====================================================
+   17. DRILL-DOWN NAVIGATION
+   ===================================================== */
+
+    --dd-drilldown-bg: transparent;
+    --dd-drilldown-gap: 0.5rem;
+    --dd-drilldown-padding: 0.375rem 0.5rem;
+    --dd-drilldown-margin-bottom: 0.5rem;
+    --dd-drilldown-font-size: 0.75rem;
+    --dd-drilldown-line-height: 1.5;
+    --dd-drilldown-link-offset: 3px;
+    --dd-drilldown-metric-link-offset: 5px;
+    /* =====================================================
+       18. LOADING, EMPTY & ERROR STATES
+       ===================================================== */
+
+    --dd-loader-padding: 0.75rem;
+    --dd-loader-gap: 0.5rem;
+    --dd-loader-font-size: 0.875rem;
+    --dd-loader-line-height: 1.5;
+    --dd-loader-spinner-size: 1rem;
+    --dd-loader-spinner-border-width: 0.2em;
+    --dd-loader-spinner-duration: 0.75s;
+    --dd-modal-loader-padding: 1.5rem 0;
+    --dd-button-spinner-gap: 0.25rem;
+    --dd-message-padding: 1rem;
+    --dd-message-font-size: 0.875rem;
+    --dd-message-line-height: 1.5;
+    --dd-message-min-height: 0;
+    --dd-message-gap: 0.375rem;
+    --dd-message-icon-size: 1.75rem;
+    --dd-message-icon-opacity: 0.55;
+    --dd-message-description-font-size: 0.8125rem;
+    --dd-empty-text-align: center;
+    /* =====================================================
+       19. ACCESSIBILITY
+       ===================================================== */
+
+    --dd-focus-outline: 2px solid var(--dd-primary);
+    --dd-focus-outline-offset: 2px;
+    --dd-touch-target-size: 44px;
+    --dd-transition-duration: 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(:root) {
+        --dd-chart-animation-duration: 0;
+        --dd-transition-duration: 0s;
+    }
+}
+
+/* Ensure subtotal and grand-total cells stay opaque across thead, tbody, and tfoot */
+.matrix-report-table > thead > tr > th.matrix-cell-subtotal,
+.matrix-report-table > tbody > tr > td.matrix-cell-subtotal,
+.matrix-report-table > tfoot > tr > td.matrix-cell-subtotal,
+.matrix-report-table > tfoot > tr > th.matrix-cell-subtotal {
+    --bs-table-bg: #f1f5f9;
+    --bs-table-accent-bg: #f1f5f9;
+    --bs-table-hover-bg: #e2e8f0;
+    background-color: #f1f5f9 !important;
+    font-weight: 600;
+}
+
+.matrix-report-table > thead > tr > th.matrix-cell-grandtotal,
+.matrix-report-table > tbody > tr > td.matrix-cell-grandtotal,
+.matrix-report-table > tfoot > tr > td.matrix-cell-grandtotal,
+.matrix-report-table > tfoot > tr > th.matrix-cell-grandtotal {
+    --bs-table-bg: #e2e8f0;
+    --bs-table-accent-bg: #e2e8f0;
+    --bs-table-hover-bg: #cbd5e1;
+    background-color: #e2e8f0 !important;
+    font-weight: 700;
+}

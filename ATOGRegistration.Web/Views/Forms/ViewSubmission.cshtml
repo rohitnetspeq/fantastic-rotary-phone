@@ -1,0 +1,313 @@
+@model ATOGRegistration.Application.DTOs.FormEditDto
+@{
+    ViewData["Title"] = Model.Name ?? "View Submission";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section Styles {
+
+    @* <link rel="stylesheet" href="~/css/form-view.css" asp-append-version="true" /> *@
+    <link href="~/css/surveycss/survey-core.min.css" rel="stylesheet" />
+    <link href="~/css/surveycss/select2.min.css" rel="stylesheet" />
+    <link href="~/css/surveycss/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/formsubmit/form-view-v3.css" asp-append-version="true" />
+    <link href="~/css/surveycss/nouislider.min.css" rel="stylesheet" />
+    <link href="~/css/surveycss/jquery-ui.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/workflow/workflow.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/status-badges.css" asp-append-version="true" />
+    
+    <style>
+        /* Survey dropdown */
+        .survey-dropdown {
+            max-width: 100%;
+        }
+
+        .sd-element--complex.sd-element--with-frame > .sd-element__header {
+            padding-top: 0px !important;
+        }
+
+        
+    </style>
+}
+<div class="container-fluid py-3">
+
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm form-page-header">
+                <div class="card-body p-3">
+                    <div class="row align-items-center mb-3">
+                        <!-- Back Button -->
+                        <div class="col-md-2">
+                            <a href="/" class="text-decoration-none text-muted small">
+                                <i class="fa-solid fa-arrow-left me-1"></i>
+                                Back to queue
+                            </a>
+                        </div>
+                        <!-- Form Name - Center -->
+                        <div class="col-md-8 text-center">
+                            <h5 class="mb-0 fw-semibold text-dark">
+                                @Model.Name
+                            </h5>
+                            <small class="text-muted small">@Model.Description</small>
+                        </div>
+                        <!-- Status - Right -->
+                        <div class="col-md-2 text-end">
+                            @* Status master name and colour (StatusName stays the fixed name used by the role checks below) *@
+                            <partial name="_pvApplicationStatus" model="@(new ATOGRegistration.Application.DTOs.ApplicationStatusDisplayDto { Name = string.IsNullOrEmpty(Model.StatusDisplayName) ? Model.StatusName : Model.StatusDisplayName, Color = Model.StatusColor })" />
+                        </div>
+                    </div>
+                    <!-- Divider -->
+                    <hr class="my-2">
+                    <div class="row align-items-center">
+                        <!-- Applicant Details - Left -->
+                        <div class="col-md-6">
+                            <h5 class="mb-1 fw-semibold text-dark">
+                                Name: @Model.Beneficiary
+                            </h5>
+                            @* @if (!string.IsNullOrWhiteSpace(Model.Description))
+                            {
+                                <div class="small text-muted">
+                                    @Model.Description
+                                </div>
+                            } *@
+                        </div>
+                        <!-- Action Buttons - Right -->
+                        <div class="col-md-6">
+                            <div id="legacyWorkflowActions" class="d-flex justify-content-end align-items-center gap-2">
+                                @if (User.IsInRole("Inspectors"))
+                                {
+                                    if (Model.StatusName == "Draft" || Model.StatusName == "Payment pending" || Model.StatusName == "Returned")
+                                    {
+                                        <a href="/Forms/Edit?id=@Model.FormDefinitionId&applicationId=@Model.ApplicationId"
+                                        class="btn btn-sm btn-outline-primary">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i>
+                                            Edit Details
+                                        </a>
+                                    }
+                                    else if (Model.StatusName == "Approved" && Model.Name == "Form B")
+                                    {
+
+                                        <a href="/Forms/ConvertFormBToA?applicationId=@Model.ApplicationId&formid=@Model.FormDefinitionId"
+                                        class="btn btn-sm btn-outline-warning">
+                                            <i class="fa-solid fa-right-left me-1"></i>
+                                            Convert Form B to Form A
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span>&nbsp;</span>
+                                    }
+
+                                }
+                                else if (User.IsInRole("SWO"))
+                                {
+                                    if (Model.StatusName == "Submitted")
+                                    {
+                                        <a href="/Forms/Edit?id=@Model.FormDefinitionId&applicationId=@Model.ApplicationId"
+                                        class="btn btn-sm btn-outline-primary">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i>
+                                            Edit Details
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-workflow-action" data-action="Return" data-bs-toggle="modal" data-bs-target="#workflowActionModal">
+                                            <i class="fa-solid fa-arrow-left me-1"></i>
+                                            Return for Correction
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-success btn-workflow-action" data-action="Approve" data-bs-toggle="modal" data-bs-target="#workflowActionModal">
+                                            <i class="fa-solid fa-check me-1"></i>
+                                            Approve
+                                        </button>
+                                    }
+                                }
+                                else if (User.IsInRole("HQ Official"))
+                                {
+                                    if (Model.StatusName == "Approved")
+                                    {
+                                        <a href="/Forms/Edit?id=@Model.FormDefinitionId&applicationId=@Model.ApplicationId"
+                                        class="btn btn-sm btn-outline-primary">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i>
+                                            Edit Details
+                                        </a>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>&nbsp;</span>
+                                }
+                            </div>
+
+                            @* The licence and other documents issued for it, as on its applications list row (kept out of the
+                               legacy block, which the workflow panel hides) *@
+                            @{
+                                var issued = Model.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false } ? Model.Licence : null;
+                            }
+                            @if (issued != null || Model.Documents.Count > 0)
+                            {
+                                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-2">
+                                    @if (issued != null)
+                                    {
+                                        <a class="btn btn-sm btn-outline-success" href="/Certificates/Download/@issued.LicenceId" target="_blank" rel="noopener"
+                                           title="@issued.LicenceNumber">
+                                            <i class="fas fa-file-pdf me-1"></i>@issued.DocumentLabel
+                                        </a>
+                                    }
+                                    @foreach (var document in Model.Documents)
+                                    {
+                                        <a class="btn btn-sm @(document.IsValid ? "btn-outline-success" : "btn-outline-secondary")" href="/Certificates/DownloadDocument/@document.DocumentId"
+                                           target="_blank" rel="noopener" title="@(document.Number ?? document.Title)@(document.IsValid ? "" : " (no longer valid)")">
+                                            <i class="fas fa-file-pdf me-1"></i>@document.DownloadLabel
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    @* Workflow-managed applications: the engine's actions replace the role-based buttons above *@
+    @await Html.PartialAsync("_WorkflowPanel", new ViewDataDictionary(ViewData)
+    {
+        ["WorkflowSubjectId"] = Model.ApplicationId,
+        ["WorkflowFormId"] = Model.FormDefinitionId,
+        ["WorkflowEditUrl"] = $"/Forms/Edit?id={Model.FormDefinitionId}&applicationId={Model.ApplicationId}",
+        ["WorkflowLegacySelector"] = "#legacyWorkflowActions",
+        ["WorkflowStageFormAfter"] = ".preview-form-page"
+    })
+
+    <div class="card border-0 shadow-sm preview-form-page">
+        <div class="card-body p-2 p-md-4">
+            <div id="surveyContainer" class="form-view-container" aria-live="polite">
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Workflow Action Modal -->
+<div class="modal fade" id="workflowActionModal" tabindex="-1" aria-labelledby="workflowActionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <!-- Header -->
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold" id="workflowActionModalLabel">                    Application Action                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">                </button>
+            </div>
+            <!-- Body -->
+            <div class="modal-body">
+                <!-- Application Information -->
+                <div class="bg-light rounded p-3 mb-3">
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted small">
+                            Application Number
+                        </div>
+                        <div class="col-7 fw-semibold" id="modalApplicationNumber">
+                            @Model.ApplicationNumber
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-5 text-muted small">
+                            Applicant Name
+                        </div>
+                        <div class="col-7 fw-semibold"
+                             id="modalApplicantName">
+                            @Model.Beneficiary
+                        </div>
+                    </div>
+                </div>
+                <!-- Selected Action -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold"> Action </label>
+                    <input type="text" id="modalActionName" class="form-control" readonly />
+                </div>
+                <!-- Remarks -->
+                <div class="mb-2">
+                    <label for="modalRemarks" class="form-label fw-semibold">
+                        Remarks
+                        <span class="text-danger">*</span>
+                    </label>
+                    <textarea id="modalRemarks" class="form-control" rows="4" maxlength="1000" placeholder="Enter your remarks..."></textarea>
+                    <div class="invalid-feedback">
+                        Please enter remarks.
+                    </div>
+                </div>
+
+                <!-- Hidden values -->
+                <input type="hidden" id="modalSubmissionId" value="@Model.SubmissionId" />
+                <input type="hidden" id="modalApplicationId" value="@Model.ApplicationId" />
+                <input type="hidden" id="modalAction" />
+            </div>
+
+
+            <!-- Footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">  Cancel  </button>
+                <button type="button" id="btnWorkflowSubmit" class="btn btn-sm btn-primary">
+                    <i class="fa-solid fa-paper-plane me-1"></i>
+                    Submit
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        window.formId = '@Model.FormDefinitionId';
+        window.applicationId = '@Model.ApplicationId';
+        window.submissionId = '@Model.SubmissionId';
+        try{
+             window.schemaJson = @Html.Raw(Model.SchemaJson ?? "{}");
+             window.submittedData = @Html.Raw(string.IsNullOrWhiteSpace(Model.DataJson) ? "{}" : Model.DataJson);
+        }
+        catch (e) {
+            console.error('Error parsing form JSON:', e);
+            window.schemaJson = {};
+            window.submittedData = {};
+        }
+    </script>
+
+    <script src="~/js/surveyjs/survey.core.min.js"></script>
+    <script src="~/js/surveyjs/survey-js-ui.min.js"></script>
+    <script src="~/js/shared/master-lazy-choices.js" asp-append-version="true"></script>
+    <script src="~/js/surveyjs/select2.min.js"></script>
+    <script src="~/js/surveyjs/surveyjs-widgets.min.js"></script>
+    <script src="~/js/surveyjs/nouislider.min.js"></script>
+    <script src="~/js/surveyjs/sortable.min.js"></script>
+    <script src="~/js/surveyjs/inputmask.min.js"></script>
+    <script src="~/js/surveyjs/jquery.barrating.min.js"></script>
+    <script src="~/js/surveyjs/jquery-ui.min.js"></script>
+    <script src="~/js/surveyjs/signature_pad.umd.min.js"></script>
+    <script src="~/js/surveyjs/recordrtc.min.js"></script>
+    <script src="~/js/surveyjs/ckeditor.js"></script>
+    <script src="~/js/shared/device-capture.js" asp-append-version="true"></script>
+    <script src="~/js/shared/image-cropper.js" asp-append-version="true"></script>
+    <script src="~/js/shared/upload-prepare.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/dynamic-file-upload.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/filled-later.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/form-view.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/applicationworkflow.js" asp-append-version="true"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/workflow/workflow-actions.js" asp-append-version="true"></script>
+    <script src="~/js/shared/form-autosave.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-stage-form.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-panel.js" asp-append-version="true"></script>
+    <script src="~/js/preview.js"></script>
+    <script>
+        // Wipe all cached data immediately when the login page loads
+        if ('caches' in window) {
+            caches.keys().then(cacheNames => {
+                return Promise.all(
+                    cacheNames.map(cacheName => {
+                        return caches.delete(cacheName);
+                    })
+                );
+            }).then(() => {
+                console.log('Previous session caches cleared successfully.');
+            }).catch(err => {
+                console.error('Error clearing old caches on login load:', err);
+            });
+        }
+    </script>
+}
+

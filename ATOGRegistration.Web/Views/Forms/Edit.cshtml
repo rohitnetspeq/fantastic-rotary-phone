@@ -1,0 +1,180 @@
+@model ATOGRegistration.Application.DTOs.FormEditDto
+
+@{
+    ViewData["Title"] = Model.Name;
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/payments/payments.css" asp-append-version="true" />
+    <link href="~/css/surveycss/survey-core.min.css" rel="stylesheet" />
+    <link href="~/lib/cropper/cropper.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/formbuilder/image-cropper.css" asp-append-version="true" />
+    <link href="~/css/surveycss/select2.min.css" rel="stylesheet" />
+    <link href="~/css/surveycss/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/formsubmit/form-apply-v2.css" asp-append-version="true" />
+    <link href="~/css/surveycss/nouislider.min.css" rel="stylesheet" />
+    @* <link href="~/css/surveycss/bootstrap-slider.min.css" rel="stylesheet" /> *@
+    <link href="~/css/surveycss/jquery-ui.min.css" rel="stylesheet" />
+    <style>
+        /* Survey dropdown */
+        .survey-dropdown {
+            max-width: 100%;
+        }
+    </style>
+}
+<div class="container-fluid py-3">
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm form-page-header">
+                <div class="card-body p-3">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                        <!-- Form Information -->
+                        <div class="form-header-info">
+                            <h4 class="mb-1 form-title">
+                                <i class="fa-solid fa-pen-to-square me-2 text-primary"></i>
+                                @Model.Name
+                            </h4>
+                            @if (!string.IsNullOrWhiteSpace(Model.Description))
+                            {
+                                <p class="text-muted small mb-0">
+                                    @Model.Description
+                                </p>
+                            }
+                        </div>
+                        <!-- Back Button -->
+                        <div>
+                            <a href="@TempData["ReturnTo"]" class="btn btn-sm btn-outline-secondary">
+                                <i class="fa-solid fa-arrow-left me-1"></i>
+                                Back
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Survey Selection -->
+        <div class="col-12 mt-2">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-2">
+                            <label for="surveyDropdown" class="form-label fw-semibold mb-md-0">
+                                Select Survey
+                            </label>
+                        </div>
+                        <div class="col-md-10">
+                            <select id="surveyDropdown" class="form-select form-select-sm survey-dropdown">
+                                <option value="">  --- Select Survey --- </option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-2 p-md-4">
+            <div id="surveyContainer"
+                 aria-live="polite">
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/surveyjs/survey.core.min.js"></script>
+    <script src="~/js/surveyjs/survey-js-ui.min.js"></script>
+    <script src="~/js/shared/master-lazy-choices.js" asp-append-version="true"></script>
+    <script src="~/js/surveyjs/select2.min.js"></script>
+    <script src="~/js/surveyjs/surveyjs-widgets.min.js"></script>
+    <script src="~/js/surveyjs/nouislider.min.js"></script>
+    <script src="~/js/surveyjs/Sortable.min.js"></script>
+    <script src="~/js/surveyjs/inputmask.min.js"></script>
+    <script src="~/js/surveyjs/jquery.barrating.min.js"></script>
+    <script src="~/js/surveyjs/jquery-ui.min.js"></script>
+    <script src="~/js/surveyjs/signature_pad.umd.min.js"></script>
+    <script src="~/js/surveyjs/RecordRTC.min.js"></script>
+    <script src="~/js/surveyjs/ckeditor.js"></script>
+    <script src="~/lib/cropper/cropper.js"></script>
+    <script src="~/js/shared/device-capture.js" asp-append-version="true"></script>
+    <script src="~/js/shared/image-cropper.js" asp-append-version="true"></script>
+    <script src="~/js/preview.js"></script>
+    <!-- IMPORTANT DATA -->
+    <script>
+        window.formId = '@Model.FormDefinitionId';
+        window.applicationId = '@Model.ApplicationId';
+        window.submissionId = '@Model.SubmissionId';
+        window.applicationStatus = @Model.Status; // 0 = draft: saved at every step
+        window.IsConverted = false;
+        window.isEditMode = true;
+        window.workflowEditableFields = @Html.Raw(ViewData["WorkflowEditableFields"] as string ?? "[]");
+        // Returned for the payment only (e.g. another bank receipt): the answers cannot be changed
+        window.workflowPaymentOnly = @((ViewData["WorkflowPaymentOnly"] as bool?) == true ? "true" : "false");
+        try {
+            window.schemaJson =  @Html.Raw(Model.SchemaJson ?? "{}");
+        }
+        catch (e) {
+            console.error("Error parsing schema JSON:", e );
+            window.schemaJson = {};
+        }
+        try {
+            window.submittedData =  @Html.Raw(string.IsNullOrWhiteSpace(Model.DataJson) ? "{}" : Model.DataJson);
+        }
+        catch (e) {
+            console.error("Error parsing submitted data:",e );
+            window.submittedData = {};
+        }
+        $(document).ready(function () {
+            GetSurveyDD();
+        });
+        var GetSurveyDD = function () {
+            $.ajax({
+                type: 'GET',
+                url: '/Admin/Surveys/GetSurveyJson',
+                dataType: 'json',
+                success: function (response) {
+                    var $dropdown = $('#surveyDropdown');
+                     $dropdown.empty();
+                     if (response && response.success && response.data && response.data.length > 0 ){
+                         // Add all survey options
+                        $.each(response.data, function (i, item) {
+                             $dropdown.append( $('<option>', { value: item.id, text: item.name }) );
+                        });
+                        // Automatically select FIRST survey
+                        $dropdown.val( response.data[0].id);
+                     }
+                     else{
+                         $dropdown.append('<option value="">--- Select Survey ---</option>');
+                     }
+                },
+                error: function (ex) {
+                    console.error('Failed to retrieve survey data.', ex );
+                    $('#surveyDropdown').empty() .append( '<option value="">--- Select Survey ---</option>' );
+                }
+            });
+        };
+    </script>
+    <script src="~/js/shared/upload-prepare.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/dynamic-file-upload.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/filled-later.js" asp-append-version="true"></script>
+    <script src="~/js/payments/payment-offline.js" asp-append-version="true"></script>
+    <script src="~/js/payments/payment-gate.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/form-steps.js" asp-append-version="true"></script>
+    <script src="~/js/shared/form-autosave.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/form-edit.js" asp-append-version="true"></script>
+    <script>
+        // Wipe all cached data immediately when the login page loads
+        if ('caches' in window) {
+            caches.keys().then(cacheNames => {
+                return Promise.all(
+                    cacheNames.map(cacheName => {
+                        return caches.delete(cacheName);
+                    })
+                );
+            }).then(() => {
+                console.log('Previous session caches cleared successfully.');
+            }).catch(err => {
+                console.error('Error clearing old caches on login load:', err);
+            });
+        }
+    </script>
+}

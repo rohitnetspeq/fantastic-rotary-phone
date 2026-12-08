@@ -1,0 +1,431 @@
+/* Form Designer Styles - Optimized for Maximum Space */
+
+/* Override main-content max-width for designer page */
+body:has(.designer-page) .main-content {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+}
+
+/* Designer Page Layout */
+.designer-page {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.designer-header {
+    flex-shrink: 0;
+    padding: 1rem 2rem;
+    background: var(--background-light);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.designer-header .container-fluid {
+    max-width: none;
+    padding: 0;
+}
+
+.designer-header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+}
+
+.designer-title-section h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.designer-title-section p {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    margin: 0.25rem 0 0 0;
+}
+
+.designer-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.designer-actions .btn {
+    font-size: 0.875rem;
+    padding: 0.5rem 1rem;
+}
+
+.designer-actions .btn .material-symbols-outlined {
+    font-size: 18px;
+    margin-right: 0.25rem;
+}
+
+/* Creator Container - Maximum Space */
+.designer-content {
+    flex: 1;
+    overflow: hidden;
+    padding: 0;
+    margin: 0;
+}
+
+#surveyCreatorContainer {
+    height: 100%;
+    width: 100%;
+    min-height: 500px;
+}
+
+/* SurveyJS Creator Customization */
+.svc-creator {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.5rem;
+    background: var(--background-light);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    height: 100%;
+}
+
+.svc-creator__banner {
+    display: none; /* Hide trial banner */
+}
+
+/* Toolbar Styling */
+.svc-tabbed-menu {
+    background: var(--background-dark);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.svc-tabbed-menu-item {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.svc-tabbed-menu-item:hover {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.svc-tabbed-menu-item.svc-tabbed-menu-item--selected {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    border-bottom-color: var(--primary);
+}
+
+/* Designer Surface */
+.svc-creator__content-wrapper {
+    background: #0a1219;
+}
+
+.sd-root-modern {
+    background: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Toolbox Styling */
+.svc-toolbox {
+    background: var(--background-light);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.svc-toolbox__category-header {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.svc-toolbox__item {
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+}
+
+.svc-toolbox__item:hover {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--text-primary);
+}
+
+/* Properties Panel */
+.svc-side-bar {
+    background: var(--background-light);
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.svc-side-bar__header {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* Form Preview Container */
+#surveyPreviewContainer {
+    min-height: 400px;
+    padding: 2rem;
+    background: white;
+    border-radius: 0.5rem;
+}
+
+/* Modal Customization - Consistent Light Theme */
+/* Fix z-index for modals to appear above everything including header (z-index: 1030) */
+.modal-backdrop {
+    z-index: 1055 !important;
+}
+
+.modal {
+    z-index: 1060 !important;
+}
+
+#saveFormModal {
+    z-index: 1060 !important;
+}
+
+#saveFormModal.show {
+    z-index: 1060 !important;
+}
+
+#saveFormModal .modal-dialog {
+    z-index: 1060 !important;
+}
+
+#previewModal {
+    z-index: 1060 !important;
+}
+
+#previewModal.show {
+    z-index: 1060 !important;
+}
+
+#previewModal .modal-dialog {
+    z-index: 1060 !important;
+}
+
+#saveFormModal .modal-content {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+#saveFormModal .modal-header {
+    background: linear-gradient(135deg, rgba(19, 127, 236, 0.05), rgba(59, 130, 246, 0.05));
+    border-bottom: 1px solid #e5e7eb;
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.75rem 0.75rem 0 0;
+}
+
+#saveFormModal .modal-title {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 1.125rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#saveFormModal .modal-title::before {
+    content: '💾';
+    font-size: 1.25rem;
+}
+
+#saveFormModal .btn-close {
+    filter: brightness(0.3);
+}
+
+#saveFormModal .modal-body {
+    padding: 1.5rem;
+}
+
+#saveFormModal .form-label {
+    color: #475569;
+    font-weight: 500;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+#saveFormModal .form-control {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    color: #1e293b;
+    font-size: 0.875rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+#saveFormModal .form-control:focus {
+    background: #ffffff;
+    border-color: #137fec;
+    box-shadow: 0 0 0 3px rgba(19, 127, 236, 0.1);
+    color: #1e293b;
+    outline: none;
+}
+
+#saveFormModal .form-control::placeholder {
+    color: #94a3b8;
+}
+
+#saveFormModal textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+}
+
+#saveFormModal .modal-footer {
+    border-top: 1px solid #e5e7eb;
+    padding: 1rem 1.5rem;
+    background: #f8f9fa;
+    border-radius: 0 0 0.75rem 0.75rem;
+}
+
+#saveFormModal .modal-footer .btn {
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+}
+
+#saveFormModal .modal-footer .btn-secondary {
+    background: #e2e8f0;
+    border: none;
+    color: #475569;
+}
+
+#saveFormModal .modal-footer .btn-secondary:hover {
+    background: #cbd5e1;
+    color: #334155;
+}
+
+#saveFormModal .modal-footer .btn-primary {
+    background: linear-gradient(135deg, #137fec, #3b82f6);
+    border: none;
+    color: #ffffff;
+    box-shadow: 0 4px 6px -1px rgba(19, 127, 236, 0.3);
+}
+
+#saveFormModal .modal-footer .btn-primary:hover {
+    background: linear-gradient(135deg, #0c6dd1, #2563eb);
+    box-shadow: 0 6px 8px -1px rgba(19, 127, 236, 0.4);
+    transform: translateY(-1px);
+}
+
+/* Preview Modal - Consistent Light Theme */
+#previewModal .modal-content {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+#previewModal .modal-header {
+    background: linear-gradient(135deg, rgba(19, 127, 236, 0.05), rgba(59, 130, 246, 0.05));
+    border-bottom: 1px solid #e5e7eb;
+    padding: 1.25rem 1.5rem;
+}
+
+#previewModal .modal-title {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 1.125rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#previewModal .modal-title::before {
+    content: '👁️';
+    font-size: 1.25rem;
+}
+
+#previewModal .btn-close {
+    filter: brightness(0.3);
+}
+
+#previewModal .modal-body {
+    padding: 2rem;
+    background: #f8f9fa;
+}
+
+#previewModal .modal-footer {
+    border-top: 1px solid #e5e7eb;
+    padding: 1rem 1.5rem;
+    background: #f8f9fa;
+}
+
+#previewModal .modal-footer .btn {
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    border-radius: 0.5rem;
+}
+
+#previewModal .modal-footer .btn-secondary {
+    background: #e2e8f0;
+    border: none;
+    color: #475569;
+}
+
+#previewModal .modal-footer .btn-secondary:hover {
+    background: #cbd5e1;
+    color: #334155;
+}
+
+/* Loading States */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(10, 18, 25, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(4px);
+}
+
+.loading-spinner {
+    background: var(--background-light);
+    padding: 2rem;
+    border-radius: 1rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.loading-spinner .spinner-border {
+    color: #3b82f6;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 992px) {
+    .designer-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .designer-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 768px) {
+    .designer-header {
+        padding: 0.75rem 0;
+    }
+    
+    .designer-title-section h2 {
+        font-size: 1.25rem;
+    }
+    
+    .designer-actions .btn {
+        font-size: 0.8125rem;
+        padding: 0.4rem 0.75rem;
+    }
+    
+    #surveyCreatorContainer {
+        min-height: 400px;
+    }
+}

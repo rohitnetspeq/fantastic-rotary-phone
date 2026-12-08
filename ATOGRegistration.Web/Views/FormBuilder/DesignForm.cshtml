@@ -1,0 +1,190 @@
+﻿@{
+    ViewData["Title"] = "Form Designer - SurveyJS Creator";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var formId = ViewBag.FormId != null ? ViewBag.FormId : "";
+    var isEditMode = !string.IsNullOrEmpty(formId);
+}
+@section Styles {
+    <link href="~/css/surveycss/survey-core.min.css" rel="stylesheet" />
+    <link href="~/css/surveycss/survey-creator-core.min.css" rel="stylesheet" />
+    <link href="~/lib/cropper/cropper.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/formbuilder/image-cropper.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/formbuilder/FormDesigner_Advanced.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/formbuilder/version-history.css" />
+}
+
+<div class="designer-page">
+    <div class="designer-header">
+        <div class="container-fluid">
+            <div class="designer-header-content">
+                <div class="designer-title-section">
+                    <h2><span class="fa-solid fa-pen-to-square"></span>Form Designer</h2>
+                    <p>
+                        @if (isEditMode)
+                        {
+                            <span>Editing Form: <span id="formNameDisplay">Loading...</span></span>
+                        }
+                        else
+                        {
+                            <span>Create a new dynamic form</span>
+                        }
+                    </p>
+                </div>
+                <div class="designer-actions">
+                    @if (isEditMode)
+                    {
+                        <button type="button" class="btn btn-modern-info" id="versionHistoryBtn">
+                            <span class="material-symbols-outlined"></span>Version History
+                        </button>
+                    }
+                    <button type="button" class="btn btn-modern-secondary" id="previewBtn">
+                        <span class="fa-solid fa-eye"></span>Preview
+                    </button>
+                    <button type="button" class="btn btn-modern-secondary" id="saveDraftBtn">
+                        <span class="fa-solid fa-floppy-disk"></span>Save as Draft
+                    </button>
+                    <button type="button" class="btn btn-modern-success" id="publishBtn">
+                        <span class="fa-solid fa-save"></span>Publish
+                    </button>
+                    <a asp-action="Index" class="btn btn-modern-secondary">
+                        <span class="fa-solid fa-arrow-alt-circle-left"></span>Back to List
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="designer-content">
+        <div id="surveyCreatorContainer"></div>
+    </div>
+</div>
+
+<!-- Save Form Modal -->
+<div class="modal fade" id="saveFormModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="saveFormModalTitle">Save Form</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="saveFormForm">
+                    <div class="mb-3">
+                        <label for="formName" class="form-label">Form Name *</label>
+                        <input type="text" class="form-control" id="formName" name="name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="formCategory" class="form-label">Category</label>
+                        <input type="text" class="form-control" id="formCategory" name="category" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="formDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="formDescription" name="description" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmSaveDraftBtn">
+                    <i class="fas fa-save me-2"></i>Save as Draft
+                </button>
+                <button type="button" class="btn btn-success" id="confirmPublishBtn">
+                    <i class="fas fa-check me-2"></i>Publish
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Form Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="surveyPreviewContainer"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Version History Modal -->
+<div class="modal fade" id="versionHistoryModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-history me-2"></i>Version History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="version-list">
+                    <!-- Version list will be rendered here by version-manager.js -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Version View Modal -->
+<div class="modal fade" id="versionViewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="versionViewTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="versionViewBody">
+                <!-- Version details will be rendered here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Version Compare Modal -->
+<div class="modal fade" id="versionCompareModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="versionCompareTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="versionCompareBody">
+                <!-- Version comparison will be rendered here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/surveyjs/survey.core.min.js"></script>
+    <script src="~/js/surveyjs/survey-js-ui.min.js"></script>
+    <script src="~/js/surveyjs/index.min.js"></script>
+    <script src="~/js/surveyjs/survey-creator-core.min.js"></script>
+    <script src="~/js/surveyjs/survey-creator-js.min.js"></script>
+    <script src="~/lib/cropper/cropper.js"></script>
+    <script src="~/js/shared/device-capture.js" asp-append-version="true"></script>
+    <script src="~/js/shared/image-cropper.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/filled-later.js" asp-append-version="true"></script>
+    <script src="~/js/formbuilder/FormDesigner_Advanced.js" asp-append-version="true"></script>
+    <script src="~/js/formbuilder/version-manager.js"></script>
+    <script>
+        $(function () {
+            FormDesigner.init('@(isEditMode ? ViewBag.FormId.ToString() : "")',@(isEditMode ? "true" : "false"));
+        });
+    </script>
+}

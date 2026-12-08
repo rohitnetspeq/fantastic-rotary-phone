@@ -1,0 +1,273 @@
+@*
+    Developer guide (Super Admin only, MastersController.GetMastersGuide): which endpoint returns a master list's items,
+    how to cascade one question from another, filter, page long lists, and what comes back. The table at the end lists
+    every current list with its URL (~/js/masters/masters-guide.js).
+*@
+<div id="mgPage" class="mg-guide">
+    <div class="alert alert-info small">
+        <i class="fa fa-user-shield me-1"></i>
+        Only Super Admins see this page. Every master is a list here (built-in ones such as District, Block, GPU and
+        Disability type keep their own tables and ids). A list's <strong>code</strong> is what the endpoints take.
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-3 d-none d-xl-block">
+            <nav class="card border-0 shadow-sm position-sticky mg-toc" aria-label="On this page">
+                <div class="card-body small">
+                    <div class="fw-semibold mb-2">On this page</div>
+                    <a href="#mgWhich">Which endpoint?</a>
+                    <a href="#mgChoices">1. Form choices</a>
+                    <a href="#mgCascade">2. Cascading</a>
+                    <a href="#mgFilters">3. Filter by an extra field</a>
+                    <a href="#mgLong">4. Long lists (paging)</a>
+                    <a href="#mgJurisdiction">5. Routing questions</a>
+                    <a href="#mgApi">6. API (server to server)</a>
+                    <a href="#mgDashboards">7. Dashboard filters</a>
+                    <a href="#mgOld">8. Old URLs</a>
+                    <a href="#mgLists">Your lists and their URLs</a>
+                </div>
+            </nav>
+        </div>
+
+        <div class="col-xl-9">
+            <section class="card border-0 shadow-sm mb-3" id="mgWhich">
+                <div class="card-body">
+                    <h5 class="fw-semibold">Which endpoint?</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light"><tr><th>You need</th><th>Use</th><th>Returns</th></tr></thead>
+                            <tbody>
+                                <tr><td>A form question's choices from a list</td><td><code>GET /Admin/Masters/GetListItemsJson?list={code}</code></td><td><code>{ success, data: [{ id, name }] }</code></td></tr>
+                                <tr><td>Choices under the answer of another question</td><td>the same, plus <code>&amp;parent={question}</code></td><td>same</td></tr>
+                                <tr><td>A very long list, searched as the user types</td><td><code>GET /Admin/Masters/GetListItemsPageJson</code></td><td><code>{ success, data: { items: [{ id, name }], total } }</code></td></tr>
+                                <tr><td>The names of answers already saved</td><td><code>GET /Admin/Masters/GetListItemNamesJson?list={code}&amp;ids=1,2</code></td><td><code>{ success, data: [{ id, name }] }</code></td></tr>
+                                <tr><td>A question that also decides where the application is processed (District › Office › Location…)</td><td><code>GET /Jurisdictions/Choices/{levelCode}</code></td><td><code>{ success, data: [{ value, text }] }</code></td></tr>
+                                <tr><td>A dashboard or report filter (Data Providers)</td><td>the same as form choices: <code>GetListItemsJson?list={code}&amp;parent={filterKey}</code></td><td>same</td></tr>
+                                <tr><td>Another system reading a list (bearer token)</td><td><code>GET api/masterlists/choices/{code}</code> on the API</td><td><code>{ success, data: [{ id, name }] }</code></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">
+                        In the form builder you rarely type these: pick <em>Choices from master</em> on a dropdown, checkbox, radio or tag box and
+                        the builder writes the URL. Use this page when you build a form by hand, write a script, or debug a question.
+                    </p>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgChoices">
+                <div class="card-body">
+                    <h5 class="fw-semibold">1. Form choices</h5>
+                    <p class="small">A list's active items, in the list's order (built-in masters: by name). Inactive items and inactive lists give nothing.</p>
+                    <table class="table table-sm small">
+                        <thead class="table-light"><tr><th>Parameter</th><th>Required</th><th>Meaning</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>list</code></td><td>yes</td><td>The list's code, e.g. <code>district</code>, <code>disability-type</code>, <code>processing-office</code>.</td></tr>
+                            <tr><td><code>parent</code></td><td>for a list that sits under another</td><td>The id of the item above (see Cascading). Several ids separated by commas.</td></tr>
+                            <tr><td><code>attr.{field}</code></td><td>no</td><td>Keep the items whose extra field has this value (see Filter).</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="small mb-1">In a SurveyJS question:</p>
+<pre class="mg-code"><code>{
+  "type": "dropdown",
+  "name": "disabilityType",
+  "title": "Type of disability",
+  "choicesByUrl": {
+    "url": "/Admin/Masters/GetListItemsJson?list=disability-type",
+    "path": "data",
+    "valueName": "id",
+    "titleName": "name"
+  }
+}</code></pre>
+                    <ul class="small mb-0">
+                        <li>The answer saved is the item's <strong>id</strong> (a number). Show the name with <code>{disabilityType}</code> in titles; conditions compare ids.</li>
+                        <li>Items with a code show as "Name - Code".</li>
+                        <li>Answers are cached for a minute: a change on Master Lists can take a minute to show in forms.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgCascade">
+                <div class="card-body">
+                    <h5 class="fw-semibold">2. Cascading (one question depends on another)</h5>
+                    <p class="small">
+                        A list that sits under another (Block under District, GPU under Block, Location code under Office…) takes
+                        <code>parent={questionName}</code>. SurveyJS puts the other question's answer (the id) in its place and reloads
+                        the choices whenever that answer changes. Until it is answered, the list is empty.
+                    </p>
+<pre class="mg-code"><code>{ "type": "dropdown", "name": "district", "title": "District",
+  "choicesByUrl": { "url": "/Admin/Masters/GetListItemsJson?list=district",
+                    "path": "data", "valueName": "id", "titleName": "name" } },
+{ "type": "dropdown", "name": "block", "title": "Block",
+  "choicesByUrl": { "url": "/Admin/Masters/GetListItemsJson?list=block&amp;parent={district}",
+                    "path": "data", "valueName": "id", "titleName": "name" } },
+{ "type": "dropdown", "name": "gpu", "title": "GPU",
+  "choicesByUrl": { "url": "/Admin/Masters/GetListItemsJson?list=gpu&amp;parent={block}",
+                    "path": "data", "valueName": "id", "titleName": "name" } }</code></pre>
+                    <ul class="small mb-0">
+                        <li><code>parent</code> is always the <strong>level directly above</strong> (GPU takes the block, not the district). The table below shows each list's parent.</li>
+                        <li>The parent question may be a multi-select: its answers arrive as <code>12,15</code> and the items under any of them are returned.</li>
+                        <li>Inside a dynamic panel use <code>{panel.district}</code>.</li>
+                        <li>An empty or non-numeric <code>parent</code> returns no choices on purpose (nothing chosen above yet).</li>
+                        <li>In the builder: <em>Choices from master</em> = the list, <em>Depends on (question name)</em> = the question above.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgFilters">
+                <div class="card-body">
+                    <h5 class="fw-semibold">3. Filter by an extra field</h5>
+                    <p class="small">
+                        Items can carry extra fields (JSON, item dialog → Advanced), e.g. <code>{ "category": "food", "zone": ["urban","rural"] }</code>;
+                        caregiver types carry <code>{ "isPaid": true }</code>. <code>attr.{field}=value</code> keeps the items whose field equals
+                        the value, or contains it when the field is a list. Use a question's answer as the value; several filters must all hold.
+                    </p>
+<pre class="mg-code"><code>/Admin/Masters/GetListItemsJson?list=trade-items&amp;attr.category={businessType}&amp;attr.zone={zone}
+/Admin/Masters/GetListItemsJson?list=caregiver-type&amp;attr.isPaid=true</code></pre>
+                    <p class="small text-muted mb-0">In the builder: <em>Also filtered by</em> = <code>category=businessType, zone=zone</code>.</p>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgLong">
+                <div class="card-body">
+                    <h5 class="fw-semibold">4. Long lists (search as you type, pages of 50)</h5>
+                    <p class="small">
+                        Tick <em>Search as you type</em> on the question (ticked by itself for lists over 200 items). The form then loads
+                        a page at a time instead of every item. Takes the same <code>list</code>, <code>parent</code> and <code>attr.*</code>, plus:
+                    </p>
+                    <table class="table table-sm small">
+                        <thead class="table-light"><tr><th>Parameter</th><th>Meaning</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>search</code></td><td>Part of the name or code (empty: all).</td></tr>
+                            <tr><td><code>skip</code></td><td>How many to skip (0 for the first page).</td></tr>
+                            <tr><td><code>take</code></td><td>How many to return, at most 200 (default 50).</td></tr>
+                        </tbody>
+                    </table>
+<pre class="mg-code"><code>GET /Admin/Masters/GetListItemsPageJson?list=trade-items&amp;search=bak&amp;skip=0&amp;take=50
+→ { "success": true, "data": { "items": [ { "id": 812, "name": "Bakery - T051" } ], "total": 3 } }
+
+GET /Admin/Masters/GetListItemNamesJson?list=trade-items&amp;ids=812,813
+→ { "success": true, "data": [ { "id": 812, "name": "Bakery - T051" }, … ] }</code></pre>
+                    <p class="small text-muted mb-0">
+                        Only dropdowns and tag boxes can page. The names endpoint shows saved answers (also inactive items) before the list is opened.
+                    </p>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgJurisdiction">
+                <div class="card-body">
+                    <h5 class="fw-semibold">5. Questions that route the application (jurisdiction)</h5>
+                    <p class="small">
+                        When the answer decides which office handles the application (processing office, location code, forest range…), the
+                        list must be a <strong>jurisdiction level</strong> (Workflows → Jurisdictions) and the question uses the jurisdiction endpoint.
+                        It reads the master lists <strong>live</strong> (a location added on Master Lists is offered at once), returns only the values
+                        the application type offers (Workflows → service → offered values), and the workflow routes by the answer.
+                    </p>
+                    <table class="table table-sm small">
+                        <thead class="table-light"><tr><th>Parameter</th><th>Required</th><th>Meaning</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>{levelCode}</code> (in the path)</td><td>yes</td><td>The level's code, e.g. <code>office</code>, <code>location</code>.</td></tr>
+                            <tr><td><code>formId</code></td><td>yes</td><td>The form's id: limits the values to what its application type offers.</td></tr>
+                            <tr><td><code>parent</code></td><td>below the top level</td><td>The answer of the question one level up.</td></tr>
+                            <tr><td><code>parentLevel</code></td><td>when the form skips a level</td><td>The code of the level that question is at (e.g. a location under a district, with no office question).</td></tr>
+                        </tbody>
+                    </table>
+<pre class="mg-code"><code>{ "type": "dropdown", "name": "office", "masterList": "jurisdiction:office", "jurisdictionLevel": "office",
+  "choicesByUrl": { "url": "/Jurisdictions/Choices/office?formId={form id}&amp;parent={district}",
+                    "valueName": "value", "titleName": "text" } },
+{ "type": "dropdown", "name": "location", "masterList": "jurisdiction:location", "jurisdictionLevel": "location",
+  "choicesByUrl": { "url": "/Jurisdictions/Choices/location?formId={form id}&amp;parent={office}",
+                    "valueName": "value", "titleName": "text" } }</code></pre>
+                    <p class="small text-muted mb-0">
+                        Easiest: drag the <em>Jurisdiction</em> panel from the builder's toolbox (one per hierarchy), or set
+                        <em>Choices from master</em> = <em>Jurisdiction: …</em>. Keep <code>jurisdictionLevel</code>: the workflow reads it.
+                        Note <code>value</code>/<code>text</code> here, not <code>id</code>/<code>name</code>.
+                    </p>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgApi">
+                <div class="card-body">
+                    <h5 class="fw-semibold">6. API (server to server)</h5>
+                    <p class="small">On the API host, with a bearer token whose user holds the permission shown. Same parameters as above.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm small align-middle">
+                            <thead class="table-light"><tr><th>Call</th><th>Permission</th><th>Returns</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>GET api/masterlists/choices/{code}?parent=&amp;attr.x=</code></td><td><code>MasterLists.Choices</code></td><td><code>[{ id, name }]</code></td></tr>
+                                <tr><td><code>GET api/masterlists/choices/{code}/page?search=&amp;skip=&amp;take=</code></td><td><code>MasterLists.Choices</code></td><td><code>{ items, total }</code></td></tr>
+                                <tr><td><code>GET api/masterlists/choices/{code}/names?ids=1,2</code></td><td><code>MasterLists.Choices</code></td><td><code>[{ id, name }]</code></td></tr>
+                                <tr><td><code>GET api/masterlists</code></td><td><code>MasterLists.Lists</code></td><td>every list: code, parent, levels, item count, built-in</td></tr>
+                                <tr><td><code>POST api/masterlists/items</code> <span class="text-muted">{ listID, search, status, sort, underLevel, underItemID, page, pageSize }</span></td><td><code>MasterLists.Items</code></td><td><code>{ items, total }</code> with code, parent, active, last changed</td></tr>
+                                <tr><td><code>POST api/masterlists/items/save</code> <span class="text-muted">{ itemID?, listID, parentItemID, name, code, isActive, attributesJson }</span></td><td><code>MasterLists.SaveItem</code></td><td>the item</td></tr>
+                                <tr><td><code>POST api/masterlists/items/import</code> <span class="text-muted">{ listID, text, dryRun }</span></td><td><code>MasterLists.ImportItems</code></td><td>added, updated, errors</td></tr>
+                                <tr><td><code>GET api/workflow/jurisdictions/…</code></td><td><code>Workflow.Manage</code></td><td>levels, values, officers</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mb-0">
+                        Every answer is wrapped as <code>{ "success": true, "data": …, "message": … }</code>; a refused or failed call has
+                        <code>success: false</code> and a message. Built-in masters' items cannot be deleted (deactivate them) and have no codes.
+                    </p>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgDashboards">
+                <div class="card-body">
+                    <h5 class="fw-semibold">7. Dashboard and report filters (Data Providers)</h5>
+                    <p class="small">
+                        A filter's options come from a Data Provider (Dashboards → Data Providers) whose data source is the master-list
+                        endpoint. The filter bar replaces <code>{filterKey}</code> with the value of the filter it depends on, so a
+                        cascading filter names its parent filter's key. Use the master lists here, not jurisdiction levels: a dashboard
+                        filters data by place, it does not route anything.
+                    </p>
+                    <table class="table table-sm small mb-0">
+                        <thead class="table-light"><tr><th>Provider key</th><th>Data source</th><th>Filter depends on</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>master-districts</code></td><td><code>/Admin/Masters/GetListItemsJson?list=district</code></td><td>—</td></tr>
+                            <tr><td><code>master-blocks</code></td><td><code>/Admin/Masters/GetListItemsJson?list=block&amp;parent={district}</code></td><td><code>district</code></td></tr>
+                            <tr><td><code>master-gpu</code></td><td><code>/Admin/Masters/GetListItemsJson?list=gpu&amp;parent={block}</code></td><td><code>block</code></td></tr>
+                            <tr><td>any list</td><td><code>/Admin/Masters/GetListItemsJson?list={code}</code> (value field <code>id</code>, text field <code>name</code>)</td><td>its parent's filter, if it has one</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgOld">
+                <div class="card-body">
+                    <h5 class="fw-semibold">8. Old URLs (forms saved earlier)</h5>
+                    <p class="small mb-2">Still answer, the same as <code>GetListItemsJson</code>. Use the new URL in new forms; re-saving a question in the builder switches it.</p>
+                    <table class="table table-sm small mb-0">
+                        <thead class="table-light"><tr><th>Old</th><th>Same as</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>GetDistrictsJson</code></td><td><code>GetListItemsJson?list=district</code></td></tr>
+                            <tr><td><code>GetBlocksByDistrictIdJson?id={district}</code></td><td><code>GetListItemsJson?list=block&amp;parent={district}</code> (id 0: every block)</td></tr>
+                            <tr><td><code>GetGPUsByBlockIdJson?id={block}</code></td><td><code>GetListItemsJson?list=gpu&amp;parent={block}</code> (id 0: every GPU)</td></tr>
+                            <tr><td><code>GetDisabilityTypesJson</code>, <code>GetPensionSchemesJson</code>, <code>GetServicesReceivingJson</code>, <code>GetCareGiverTypesJson</code></td><td><code>list=disability-type</code>, <code>pension-scheme</code>, <code>service-receiving</code>, <code>caregiver-type</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-3" id="mgLists">
+                <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                    <h5 class="fw-semibold mb-0 me-auto">Your lists and their URLs</h5>
+                    <input type="search" class="form-control form-control-sm w-auto" id="mgListSearch" placeholder="Find a list" aria-label="Find a list" />
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 small" id="mgListTable">
+                        <thead class="table-light"><tr><th>List</th><th>Code</th><th>Sits under (parent=)</th><th>Items</th><th>Choices URL</th><th><span class="visually-hidden">Copy</span></th></tr></thead>
+                        <tbody><tr><td colspan="6" class="text-muted text-center py-3">Loading…</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white small text-muted">
+                    For a list with a parent, replace <code>{parentQuestion}</code> with the name of the question that asks for the item above.
+                    A <span class="badge text-bg-light border">jurisdiction</span> list can also route applications (section 5).
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (window.MastersGuide) { window.MastersGuide.init(); }
+</script>

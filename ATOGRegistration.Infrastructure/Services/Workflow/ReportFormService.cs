@@ -1,0 +1,86 @@
+using Microsoft.EntityFrameworkCore;
+using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Application.Interfaces;
+using ATOGRegistration.Domain.Enums;
+using ATOGRegistration.Infrastructure.Data;
+using ATOGRegistration.Shared.Models;
+using ATOGRegistration.Workflow.Interfaces;
+using ATOGRegistration.Workflow.Interfaces.Adapters;
+
+namespace ATOGRegistration.Infrastructure.Services.Workflow
+{
+    /// <summary>"|Role A|Role B|" ⇄ role names, for utblFormBuilderFormDefinitions.OfficerRoles.</summary>
+    public static class ReportFormRoles
+    {
+        public static IReadOnlyList<string> Split(string? roles) =>
+            string.IsNullOrEmpty(roles) ? Array.Empty<string>() : roles.Split('|', StringSplitOptions.RemoveEmptyEntries);
+
+        public static string? Join(IEnumerable<string> roles)
+        {
+            var list = roles.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return list.Count == 0 ? null : "|" + string.Join("|", list) + "|";
+        }
+    }
+
+    public class ReportFormService : IReportFormService
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly IWorkflowServiceCatalog _services;
+
+        public ReportFormService(ApplicationDbContext context, IWorkflowServiceCatalog services)
+        {
+            _context = context;
+            _services = services;
+        }
+
+        public async Task<IReadOnlyList<ReportFormDto>> ListAsync()
+        {
+            var forms = await _context.utblFormBuilderFormDefinitions
+                .AsNoTracking()
+                .Where(f => f.Status != FormStatus.Archived)
+                .OrderByDescending(f => f.Audience).ThenBy(f => f.Name)
+                .Select(f => new { f.Id, f.Name, f.Version, f.Status, f.Audience, f.OfficerRoles, f.ApplicantCanView })
+                .ToListAsync();
+            var usedBy = (await _services.ListAsync())
+                .Where(s => !string.IsNullOrEmpty(s.FormId))
+                .GroupBy(s => s.FormId!)
+                .ToDictionary(g => g.Key, g => g.Select(s => s.Name).ToList());
+
+            return forms.Select(f => new ReportFormDto
+            {
+                Id = f.Id,
+                Name = f.Name,
+                Version = f.Version,
+                Status = f.Status.ToString(),
+                IsOfficerReport = f.Audience == FormAudience.OfficerReport,
+                Roles = ReportFormRoles.Split(f.OfficerRoles).ToList(),
+                ApplicantCanView = f.Audience == FormAudience.OfficerReport && f.ApplicantCanView,
+                UsedByApplicationTypes = usedBy.GetValueOrDefault(f.Id) ?? new List<string>()
+            }).ToList();
+        }
+
+        public async Task<Result> SaveAsync(SaveReportFormDto request, string userId)
+        {
+            var form = await _context.utblFormBuilderFormDefinitions.FirstOrDefaultAsync(f => f.Id == request.FormId);
+            if (form == null)
+                return Result.Fail("The form was not found.");
+
+            if (request.IsOfficerReport)
+            {
+                // An application form in use cannot become a report: applicants would lose it
+                var users = (await _services.ListAsync()).Where(s => s.FormId == form.Id).Select(s => s.Name).ToList();
+                if (users.Count > 0)
+                    return Result.Fail($"\"{form.Name}\" is the application form of {string.Join(", ", users)}, so it cannot be a report form.");
+            }
+
+            form.Audience = request.IsOfficerReport ? FormAudience.OfficerReport : FormAudience.Applicant;
+            // Who fills it is decided by the workflow step that uses it (its assignment), not here
+            form.OfficerRoles = null;
+            form.ApplicantCanView = request.IsOfficerReport && request.ApplicantCanView;
+            form.LastModifiedById = userId;
+            form.LastModifiedOn = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return Result.Succeed(request.IsOfficerReport ? "Saved as a report form." : "Saved as an application form.");
+        }
+    }
+}

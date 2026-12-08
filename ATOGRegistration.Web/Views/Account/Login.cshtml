@@ -1,0 +1,277 @@
+@model ATOGRegistration.Application.DTOs.LoginDto
+@inject ATOGRegistration.Web.Services.Branding.IBrandingProvider BrandingProvider
+@{
+    var brand = await BrandingProvider.GetAsync();
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_BlankLayout.cshtml";
+}
+
+<div class="login-container">
+    <div class="login-card">
+        <!-- Left Dark Section -->
+        <div class="login-info-section">
+            <div class="branding-top">
+                <partial name="_pvBrandMark" model="brand" view-data='new ViewDataDictionary(ViewData) { ["BrandClass"] = "brand-logo" }' />
+                <h2>@brand.ShortName</h2>
+                @if (!string.IsNullOrWhiteSpace(brand.FullName))
+                {
+                    <div class="sub-title">@brand.FullName</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(brand.DepartmentName) || !string.IsNullOrWhiteSpace(brand.LoginDescription))
+                {
+                    <p class="description">
+                        @if (!string.IsNullOrWhiteSpace(brand.DepartmentName))
+                        {
+                            <span class="d-block fw-semibold mb-1">@brand.DepartmentName</span>
+                        }
+                        @brand.LoginDescription
+                    </p>
+                }
+            </div>
+
+            @await Component.InvokeAsync("LoginCardInfo")
+
+            @* <div class="stats-row">
+                <div class="stat-box">
+                    <span class="stat-number">6</span>
+                    <span class="stat-label">Districts</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number">12</span>
+                    <span class="stat-label">Blocks</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number">2</span>
+                    <span class="stat-label">Forms</span>
+                </div>
+            </div> *@
+        </div>
+
+        <!-- Right Login Form Section -->
+        <div class="login-form-section">
+            <div class="form-header">
+                <h3>Sign in</h3>
+            </div>
+
+            @{
+                var passwordSignIn = ViewBag.PasswordSignIn as bool? ?? true;
+            }
+            @if (passwordSignIn)
+            {
+            <form method="post" action="/account/login" id="loginForm">
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "validation-summary" })
+
+                <div class="form-group">
+                    <label asp-for="Username">Username</label>
+                    <input asp-for="Username" class="form-control" placeholder="Enter your username" autocomplete="off" />
+                    <span asp-validation-for="Username" class="validation-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label asp-for="Password">Password</label>
+                        <a href="#" class="forgot-password-link" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">Forgot Password?</a>
+                    </div>
+
+                    <input asp-for="Password" type="password" class="form-control" placeholder="Enter your password" autocomplete="off" />
+                    <span asp-validation-for="Password" class="validation-error"></span>
+
+                </div>
+
+                    <button type="submit" class="btn-login mt-3">
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        Sign in
+                    </button>
+            </form>
+            }
+            @{
+                var providers = ViewBag.ExternalProviders as List<ATOGRegistration.Application.DTOs.ExternalProviderDto> ?? new();
+                var signInError = TempData["Error"] as string;
+            }
+            @if (ViewBag.SignedOut is true && string.IsNullOrEmpty(signInError))
+            {
+                <div class="alert alert-success small mt-3 mb-0" role="status">You have signed out.</div>
+            }
+            @if (!string.IsNullOrEmpty(signInError))
+            {
+                <div class="alert alert-danger small mt-3 mb-0" role="alert">@signInError</div>
+            }
+            @if (providers.Count > 0)
+            {
+                @if (passwordSignIn)
+                {
+                    <div class="text-center text-muted small my-3">or</div>
+                }
+                @foreach (var provider in providers)
+                {
+                    <a class="btn btn-outline-primary w-100 mb-2" href="/account/signin/@Uri.EscapeDataString(provider.Code)@(ViewBag.ReturnUrl is string back && !string.IsNullOrEmpty(back) ? "?returnUrl=" + Uri.EscapeDataString(back) : "")">
+                        <i class="bi bi-shield-lock me-1"></i>@provider.Name
+                    </a>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Forgot Password Modal -->
+<div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-labelledby="forgotPasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 12px;">
+            <!-- Modal Header -->
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" id="forgotPasswordModalLabel">Reset Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body py-3">
+                <p class="text-muted mb-3">Enter your email address and we'll send you a link to reset your password.</p>
+
+                <div id="forgotPasswordAlert" class="alert d-none" role="alert"></div>
+
+                <form id="forgotPasswordForm" onsubmit="return false;">
+                    <div class="mb-3">
+                        <label for="forgotPasswordEmail" class="form-label small fw-semibold text-muted">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="forgotPasswordEmail" name="email" placeholder="Enter your email address" required />
+                        <span class="text-danger small d-none" id="emailError"></span>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-light rounded-2 text-muted fw-semibold small" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary rounded-2 fw-semibold small" id="btnSendReset" style="background-color: var(--primary-purple); border-color: var(--primary-purple);">
+                    <i class="bi bi-envelope"></i>
+                    Send Reset Link
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toastr notifications -->
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Wipe all cached data immediately when the login page loads
+        if ('caches' in window) {
+            caches.keys().then(cacheNames => {
+                return Promise.all(
+                    cacheNames.map(cacheName => {
+                        return caches.delete(cacheName);
+                    })
+                );
+            }).then(() => {
+                console.log('Previous session caches cleared successfully.');
+            }).catch(err => {
+                console.error('Error clearing old caches on login load:', err);
+            });
+        }
+    </script>
+
+    <script>
+        $(document).ready(function() {
+            // Function to send password reset
+            function sendPasswordReset() {
+                const email = $('#forgotPasswordEmail').val().trim();
+                const alertDiv = $('#forgotPasswordAlert');
+                const emailError = $('#emailError');
+
+                // Validate email
+                if (!email) {
+                    emailError.text('Email address is required').removeClass('d-none');
+                    return;
+                }
+
+                // Email regex validation
+                const emailRegex = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+                if (!emailRegex.test(email)) {
+                    emailError.text('Please enter a valid email address').removeClass('d-none');
+                    return;
+                }
+
+                emailError.addClass('d-none');
+
+                // Disable button and show loading state
+                const btn = $('#btnSendReset');
+                const originalText = btn.html();
+                btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Sending...');
+
+                // Send AJAX request
+                $.ajax({
+                    url: '/account/forgotpassword',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ email: email }),
+                    success: function(response) {
+                        if (response.success) {
+                            // Show success message
+                            alertDiv.removeClass('d-none alert-danger').addClass('alert-success')
+                                .html('<i class="bi bi-check-circle me-2"></i>' + (response.message || 'Reset link sent successfully! Please check your email.'));
+                            
+                            // Clear input
+                            $('#forgotPasswordEmail').val('');
+                            
+                            // Close modal after 2 seconds
+                            setTimeout(function() {
+                                $('#forgotPasswordModal').modal('hide');
+                                alertDiv.addClass('d-none').removeClass('alert-success');
+                            }, 2000);
+                        } else {
+                            alertDiv.removeClass('d-none alert-success').addClass('alert-danger')
+                                .html('<i class="bi bi-exclamation-circle me-2"></i>' + (response.message || 'An error occurred. Please try again.'));
+                        }
+                    },
+                    error: function(xhr) {
+                        let errorMessage = 'An error occurred while processing your request.';
+                        
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        } else if (xhr.status === 404) {
+                            errorMessage = 'Email address not found in our system.';
+                        }
+
+                        alertDiv.removeClass('d-none alert-success').addClass('alert-danger')
+                            .html('<i class="bi bi-exclamation-circle me-2"></i>' + errorMessage);
+                    },
+                    complete: function() {
+                        btn.prop('disabled', false).html(originalText);
+                    }
+                });
+            }
+
+            // Forgot Password Modal Form Submission - Button click
+            $('#btnSendReset').on('click', function(e) {
+                e.preventDefault();
+                sendPasswordReset();
+            });
+
+            // Handle Enter key press in email input field
+            $('#forgotPasswordEmail').on('keypress', function(e) {
+                if (e.which === 13) { // Enter key
+                    e.preventDefault();
+                    sendPasswordReset();
+                }
+            });
+
+            // Clear error on input change
+            $('#forgotPasswordEmail').on('input', function() {
+                $('#emailError').addClass('d-none');
+            });
+
+            // Clear alert when modal is closed
+            $('#forgotPasswordModal').on('hidden.bs.modal', function() {
+                $('#forgotPasswordAlert').addClass('d-none').removeClass('alert-success alert-danger');
+                $('#emailError').addClass('d-none');
+            });
+        });
+    </script>
+}

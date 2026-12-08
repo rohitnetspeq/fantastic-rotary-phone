@@ -1,0 +1,285 @@
+@model ATOGRegistration.Application.DTOs.WorkflowActionFormDto
+@*
+    The standard fields of a workflow action dialog (validation summary, hidden keys, step, officer, certificate
+    number, fields to return, document, remarks), with unobtrusive "required" rules only where the action needs them.
+    Remarks and the document are hidden, optional or required as the designer sets for the action (returns, hold and
+    rejection always require remarks). A form that includes this must use enctype="multipart/form-data".
+    Used by _pvWorkflowActionForm and by your own dialog forms (<partial name="_pvWorkflowActionFields" model="Model" />),
+    so a custom submit receives the same values. See docs/workflow_custom_actions.md.
+*@
+@{
+    var needsStep = Model.Kind == "chooseStep";
+    var needsOfficer = Model.Kind is "consult" or "transfer" or "reassign";
+    var isGenerate = Model.Mode == "generate";
+}
+<div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+@Html.AntiForgeryToken()
+@Html.HiddenFor(m => m.Mode)
+@Html.HiddenFor(m => m.SubjectId)
+@Html.HiddenFor(m => m.ActionKey)
+@Html.HiddenFor(m => m.FormId)
+@Html.HiddenFor(m => m.IdempotencyKey)
+
+@if (!string.IsNullOrEmpty(Model.ConfirmMessage))
+{
+    <div class="alert alert-warning py-2 small">@Model.ConfirmMessage</div>
+}
+
+@if (Model.ActionFormId != null)
+{
+    @* The action's own report form (e.g. rejection reasons): workflow-actions.js renders it here from the panel *@
+    <div class="wf-action-form-host mb-3" data-form-id="@Model.ActionFormId" data-mode="@Model.StageFormMode"></div>
+}
+
+@if (needsStep)
+{
+    <div class="mb-3">
+        <label asp-for="TargetNodeId" class="form-label fw-semibold"></label>
+        <select asp-for="TargetNodeId" class="form-select" data-val="true" data-val-required="Select the step to send the application to.">
+            <option value="">Select step</option>
+            @foreach (var step in Model.StepOptions)
+            {
+                <option value="@step.Value">@step.Text</option>
+            }
+        </select>
+        <span asp-validation-for="TargetNodeId" class="text-danger small"></span>
+    </div>
+}
+
+@if (needsOfficer)
+{
+    <div class="mb-3">
+        <label asp-for="TargetUserId" class="form-label fw-semibold"></label>
+        <select asp-for="TargetUserId" class="form-select" data-val="true" data-val-required="Select an officer.">
+            <option value="">@(Model.OfficerOptions.Count > 0 ? "Select officer" : "No eligible officers found")</option>
+            @foreach (var officer in Model.OfficerOptions)
+            {
+                <option value="@officer.Value">@officer.Text</option>
+            }
+        </select>
+        <span asp-validation-for="TargetUserId" class="text-danger small"></span>
+    </div>
+}
+
+@if (Model.NextOfficerMode is "optional" or "required")
+{
+    @* The officer picks who acts next. Send to step: workflow-actions.js loads the officers of the chosen step
+       (/WorkflowTasks/NextOfficers). Optional and left empty: the step assigns as usual. *@
+    var required = Model.NextOfficerMode == "required";
+    <div class="mb-3 wf-next-officer" data-action-key="@Model.ActionKey" data-subject-id="@Model.SubjectId" data-form-id="@Model.FormId" data-follows-step="@(needsStep ? "true" : "false")">
+        <label asp-for="NextOfficerId" class="form-label fw-semibold">
+            @(Model.NextStepName == null ? "Officer who acts next" : $"Officer for {Model.NextStepName}")@(required ? "" : " (optional)")
+        </label>
+        @if (required)
+        {
+            <select asp-for="NextOfficerId" class="form-select" data-val="true" data-val-required="Choose the officer who acts next.">
+                <option value="">@(needsStep ? "Select the step first" : Model.NextOfficerOptions.Count > 0 ? "Select officer" : "No eligible officers found")</option>
+                @foreach (var officer in Model.NextOfficerOptions)
+                {
+                    <option value="@officer.Value">@officer.Text</option>
+                }
+            </select>
+        }
+        else
+        {
+            <select asp-for="NextOfficerId" class="form-select">
+                <option value="">@(needsStep ? "Select the step first" : "Any eligible officer")</option>
+                @foreach (var officer in Model.NextOfficerOptions)
+                {
+                    <option value="@officer.Value">@officer.Text</option>
+                }
+            </select>
+        }
+        <span asp-validation-for="NextOfficerId" class="text-danger small"></span>
+    </div>
+}
+
+@if (Model.Appointment is { } appointment)
+{
+    @* Books an officer's time; the workflow refuses a day / time the officer is already booked *@
+    var timed = appointment.Mode == "dateTime";
+    var whose = appointment.Officer == "nextOfficer" ? "the officer chosen above" : "you";
+    <div class="mb-3 wf-appointment" data-skip-weekends="@(appointment.SkipWeekends ? "true" : "false")">
+        <label asp-for="AppointmentOn" class="form-label fw-semibold">
+            @appointment.Label @(timed ? "date and time" : "date")
+            @if (appointment.Required)
+            {
+                <span class="text-danger">*</span>
+            }
+            else
+            {
+                <span class="text-muted fw-normal small">(optional)</span>
+            }
+        </label>
+        @if (appointment.Required)
+        {
+            <input asp-for="AppointmentOn" type="@(timed ? "datetime-local" : "date")" class="form-control"
+                   min="@(timed ? appointment.MinDate + "T00:00" : appointment.MinDate)"
+                   max="@(appointment.MaxDate == null ? null : timed ? appointment.MaxDate + "T23:59" : appointment.MaxDate)"
+                   data-val="true" data-val-required="Choose when the @appointment.Label is." />
+        }
+        else
+        {
+            <input asp-for="AppointmentOn" type="@(timed ? "datetime-local" : "date")" class="form-control"
+                   min="@(timed ? appointment.MinDate + "T00:00" : appointment.MinDate)"
+                   max="@(appointment.MaxDate == null ? null : timed ? appointment.MaxDate + "T23:59" : appointment.MaxDate)" />
+        }
+        <div class="form-text">
+            Booked for @whose@(timed ? $" ({appointment.DurationMinutes} minutes)" : "")@(appointment.SkipWeekends ? "; not on Saturdays or Sundays" : "").
+            A @(timed ? "time" : "day") already booked is refused.
+        </div>
+        <span asp-validation-for="AppointmentOn" class="text-danger small"></span>
+    </div>
+}
+
+@if (Model.IsTransfer)
+{
+    @* Transfer: one dropdown per level it may change (top first), filled by workflow-actions.js from the masters
+       (/WorkflowTasks/JurisdictionChoices), starting from where it is now; a changed level resets the levels under it *@
+    <div class="wf-transfer mb-3" data-form-id="@Model.FormId" data-levels="@System.Text.Json.JsonSerializer.Serialize(Model.TransferLevels, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))">
+        @if (Model.TransferLevels.Count == 0)
+        {
+            <div class="alert alert-warning small mb-2">This application has no jurisdiction this action may change: tick its levels in the workflow designer.</div>
+        }
+        @foreach (var level in Model.TransferLevels)
+        {
+            var chosen = Model.TransferValues.TryGetValue(level.Code, out var posted) ? posted : level.CurrentValue;
+            <div class="mb-2">
+                <label class="form-label fw-semibold" for="wfTransfer_@level.Code">@level.Name</label>
+                <select class="form-select wf-transfer-level" id="wfTransfer_@level.Code" name="TransferValues[@level.Code]"
+                        data-code="@level.Code" data-parent="@level.ParentCode" data-selected="@chosen" data-had="@(level.CurrentValue != null ? "1" : "")"></select>
+                @if (level.CurrentName != null)
+                {
+                    <div class="form-text">Now: @level.CurrentName</div>
+                }
+            </div>
+        }
+        @if (Model.ApprovalMode == "chosen")
+        {
+            <div class="mb-2">
+                <label asp-for="TransferApproverId" class="form-label fw-semibold"></label>
+                <select asp-for="TransferApproverId" class="form-select" data-val="true" data-val-required="Choose who approves the transfer.">
+                    <option value="">Choose the approver</option>
+                    @foreach (var option in Model.ApproverOptions)
+                    {
+                        <option value="@option.Value">@option.Text</option>
+                    }
+                </select>
+                <span asp-validation-for="TransferApproverId" class="text-danger small"></span>
+            </div>
+        }
+        <div class="form-text">
+            @(Model.ApprovalMode is "role" or "user" or "chosen"
+                ? "The transfer waits for approval; until then the application stays where it is."
+                : "The application stays at this step with the same status and goes to the officers of the new jurisdiction. The applicant's answers are updated.")
+        </div>
+    </div>
+}
+
+@if (isGenerate)
+{
+    <div class="mb-3">
+        <label asp-for="Reference" class="form-label fw-semibold"></label>
+        <input asp-for="Reference" class="form-control" maxlength="200" />
+        <span asp-validation-for="Reference" class="text-danger small"></span>
+    </div>
+}
+
+@if (Model.PickFields && Model.FieldOptions.Count > 0)
+{
+    <div class="mb-3">
+        <span class="form-label fw-semibold d-block">Fields the applicant may correct</span>
+        <div class="wf-check-list">
+            @for (var i = 0; i < Model.FieldOptions.Count; i++)
+            {
+                var field = Model.FieldOptions[i];
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="wfField_@i" name="ReturnedFields" value="@field.Value"
+                           checked="@Model.ReturnedFields.Contains(field.Value)" />
+                    <label class="form-check-label small" for="wfField_@i">@field.Text</label>
+                </div>
+            }
+        </div>
+        <div class="form-text">Leave all unticked to let the applicant edit the whole form.</div>
+    </div>
+}
+
+@if (Model.DocumentMode is "optional" or "required")
+{
+    var documentRequired = Model.DocumentMode == "required";
+    <div class="mb-3">
+        <label asp-for="Document" class="form-label fw-semibold">
+            @Model.DocumentLabel
+            @if (documentRequired)
+            {
+                <span class="text-danger">*</span>
+            }
+        </label>
+        @if (documentRequired)
+        {
+            <input asp-for="Document" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"
+                   data-val="true" data-val-required="Attach the @Model.DocumentLabel." />
+        }
+        else
+        {
+            <input asp-for="Document" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+        }
+        <div class="form-text">PDF, JPG or PNG, at most 10 MB.</div>
+        <span asp-validation-for="Document" class="text-danger small"></span>
+    </div>
+}
+
+@if (Model.OtpSettings is { } otp)
+{
+    @* A one-time code confirms the action: workflow-actions.js sends it (/WorkflowTasks/SendOtp) and counts down *@
+    <div class="mb-3 wf-otp" data-subject-id="@Model.SubjectId" data-action-key="@Model.ActionKey" data-form-id="@Model.FormId"
+         data-resend-seconds="@otp.ResendSeconds">
+        <label asp-for="Otp" class="form-label fw-semibold">One-time code <span class="text-danger">*</span></label>
+        <div class="input-group">
+            <input asp-for="Otp" class="form-control" autocomplete="one-time-code" maxlength="@otp.Length"
+                   inputmode="@(otp.Characters == "digits" ? "numeric" : "text")"
+                   placeholder="@(otp.Length) @(otp.Characters == "digits" ? "digits" : "characters")"
+                   data-val="true" data-val-required="Send yourself the one-time code and enter it." />
+            <button type="button" class="btn btn-outline-primary wf-otp-send"><i class="fa fa-paper-plane me-1"></i>Send code</button>
+        </div>
+        <div class="form-text wf-otp-status">The code is valid for @otp.ValidMinutes minutes.</div>
+        <span asp-validation-for="Otp" class="text-danger small"></span>
+    </div>
+}
+
+@if (Model.RemarksMode != "hidden")
+{
+    <div class="mb-1">
+        <label asp-for="Remarks" class="form-label fw-semibold">
+            Remarks
+            @if (Model.RemarksRequired)
+            {
+                <span class="text-danger">*</span>
+            }
+            else
+            {
+                <span class="text-muted fw-normal small">(optional)</span>
+            }
+        </label>
+        @{
+            var minimum = Model.RemarksMinLength is > 0 ? Model.RemarksMinLength : null;
+        }
+        @if (Model.RemarksRequired)
+        {
+            <textarea asp-for="Remarks" class="form-control" rows="4" maxlength="2000" placeholder="Add your remarks…"
+                      data-val-required="Remarks are required for this action."
+                      data-val-minlength="@(minimum == null ? null : $"Write meaningful remarks: at least {minimum} characters.")" data-val-minlength-min="@minimum"></textarea>
+        }
+        else
+        {
+            <textarea asp-for="Remarks" class="form-control" rows="4" maxlength="2000" placeholder="Add your remarks…"
+                      data-val="@(minimum == null ? null : "true")"
+                      data-val-minlength="@(minimum == null ? null : $"Write meaningful remarks: at least {minimum} characters.")" data-val-minlength-min="@minimum"></textarea>
+        }
+        @if (minimum != null)
+        {
+            <div class="form-text">At least @minimum characters.</div>
+        }
+        <span asp-validation-for="Remarks" class="text-danger small"></span>
+    </div>
+}

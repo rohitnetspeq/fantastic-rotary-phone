@@ -1,0 +1,131 @@
+@model ATOGRegistration.Application.DTOs.PermissionMatrix.UserPermissionGroupManageWebDto
+
+@{
+    ViewData["Title"] = "Manage User Groups";
+    ViewData["PageTitle"] = "Manage User Groups";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+
+    int i = 0;
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/permission.css" />
+}
+
+<div class="custom-card p-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <small class="text-secondary">
+            Assign permission groups to this official
+        </small>
+
+        <a asp-action="Users"
+           class="btn btn-sm btn-back px-3 rounded-2">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+    </div>
+
+    <div class="user-meta-box d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+        <div>
+            <span class="text-secondary small">Official:</span>
+
+            <span class="fw-semibold text-dark font-monospace small">
+                @Model.UserDetails!.UserName
+            </span>
+        </div>
+
+        <div>
+            <span class="text-secondary small">Role:</span>
+
+            <span class="role-badge">
+                @Model.UserDetails.Role
+            </span>
+        </div>
+    </div>
+
+    @if (Model.Groups != null && Model.Groups.Any())
+    {
+        <form asp-action="ManageUserGroups" method="post">
+            @Html.AntiForgeryToken()
+
+            @Html.HiddenFor(m => m.UserDetails!.UserId)
+            @Html.HiddenFor(m => m.UserDetails!.UserName)
+            @Html.HiddenFor(m => m.UserDetails!.Role)
+
+            <div class="table-responsive">
+                <table class="table custom-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 8%;">
+                                ASSIGN
+                            </th>
+
+                            <th style="width: 30%;">
+                                GROUP NAME
+                            </th>
+
+                            <th style="width: 62%;">
+                                DESCRIPTION
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model.Groups)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    @Html.CheckBoxFor(
+                                    m => Model.Groups[i].UserHasGroup,
+                                                        new { @class = "form-check-input" })
+                        </td>
+
+                        <td>
+                            @Html.HiddenFor(
+                                                        m => Model.Groups[i].GroupID)
+
+                            @Html.HiddenFor(
+                                                        m => Model.Groups[i].GroupName)
+
+                            <span class="fw-semibold text-dark">
+                                @item.GroupName
+                            </span>
+                        </td>
+
+                        <td class="text-secondary">
+                            @(string.IsNullOrWhiteSpace(item.Description)
+                                                        ? "No description available."
+                                                        : item.Description)
+                        </td>
+                    </tr>
+
+                                        i++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                <button type="submit"
+                        class="btn btn-sm btn-primary-purple px-4 py-2 rounded-2">
+                    <i class="bi bi-check2 me-1"></i>
+                    Save User Groups
+                </button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <span class="text-muted small">
+                No active permission groups available.
+            </span>
+        </div>
+    }
+</div>
+
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>

@@ -1,0 +1,154 @@
+/* Applications list. The table and pager are rendered on the server (_pvApplicationList via Applications/List);
+   paging uses the shared grid pager (custom-ajax.js). This script loads the list and handles the workflow buttons:
+   the remarks dialog (workflow-actions.js), or navigation for "open page" actions, and the Renew button of a
+   licence (Applications/Renew: a prefilled renewal application, then its form). */
+(function (window, $) {
+    'use strict';
+
+    function notify(type, message) {
+        if (window.toastr) {
+            window.toastr[type](message);
+        } else {
+            window.alert(message);
+        }
+    }
+
+    $(function () {
+        const $container = $('#applicationsContainer');
+        if (!$container.length) {
+            return;
+        }
+
+        /** Loads the list; after an action, reloads the page of the list the user was on. */
+        function load(url) {
+            $.get(url || $container.data('list-url')).done(function (html) {
+                $container.html(html);
+            }).fail(function () {
+                $container.html('<div class="text-center text-danger py-4"><i class="fas fa-exclamation-triangle me-2"></i>Error loading applications</div>');
+            });
+        }
+
+        function reloadCurrentPage() {
+            load($('#applicationsGrid').data('current-url'));
+        }
+
+        $container.on('click', '.btn-wf-action', function (e) {
+            e.preventDefault();
+            const $item = $(this);
+            const action = $item.data('action');
+            const subjectId = String($item.data('subject-id'));
+            const formId = String($item.data('form-id'));
+
+            // "Open page" actions hand over to the host page (e.g. Convert Form B to Form A)
+            if (action.kind === 'openPage') {
+                window.location.href = WorkflowActions.pageUrl(action, { subjectId: subjectId, formId: formId });
+                return;
+            }
+            // The step's form (e.g. inspection report) must be filled on the application page first
+            if (action.stageFormMode === 'required' && !action.formId && $item.data('view-url')) {
+                window.location.href = $item.data('view-url') + '#wfStageForm';
+                return;
+            }
+            // An action with its own form (e.g. rejection reasons) opens on the application page, where the form is
+            if (action.formId && action.stageFormMode && action.stageFormMode !== 'hidden' && $item.data('view-url')) {
+                window.location.href = $item.data('view-url') + '#wfAction=' + encodeURIComponent(action.key);
+                return;
+            }
+            WorkflowActions.open({
+                subjectId: subjectId,
+                taskId: $item.data('task-id'),
+                action: action,
+                mode: $item.data('mode') || (['endAction', 'recall', 'reassign', 'takeBack'].indexOf(action.kind) >= 0 ? action.kind : 'action'),
+                formId: formId,
+                onDone: reloadCurrentPage
+            });
+        });
+
+        $container.on('click', '.btn-renew-licence', function (e) {
+            e.preventDefault();
+            const $button = $(this);
+            const lateDays = Number($button.data('late-days')) || 0;
+            const question = 'Start the renewal of ' + $button.data('licence-number') + '?\n\n'
+                + 'A new application is created with the details of this one; check them and submit it.'
+                + (lateDays > 0 ? '\n\nThe licence expired ' + lateDays + ' day(s) ago: a late fee may apply.' : '');
+            if (!$button.data('continue') && !window.confirm(question)) {
+                return;
+            }
+
+            $button.prop('disabled', true);
+            $.ajax({
+                url: '/Applications/Renew',
+                type: 'POST',
+                data: { licenceId: $button.data('licence-id') },
+                headers: { RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() }
+            }).done(function (result) {
+                if (result && result.success && result.url) {
+                    window.location.href = result.url;
+                    return;
+                }
+                notify('error', (result && result.message) || 'The renewal could not be started.');
+                $button.prop('disabled', false);
+            }).fail(function () {
+                notify('error', 'The renewal could not be started.');
+                $button.prop('disabled', false);
+            });
+        });
+
+        // Request change of a licence: a change request prefilled from it (only some details may change)
+        $container.on('click', '.btn-amend-licence', function (e) {
+            e.preventDefault();
+            const $button = $(this);
+            if (!window.confirm('Ask to change ' + $button.data('licence-number') + '?\n\nA change request is created with the details of this licence; '
+                + 'change what you may change and submit it. The licence keeps its number and validity.')) {
+                return;
+            }
+            $button.prop('disabled', true);
+            $.ajax({
+                url: '/Applications/Amend',
+                type: 'POST',
+                data: { licenceId: $button.data('licence-id') },
+                headers: { RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() }
+            }).done(function (result) {
+                if (result && result.success && result.url) {
+                    window.location.href = result.url;
+                    return;
+                }
+                notify('error', (result && result.message) || 'The change could not be started.');
+                $button.prop('disabled', false);
+            }).fail(function () {
+                notify('error', 'The change could not be started.');
+                $button.prop('disabled', false);
+            });
+        });
+
+        // Request extension of a licence: an extension request prefilled from it (say until when)
+        $container.on('click', '.btn-extend-licence', function (e) {
+            e.preventDefault();
+            const $button = $(this);
+            if (!window.confirm('Ask to extend ' + $button.data('licence-number') + ' (valid up to ' + $button.data('valid-to') + ')?\n\n'
+                + 'An extension request is created with the details of this licence; say until when and submit it. '
+                + 'Approved, the licence keeps its number and is valid until the new date.')) {
+                return;
+            }
+            $button.prop('disabled', true);
+            $.ajax({
+                url: '/Applications/Extend',
+                type: 'POST',
+                data: { licenceId: $button.data('licence-id') },
+                headers: { RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() }
+            }).done(function (result) {
+                if (result && result.success && result.url) {
+                    window.location.href = result.url;
+                    return;
+                }
+                notify('error', (result && result.message) || 'The extension could not be started.');
+                $button.prop('disabled', false);
+            }).fail(function () {
+                notify('error', 'The extension could not be started.');
+                $button.prop('disabled', false);
+            });
+        });
+
+        load();
+    });
+})(window, jQuery);

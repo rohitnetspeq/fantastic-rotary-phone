@@ -1,0 +1,282 @@
+@model ATOGRegistration.DynamicDashboard.Contracts.Response.PaginatedResult<ATOGRegistration.DynamicDashboard.Contracts.ViewModels.Dashboard.DashboardViewModel>
+
+@{
+    ViewData["Title"] = "Dashboards";
+    ViewData["PageTitle"] = "Dashboards";
+}
+
+
+@section Styles {
+    <link href="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/css/select2.min.css")" rel="stylesheet" />
+    <link href="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/css/select2-bootstrap-5-theme.min.css")" rel="stylesheet" />
+    <link href="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/css/dashboard-pagination.css")" rel="stylesheet" />
+}
+
+<div id="dashboardAdmin"
+     data-create-url="@Url.Action("Create", "DashboardAdmin")"
+     data-edit-url="@Url.Action("Edit", "DashboardAdmin", new { id = "__id__" })"
+     data-save-url="@Url.Action("Save", "DashboardAdmin")">
+
+    <!-- Page heading -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <h4 class="mb-1">Dashboard Management</h4>
+            <p class="text-muted mb-0">
+                Create and manage dashboards, widgets, and access permissions.
+            </p>
+        </div>
+    </div>
+
+    <!-- Search and actions -->
+    <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-3">
+
+        <form id="queryForm"
+              class="d-flex gap-2"
+              action="@Url.Action("Index", "DashboardAdmin")"
+              method="get">
+
+            <input type="text"
+                   name="SearchTerm"
+                   value="@Context.Request.Query["SearchTerm"]"
+                   class="form-control"
+                   placeholder="Search dashboards..."
+                   style="max-width: 280px;" />
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+        </form>
+
+        <button type="button"
+                class="btn btn-primary"
+                id="btnCreateDashboard">
+            Add Dashboard
+        </button>
+    </div>
+
+    @await Html.PartialAsync("_pvDashboardListPartial", Model)
+
+    <div class="modal fade"
+         id="dashboardModal"
+         data-bs-backdrop="static"
+         data-bs-keyboard="false"
+         tabindex="-1"
+         aria-labelledby="dashboardModalLabel"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="dashboardModalTitle">
+                        Create Dashboard
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close">
+                    </button>
+                </div>
+
+                <div class="modal-body" id="dashboardFormContainer"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/select2.min.js")"></script>
+    <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/dashboard-pagination.js")"></script>
+
+    <script>
+        $(function () {
+            const $page = $('#dashboardAdmin');
+            const $modal = $('#dashboardModal');
+            const $formContainer = $('#dashboardFormContainer');
+
+            const dashboardModal = bootstrap.Modal.getOrCreateInstance($modal[0]);
+
+            const urls = {
+                create: $page.data('create-url'),
+                edit: $page.data('edit-url'),
+                save: $page.data('save-url')
+            };
+
+            // Create dashboard
+            $('#btnCreateDashboard').on('click.dashboardAdmin', function () {
+                loadDashboardForm();
+            });
+
+            // Edit dashboard
+            $(document).on('click.dashboardAdmin', '.btn-edit-dashboard', function () {
+                const dashboardId = $(this).data('id');
+
+                if (!dashboardId) {
+                    showError('Invalid dashboard ID.');
+                    return;
+                }
+
+                loadDashboardForm(dashboardId);
+            });
+
+            function loadDashboardForm(dashboardId = null) {
+                const isEdit = dashboardId !== null;
+
+                const url = isEdit
+                    ? urls.edit.replace('__id__', encodeURIComponent(dashboardId))
+                    : urls.create;
+
+                $.ajax({
+                    url: url,
+                    type: 'GET',
+
+                    success: function (response) {
+                        $formContainer.html(response);
+
+                        initSelect2();
+                        initFormSubmitHandler();
+
+                        $('#dashboardModalTitle').text(
+                            isEdit ? 'Edit Dashboard' : 'Create Dashboard'
+                        );
+
+                        $('#btnSaveDashboard').text(
+                            isEdit ? 'Update Dashboard' : 'Save'
+                        );
+
+                        dashboardModal.show();
+                    },
+
+                    error: function (xhr) {
+                        showError(
+                            xhr.responseJSON?.message ||
+                            'Unable to load dashboard form.'
+                        );
+                    }
+                });
+            }
+
+            function initSelect2() {
+                const $roleSelect = $('#RoleIDs');
+
+                if (!$roleSelect.length) {
+                    return;
+                }
+
+                if ($roleSelect.hasClass('select2-hidden-accessible')) {
+                    $roleSelect.select2('destroy');
+                }
+
+                $roleSelect.select2({
+                    theme: 'bootstrap-5',
+                    placeholder: 'Select roles',
+                    width: '100%',
+                    closeOnSelect: false,
+                    allowClear: true,
+                    dropdownParent: $modal
+                });
+            }
+
+            function initFormSubmitHandler() {
+                $('#dashboardForm')
+                    .off('submit.dashboardAdmin')
+                    .on('submit.dashboardAdmin', function (e) {
+                        e.preventDefault();
+
+                        const $form = $(this);
+
+                        // Validate before submitting JSON.
+                        if ($form.data('validator') && !$form.valid()) {
+                            return;
+                        }
+
+                        const model = {
+                            dashboardID: $('#DashboardID').val() || null,
+                            dashboardName: ($('#DashboardName').val() || '').trim(),
+                            displayName: ($('#DisplayName').val() || '').trim(),
+                            description: ($('#Description').val() || '').trim(),
+                            isActive: $('#IsActive').is(':checked'),
+                            roles: $('#RoleIDs').val() || []
+                        };
+
+                        const token = $form
+                            .find('input[name="__RequestVerificationToken"]')
+                            .val();
+
+                        const $saveButton = $('#btnSaveDashboard');
+                        $saveButton.prop('disabled', true);
+
+                        $.ajax({
+                            url: urls.save,
+                            type: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(model),
+                            headers: token
+                                ? { RequestVerificationToken: token }
+                                : {},
+
+                            success: function (response) {
+                                // Validation failure may return the form partial.
+                                if (typeof response === 'string') {
+                                    $formContainer.html(response);
+
+                                    initSelect2();
+                                    initFormSubmitHandler();
+
+                                    return;
+                                }
+
+                                if (response?.success) {
+                                    dashboardModal.hide();
+
+                                    toastr.success('Dashboard saved successfully.');
+
+                                    setTimeout(function () {
+                                        window.location.reload();
+                                    }, 200);
+
+                                    return;
+                                }
+
+                                showError(
+                                    response?.message ||
+                                    'Unable to save dashboard.'
+                                );
+                            },
+
+                            error: function (xhr) {
+                                const response = xhr.responseJSON;
+
+                                showError(
+                                    response?.message ||
+                                    xhr.responseText ||
+                                    'Error saving dashboard.'
+                                );
+                            },
+
+                            complete: function () {
+                                // Reacquire because the form may have been replaced.
+                                $('#btnSaveDashboard').prop('disabled', false);
+                            }
+                        });
+                    });
+            }
+
+            $modal
+                .off('hidden.bs.modal.dashboardAdmin')
+                .on('hidden.bs.modal.dashboardAdmin', function () {
+                    resetForm();
+                });
+
+            function resetForm() {
+                $formContainer.empty();
+                $('#dashboardModalTitle').text('Create Dashboard');
+            }
+
+            function showError(message) {
+                toastr.error(message);
+            }
+        });
+    </script>
+}

@@ -1,0 +1,104 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.StaticFiles;
+using Rotativa.AspNetCore;
+using ATOGRegistration.DynamicDashboard.UI.Extensions;
+using ATOGRegistration.Http.Abstractions;
+using ATOGRegistration.Web.Middleware;
+using ATOGRegistration.Web.Services;
+using ATOGRegistration.Web.Services.Menu;
+using ATOGRegistration.Web.Services.Permission;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IUserPermissions, UserPermissions>();
+builder.Services.AddScoped<IMenuProvider,MenuProvider>();
+builder.Services.AddScoped<ATOGRegistration.Web.Services.Branding.IBrandingProvider, ATOGRegistration.Web.Services.Branding.BrandingProvider>();
+
+builder.Services.AddHttpClient<IHttpService, HttpService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"] ?? "https://localhost:7001/");
+});
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login/";
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.Cookie.Name = "authcookie";
+
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.Redirect("/Home/AccessDenied");
+            return Task.CompletedTask;
+        };
+
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.Redirect("/Account/Login");
+            return Task.CompletedTask;
+        };
+    })
+    // Sign-in with the single sign-on (Sikkim GO, section "Sso"): OpenID Connect; its access token is sent to the API
+    .AddSsoSignIn(builder.Services, builder.Configuration);
+
+
+builder.Services.AddScoped<IWorkflowActionDialog, WorkflowActionDialog>();
+// Your own code tells the workflow and payments what it did (docs/custom_code.md); server-to-server calls carry Integrations:Key
+builder.Services.AddHttpClient(WorkflowTrigger.HttpClientName, client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"] ?? "https://localhost:7001/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<IWorkflowTrigger, WorkflowTrigger>();
+
+builder.Services.AddMemoryCache();
+
+// Dynamic Dashboard
+builder.Services.AddDynamicDashboardUi(builder.Configuration);
+
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+}
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = new FileExtensionContentTypeProvider
+    {
+        Mappings = { [".mjs"] = "application/javascript" }
+    }
+});
+// Licence / certificate PDFs (CertificatesController): wkhtmltopdf.exe goes in wwwroot/Rotativa (see docs/licensing_module.md)
+//app.UseRotativa();
+
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+//app.MapControllerRoute(
+//    name: "dashboard",
+//    pattern: "",
+//    defaults: new
+//    {
+//        area = "Dashboard",
+//        controller = "Dashboard",
+//        action = "Index"
+//    });
+
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Admin}/{action=Index}/{id?}");
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
+
+app.UseMiddleware<AuthorizationExceptionMiddleware>();
+
+app.Run();

@@ -1,0 +1,139 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ATOGRegistration.Infrastructure.Data;
+using ATOGRegistration.Payment.Interfaces;
+using ATOGRegistration.Payment.Models.Enums;
+using ATOGRegistration.Workflow.Interfaces;
+using ATOGRegistration.Workflow.Models.Constants;
+using ATOGRegistration.Workflow.Models.Enums;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace ATOGRegistration.Infrastructure.Services.Licensing
+{
+    /// <summary>
+    /// What a licence / certificate prints, fixed when it is recorded (utblLicLicences.SnapshotJson), the same for every
+    /// service: the application (number, type, submitted on), the form's answers (data), the officers' actions
+    /// (approvals: action, officer, when, remarks), the fees paid (purpose, amount, when, how, reference) and the latest
+    /// answers of each officer report form (reports: form id → answers; reportTitles: form id → name). Each service's
+    /// document view or template picks what it prints from it.
+    /// </summary>
+    public class LicenceSnapshotBuilder
+    {
+        private readonly ApplicationDbContext _dbContext;
+        private readonly IWorkflowQueryService _workflow;
+        // Resolved when needed: the payment service calls LicenceFeePaidHandler, which uses this builder
+        private readonly IServiceProvider _services;
+
+        public LicenceSnapshotBuilder(ApplicationDbContext dbContext, IWorkflowQueryService workflow, IServiceProvider services)
+        {
+            _dbContext = dbContext;
+            _workflow = workflow;
+            _services = services;
+        }
+
+        public async Task<string> BuildAsync(string subjectId, CancellationToken cancellationToken = default)
+        {
+            var application = await _dbContext.utblFormBuilderApplications.AsNoTracking()
+                .Where(a => a.Id == subjectId)
+                .Select(a => new { a.ApplicationNumber, a.ApplicationType, a.SubmittedOn, a.Name })
+                .FirstOrDefaultAsync(cancellationToken);
+            var dataJson = await _dbContext.utblFormBuilderFormSubmissions.AsNoTracking()
+                .Where(s => s.ApplicationId == subjectId)
+                .OrderByDescending(s => s.LastModifiedOn ?? s.SubmittedOn)
+                .Select(s => s.DataJson)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var timeline = await _workflow.GetTimelineAsync(subjectId, cancellationToken);
+            var approvals = timeline
+                .Where(e => e.EventType == AuditEvents.Action && e.ActorType == WfActorType.Official)
+                .OrderBy(e => e.PerformedOn)
+                .Select(e => new JsonObject
+                {
+                    ["step"] = e.FromNodeId,
+                    ["action"] = e.ActionLabel,
+                    ["by"] = e.ActorName,
+                    ["byId"] = e.ActorId,
+                    ["on"] = e.PerformedOn,
+                    ["remarks"] = e.Remarks
+                })
+                .ToList();
+
+            var fees = (await _services.GetRequiredService<IPaymentService>().GetForSubjectAsync(subjectId, cancellationToken))
+                .Where(p => p.Status == PayStatus.Success)
+                .OrderBy(p => p.CompletedOn)
+                .Select(p => new JsonObject
+                {
+                    ["purpose"] = p.Purpose,
+                    ["amount"] = p.Amount,
+                    ["paidOn"] = p.CompletedOn,
+                    ["mode"] = p.IsOffline ? "Bank (challan)" : p.PaymentMode ?? "Online",
+                    ["reference"] = p.IsOffline ? p.BankReference : p.GatewayPaymentId ?? p.OrderId,
+                    ["challan"] = p.ChallanNumber
+                })
+                .ToList();
+
+            // The latest answers of each report form officers filled (e.g. the valuation table)
+            var reports = new JsonObject();
+            var reportTitles = new JsonObject();
+            foreach (var entry in timeline.Where(e => e.StageForm != null && !string.IsNullOrWhiteSpace(e.StageForm.FormId)).OrderBy(e => e.PerformedOn).ThenBy(e => e.Id))
+            {
+                reports[entry.StageForm!.FormId] = Parse(entry.StageForm.DataJson);
+                if (!string.IsNullOrWhiteSpace(entry.StageForm.Title))
+                    reportTitles[entry.StageForm.FormId] = entry.StageForm.Title;
+            }
+            // Untitled at the step: the form's own name (templates read reports.<name>)
+            var untitled = reports.Select(r => r.Key).Where(id => !reportTitles.ContainsKey(id)).ToList();
+            if (untitled.Count > 0)
+                foreach (var form in await _dbContext.utblFormBuilderFormDefinitions.AsNoTracking()
+                             .Where(f => untitled.Contains(f.Id)).Select(f => new { f.Id, f.Name }).ToListAsync(cancellationToken))
+                    reportTitles[form.Id] = form.Name;
+
+            var snapshot = new JsonObject
+            {
+                ["applicationNumber"] = application?.ApplicationNumber,
+                ["applicationType"] = application?.ApplicationType,
+                ["applicantName"] = application?.Name,
+                ["submittedOn"] = application?.SubmittedOn,
+                ["data"] = Parse(dataJson),
+                ["approvals"] = new JsonArray(approvals.Cast<JsonNode?>().ToArray()),
+                ["fees"] = new JsonArray(fees.Cast<JsonNode?>().ToArray()),
+                ["reports"] = reports,
+                ["reportTitles"] = reportTitles
+            };
+            return snapshot.ToJsonString();
+        }
+
+        /// <summary>
+        /// The number of a licence issued before this system, from the form question the service names
+        /// (utblLicSettings.ExistingNumberField), when answered; null otherwise (a new number is given).
+        /// </summary>
+        public async Task<string?> ExistingNumberAsync(string subjectId, string? field, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(field))
+                return null;
+            var dataJson = await _dbContext.utblFormBuilderFormSubmissions.AsNoTracking()
+                .Where(s => s.ApplicationId == subjectId)
+                .OrderByDescending(s => s.LastModifiedOn ?? s.SubmittedOn)
+                .Select(s => s.DataJson)
+                .FirstOrDefaultAsync(cancellationToken);
+            var value = Parse(dataJson) is JsonObject data ? data[field.Trim()] : null;
+            var text = value is JsonValue v && v.TryGetValue<string>(out var s) ? s : value?.ToString();
+            return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        }
+
+        private static JsonNode? Parse(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                return new JsonObject();
+            try
+            {
+                return JsonNode.Parse(json);
+            }
+            catch (JsonException)
+            {
+                return new JsonObject();
+            }
+        }
+    }
+}
