@@ -352,7 +352,7 @@ namespace ATOGRegistration.Infrastructure.Services
             try
             {
                 var roles = await roleManager.Roles
-                    .Where(x => x.Name != "ATOGRegistration SuperAdmin")
+                    .Where(x => x.Name != "Super Admin")
                     .ToListAsync();
                 return Result<IEnumerable<RoleViewModel>>.Succeed(roles.Select(r => new RoleViewModel { ID = r.Id, Name = r.Name! }).ToList());
             }

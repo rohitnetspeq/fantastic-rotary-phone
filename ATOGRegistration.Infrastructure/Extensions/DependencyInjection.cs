@@ -42,14 +42,34 @@ namespace ATOGRegistration.Infrastructure
             // A refused call says which permission is missing (JSON) instead of an empty 403
             services.AddSingleton<IAuthorizationMiddlewareResultHandler, PermissionDeniedResultHandler>();
             services.AddScoped<IMenuService, MenuService>();
+
             // Where roles come from: Identity, or with the sign-on server ("Workflow:Directory:Mode" = Local) the roles
             // synced from its directory together with the Identity ones
             services.AddScoped<IdentityUserRoleProvider>();
             services.AddScoped<WorkflowUserRoleProvider>();
-            if (string.Equals(configuration["Workflow:Directory:Mode"]?.Trim(), "Local", StringComparison.OrdinalIgnoreCase))
-                services.AddScoped<IUserRoleProvider, SsoUserRoleProvider>();
+
+            var useSso = string.Equals(configuration["AccountSettings:Provider"]?.Trim(),"SSO", StringComparison.OrdinalIgnoreCase);
+
+            if (useSso)
+            {
+                services.AddScoped<IAccountService, SsoAccountService>();
+
+                services.AddScoped<IUserRoleProvider>(sp => sp.GetRequiredService<WorkflowUserRoleProvider>());
+            }
             else
-                services.AddScoped<IUserRoleProvider>(sp => sp.GetRequiredService<IdentityUserRoleProvider>());
+            {
+                //services.AddScoped<IAccountService, AccountService>();
+
+                // Preserve existing behaviour for other services.
+                if (string.Equals(configuration["Workflow:Directory:Mode"]?.Trim(),"Local", StringComparison.OrdinalIgnoreCase))
+                {
+                    services.AddScoped<IUserRoleProvider, SsoUserRoleProvider>();
+                }
+                else
+                {
+                    services.AddScoped<IUserRoleProvider>(sp => sp.GetRequiredService<IdentityUserRoleProvider>());
+                }
+            }
 
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUserService, CurrentUserService>();

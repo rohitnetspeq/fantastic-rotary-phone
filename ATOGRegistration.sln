@@ -48,6 +48,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "permission-matrix", "permis
 		..\..\..\Downloads\README.md = ..\..\..\Downloads\README.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "sso", "sso", "{B94141DC-66EF-448D-985E-EE2384138431}"
+	ProjectSection(SolutionItems) = preProject
+		remove-identity-foreign-keys.sql = remove-identity-foreign-keys.sql
+		sso-account-service-upgrade.md = sso-account-service-upgrade.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -292,6 +298,7 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{762EDB46-E444-4EFD-888A-CAA93B3CBA4D} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{B94141DC-66EF-448D-985E-EE2384138431} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {FB9A73C5-2058-45B9-8461-E6CA50232B76}

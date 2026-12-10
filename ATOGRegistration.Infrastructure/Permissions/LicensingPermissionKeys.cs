@@ -4,7 +4,7 @@ namespace ATOGRegistration.Infrastructure.Permissions
     /// Default permission keys for the licensing API:
     ///   Applications.Read – see an application's licence / certificate, your own licences and whether they can be renewed;
     ///                       renew your own (holder only)
-    ///   Licensing.Manage  – licence rules per service, the licence register, revoking (ATOGRegistration SuperAdmin passes automatically)
+    ///   Licensing.Manage  – licence rules per service, the licence register, revoking (Super Admin passes automatically)
     /// A key changed in utblAppPermissions still takes precedence.
     /// </summary>
     public static class LicensingPermissionKeys

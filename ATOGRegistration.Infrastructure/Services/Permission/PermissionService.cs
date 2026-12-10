@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ATOGRegistration.Application.DTOs.PermissionMatrix;
+using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Application.Interfaces.Permission;
 using ATOGRegistration.Caching;
 using ATOGRegistration.Domain.Entities.Permission;
@@ -13,12 +14,15 @@ namespace ATOGRegistration.Infrastructure.Services.Permission
         private readonly ApplicationDbContext _context;
         private readonly ICacheService _cacheService;
         private readonly IUserRoleProvider _roleProvider;
+        private readonly IAccountService _accountService;
 
-        public PermissionService(ApplicationDbContext context, ICacheService cacheService, IUserRoleProvider roleProvider)
+        public PermissionService(ApplicationDbContext context, ICacheService cacheService, IUserRoleProvider roleProvider, 
+            IAccountService accountService)
         {
             _context = context;
             _cacheService = cacheService;
             _roleProvider = roleProvider;
+            _accountService = accountService;
         }
 
         public async Task<Result<IEnumerable<AppPermissionListItemDto>>> GetAppEndpointPermissionsAsync()
@@ -848,9 +852,10 @@ namespace ATOGRegistration.Infrastructure.Services.Permission
 
         public async Task<Result> AssignUserAccessAsync(UserAccessAssignDto dto)
         {
-            var userExists = await _context.Users.AnyAsync(x => x.Id == dto.UserId);
-            if (!userExists)
-                return Result.Fail("User not found.");
+            var userResult = await _accountService.GetUserByIDAsync(dto.UserId);
+
+            if (!userResult.IsSuccess || userResult.Data == null)
+                return Result.Fail(userResult.Message ?? "User not found.");
 
             var groupIds = dto.GroupIDs.Distinct().ToList();
 

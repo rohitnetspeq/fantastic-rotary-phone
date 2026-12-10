@@ -10,7 +10,7 @@ using System.Text;
 namespace ATOGRegistration.Infrastructure.Services
 {
     /// <summary>
-    /// The site's branding: one row, read by every page (the web app caches it) and changed by the ATOGRegistration SuperAdmin. With no
+    /// The site's branding: one row, read by every page (the web app caches it) and changed by the Super Admin. With no
     /// row yet, neutral defaults are shown.
     /// </summary>
     public class SiteBrandingService : ISiteBrandingService

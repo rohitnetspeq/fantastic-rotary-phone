@@ -399,7 +399,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             }
 
             var roles = (await _directory.GetUserAccessAsync(userId)).Roles;
-            var handles = roles.Any(r => r is "ATOGRegistration SuperAdmin" or "Admin")
+            var handles = roles.Any(r => r is "Super Admin" or "Admin")
                 || (myTask is { CanAct: true } && myTask.Task.TaskType != WfTaskType.Applicant)
                 || timeline.Any(e => e.ActorId == userId && e.ActorType == WfActorType.Official);
 

@@ -457,7 +457,7 @@ namespace ATOGRegistration.Infrastructure.Services
 
         /// <summary>
         /// A draft (and an application returned to its applicant for correction) belongs to the user who created it:
-        /// only that user may open, save or submit it — ATOGRegistration SuperAdmin included, whose permission bypass does not apply
+        /// only that user may open, save or submit it — Super Admin included, whose permission bypass does not apply
         /// here. Returns the message to show, or null when allowed (new applications, other statuses, or the creator).
         /// </summary>
         /// <summary>Puts back the saved answer of every question outside <paramref name="editable"/> (added, changed or removed).</summary>

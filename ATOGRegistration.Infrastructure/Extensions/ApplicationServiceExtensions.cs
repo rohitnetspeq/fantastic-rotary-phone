@@ -16,7 +16,7 @@ public static class ApplicationServiceExtensions
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
-        services.AddScoped<IAccountService, AccountService>();
+        //services.AddScoped<IAccountService, AccountService>();
         // The single sign-on (Sikkim GO, section "Sso"): its access tokens are accepted (JwtAuthenticationExtensions)
         services.AddOptions<SsoOptions>().BindConfiguration(SsoOptions.Section);
         services.AddHttpClient(SsoSessionService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(20));
