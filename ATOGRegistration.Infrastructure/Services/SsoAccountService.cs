@@ -70,7 +70,7 @@ namespace ATOGRegistration.Infrastructure.Services
         {
             var roles = await _db.utblWfRoles
                 .AsNoTracking()
-                .Where(x => x.IsActive && x.Name != "Super Admin")
+                .Where(x => x.IsActive && x.Name != "ATOGRegistration SuperAdmin")
                 .OrderBy(x => x.Name)
                 .Select(x => new RoleViewModel
                 {

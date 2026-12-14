@@ -12,7 +12,7 @@ namespace ATOGRegistration.Infrastructure.Services
 {
     public class MenuService : IMenuService
     {
-        private const string SuperAdminRole = "Super Admin";
+        private const string SuperAdminRole = "ATOGRegistration SuperAdmin";
 
         private readonly ApplicationDbContext _context;
         private readonly IPermissionService _permissionService;
@@ -105,7 +105,7 @@ namespace ATOGRegistration.Infrastructure.Services
         }
 
         // =====================================================================
-        // Super Admin: list
+        // ATOGRegistration SuperAdmin: list
         // =====================================================================
 
         public async Task<Result<List<MenuItemAdminDto>>> GetMenuItemsAsync(string context)
@@ -160,7 +160,7 @@ namespace ATOGRegistration.Infrastructure.Services
         }
 
         // =====================================================================
-        // Super Admin: create / update
+        // ATOGRegistration SuperAdmin: create / update
         // =====================================================================
 
         public async Task<Result> SaveMenuItemAsync(MenuItemAdminDto dto)
@@ -255,7 +255,7 @@ namespace ATOGRegistration.Infrastructure.Services
         }
 
         // =====================================================================
-        // Super Admin: delete
+        // ATOGRegistration SuperAdmin: delete
         // =====================================================================
 
         public async Task<Result> DeleteMenuItemAsync(int menuItemId)

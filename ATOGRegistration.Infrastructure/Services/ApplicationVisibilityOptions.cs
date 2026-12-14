@@ -12,7 +12,7 @@ namespace ATOGRegistration.Infrastructure.Services
         public const string Section = "ApplicationVisibility";
 
         /// <summary>Roles that see every application, whatever their jurisdiction.</summary>
-        public string[] AllApplicationsRoles { get; set; } = { "Super Admin", "ATOGRegistration Admin", "ATOGRegistration HQ Official" };
+        public string[] AllApplicationsRoles { get; set; } = { "ATOGRegistration SuperAdmin", "ATOGRegistration Admin", "ATOGRegistration HQ Official" };
 
         /// <summary>
         /// Also the applications in the officer's jurisdiction whose workflow has had a step for one of their roles (also

@@ -33,7 +33,7 @@ namespace ATOGRegistration.Infrastructure.Data
                 Link("Admin", 50, "Dashboards", "fa fa-gauge-high", "/Dashboard/DashboardAdmin/Index", "DashboardAdmin.Manage"),
                 Link("Admin", 60, "Widgets", "fa fa-shapes", "/Dashboard/WidgetAdmin/Index", "WidgetAdmin.Manage"),
                 Link("Admin", 70, "Data Providers", "fa fa-network-wired", "/Dashboard/DataProviders/Index", "DataProvider.Read"),
-                Link("Admin", 80, "Permissions", "fa fa-lock", "/Permission/Index", null, roles: "Super Admin"),
+                Link("Admin", 80, "Permissions", "fa fa-lock", "/Permission/Index", null, roles: "ATOGRegistration SuperAdmin"),
                 Link("Admin", 90, "Form Builder", "fa fa-clipboard-list", "/Formbuilder/Index", "FormBuilder.Read"),
                 Link("Admin", 100, "Workflows", "fa fa-diagram-project", "/Admin/Workflows/Index", "Workflow.Manage"),
                 Link("Admin", 110, "Payments", "fa fa-credit-card", "/Admin/PaymentSettings/Index", "Payment.Manage"),
