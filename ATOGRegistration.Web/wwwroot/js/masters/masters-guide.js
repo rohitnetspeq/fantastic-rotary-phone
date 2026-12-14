@@ -1,4 +1,4 @@
-/* Developer guide tab of the Masters page (ATOGRegistration SuperAdmin only): fills "Your lists and their URLs" with every list, what it
+/* Developer guide tab of the Masters page (Super Admin only): fills "Your lists and their URLs" with every list, what it
    sits under (the parent= of a cascading question), whether it is a jurisdiction level, and a copyable choices URL.
    MastersGuide.init() runs each time the tab's partial is loaded. */
 (function (window, $) {

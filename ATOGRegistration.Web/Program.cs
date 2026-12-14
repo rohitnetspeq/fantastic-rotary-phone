@@ -26,7 +26,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login/";
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        // This site's own idle timeout (Sso:SessionIdleMinutes, default 30), sliding; Sikkim GO's tokens are renewed meanwhile
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(Math.Max(5, builder.Configuration.GetValue<int?>("Sso:SessionIdleMinutes") ?? 30));
+        options.SlidingExpiration = true;
         options.Cookie.Name = "authcookie";
 
         options.Events.OnRedirectToAccessDenied = context =>

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using ATOGRegistration.Domain.Enums;
 using System;
 using System.Collections.Generic;
@@ -30,9 +29,6 @@ namespace ATOGRegistration.Domain.Entities
         //public virtual utblFormBuilderApplicationForm ApplicationForm { get; set; } = null!;
         public virtual utblFormBuilderApplication Application { get; set; } = null!;
         public virtual utblFormBuilderFormDefinition FormDefinition { get; set; } = null!;
-        public virtual IdentityUser SubmittedBy { get; set; } = null!;
-        public virtual IdentityUser? LastModifiedBy { get; set; }
-        //public virtual IdentityUser? SubmittedByUser { get; set; }
         public virtual ICollection<utblFormBuilderFileAttachment> FileAttachments { get; set; } = new List<utblFormBuilderFileAttachment>();
     }
 

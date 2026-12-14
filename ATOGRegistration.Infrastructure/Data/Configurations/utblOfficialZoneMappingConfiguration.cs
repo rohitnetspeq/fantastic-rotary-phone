@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ATOGRegistration.Domain.Entities;
@@ -42,11 +41,8 @@ namespace ATOGRegistration.Infrastructure.Data.Configurations
                 .HasDefaultValueSql("GETUTCDATE()")
                 .IsRequired();
 
-            // Official
-            entity.HasOne<IdentityUser>()
-                .WithMany()
-                .HasForeignKey(x => x.OfficialID)
-                .OnDelete(DeleteBehavior.Cascade);
+            // Official: a Sikkim GO sub; no foreign key (there are no local accounts)
+            entity.HasIndex(x => x.OfficialID);
 
             // District
             entity.HasOne(x => x.District)

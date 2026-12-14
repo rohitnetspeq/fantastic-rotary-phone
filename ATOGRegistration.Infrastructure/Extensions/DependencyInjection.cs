@@ -24,7 +24,6 @@ namespace ATOGRegistration.Infrastructure
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddPersistence(configuration);
-            services.AddIdentityServices();
             services.AddJwtAuthentication(configuration);
             services.AddApplicationServices();
             services.AddEmailService(configuration);
@@ -43,33 +42,9 @@ namespace ATOGRegistration.Infrastructure
             services.AddSingleton<IAuthorizationMiddlewareResultHandler, PermissionDeniedResultHandler>();
             services.AddScoped<IMenuService, MenuService>();
 
-            // Where roles come from: Identity, or with the sign-on server ("Workflow:Directory:Mode" = Local) the roles
-            // synced from its directory together with the Identity ones
-            services.AddScoped<IdentityUserRoleProvider>();
-            services.AddScoped<WorkflowUserRoleProvider>();
-
-            var useSso = string.Equals(configuration["AccountSettings:Provider"]?.Trim(),"SSO", StringComparison.OrdinalIgnoreCase);
-
-            if (useSso)
-            {
-                services.AddScoped<IAccountService, SsoAccountService>();
-
-                services.AddScoped<IUserRoleProvider>(sp => sp.GetRequiredService<WorkflowUserRoleProvider>());
-            }
-            else
-            {
-                //services.AddScoped<IAccountService, AccountService>();
-
-                // Preserve existing behaviour for other services.
-                if (string.Equals(configuration["Workflow:Directory:Mode"]?.Trim(),"Local", StringComparison.OrdinalIgnoreCase))
-                {
-                    services.AddScoped<IUserRoleProvider, SsoUserRoleProvider>();
-                }
-                else
-                {
-                    services.AddScoped<IUserRoleProvider>(sp => sp.GetRequiredService<IdentityUserRoleProvider>());
-                }
-            }
+            // Roles of people other than the signed-in one (permission screens): the directory synced from Sikkim GO.
+            // The signed-in person's roles always come from Sikkim GO's claims (JwtAuthenticationExtensions).
+            services.AddScoped<IUserRoleProvider, WorkflowUserRoleProvider>();
 
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUserService, CurrentUserService>();

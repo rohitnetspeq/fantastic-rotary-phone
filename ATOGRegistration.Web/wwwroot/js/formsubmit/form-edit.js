@@ -115,12 +115,10 @@
     /* SAVE AS DRAFT  */
     //function handleSaveAsDraft() {
     //    console.log("[FormSubmit] Saving form as draft:", survey.data);
-    //    var surveyValue = $("#surveyDropdown").val();
     //    var request = {
     //        SubmissionId: window.submissionId,
     //        FormDefinitionId: window.formId,
     //        ApplicationId: window.applicationId || null,
-    //        SurveyId: surveyValue ? parseInt(surveyValue, 10) : null,
     //        FormData: survey.data,
     //        IsFinalSubmit: false,
     //        SaveAsDraft: true
@@ -938,7 +936,6 @@
     }
 
     function saveForPayment(data, how) {
-        var surveyValue = $("#surveyDropdown").val();
         return new Promise(function (resolve, reject) {
             $.ajax({
                 url: "/Forms/UpdateForm",
@@ -950,7 +947,6 @@
                     FormDefinitionId: window.formId,
                     ApplicationId: window.applicationId || null,
                     IsConverted: window.isconverted || false,
-                    SurveyId: surveyValue ? parseInt(surveyValue, 10) : null,
                     FormData: data,
                     IsFinalSubmit: false,
                     SaveOnly: true,
@@ -973,7 +969,6 @@
        ============================================================ */
 
     function updateForm(sender) {
-        var surveyValue = $("#surveyDropdown").val();
         const request = {
             SubmissionId: window.submissionId,
             FormDefinitionId: window.formId,
@@ -981,7 +976,6 @@
             IsConverted:window.isconverted ||false,
             // Opened by a workflow "open page" action (?wfAction=key): recorded in the workflow history on save
             WorkflowActionKey: new URLSearchParams(window.location.search).get("wfAction") || null,
-            SurveyId: surveyValue ? parseInt(surveyValue, 10) : null,
             FormData: sender.data,
             IsFinalSubmit: true,
             SaveAsDraft: false

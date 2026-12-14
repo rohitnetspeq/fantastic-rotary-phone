@@ -16,11 +16,15 @@ public static class ApplicationServiceExtensions
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
-        //services.AddScoped<IAccountService, AccountService>();
-        // The single sign-on (Sikkim GO, section "Sso"): its access tokens are accepted (JwtAuthenticationExtensions)
+        // The single sign-on (Sikkim GO, section "Sso"): the only identity provider; its access tokens are accepted
+        // (JwtAuthenticationExtensions) and the people and roles come from it alone
         services.AddOptions<SsoOptions>().BindConfiguration(SsoOptions.Section);
-        services.AddHttpClient(SsoSessionService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient(SsoUserInfo.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<SsoUserInfo>();
+        services.AddScoped<SsoRoleFilter>();
         services.AddScoped<ISsoSessionService, SsoSessionService>();
+        services.AddScoped<IAccountService, SsoAccountService>();
+        services.AddScoped<UserProfiles>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IDesignationService, DesignationService>();
         services.AddScoped<IEmployeeService, EmployeeService>();

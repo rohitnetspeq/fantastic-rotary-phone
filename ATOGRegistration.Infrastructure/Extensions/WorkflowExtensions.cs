@@ -42,11 +42,9 @@ public static class WorkflowExtensions
 
     /// <summary>
     /// Registers the ATOGRegistration.Workflow module and the SDMIS implementations of its host adapters.
-    /// "Workflow:Directory:Mode" picks where users and roles come from:
-    ///   Custom (default) – SDMIS Identity roles and permission matrix (WorkflowDirectory); jurisdiction from the
-    ///                      Jurisdictions mappings (utblWfUserJurisdictions)
-    ///   Identity         – SDMIS Identity users/roles read by the workflow, zones kept in utblWfUserZones
-    ///   Local            – the workflow's own tables, optionally synced from a sign-on server ("Workflow:Directory:Sso")
+    /// Officers and their roles come from the workflow's own directory tables, synced from Sikkim GO
+    /// ("Workflow:Directory:Sso"): Sikkim GO is the only source of people and roles, so the former Custom and Identity
+    /// modes (ASP.NET Identity tables) are gone and "Workflow:Directory:Mode" is no longer read.
     /// </summary>
     public static IServiceCollection AddWorkflowModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -108,18 +106,7 @@ public static class WorkflowExtensions
             options.Labels["DisabilityTypeID"] = "Disability type (id)";
         });
 
-        switch (configuration["Workflow:Directory:Mode"]?.Trim().ToLowerInvariant())
-        {
-            case "local":
-                services.AddWorkflowLocalDirectory(configuration);
-                break;
-            case "identity":
-                services.AddWorkflowIdentityDirectory(configuration);
-                break;
-            default:
-                services.AddScoped<IWorkflowDirectory, WorkflowDirectory>();
-                break;
-        }
+        services.AddWorkflowLocalDirectory(configuration);
 
         return services;
     }

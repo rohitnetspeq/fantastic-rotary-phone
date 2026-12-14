@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using ATOGRegistration.Domain.Enums;
 
 namespace ATOGRegistration.Domain.Entities
@@ -44,9 +43,6 @@ namespace ATOGRegistration.Domain.Entities
 
 
         // Navigation properties
-        public virtual IdentityUser? CreatedBy { get; set; }
-        public virtual IdentityUser? LastModifiedBy { get; set; }
-        //public virtual IdentityUser? AssignedTo { get; set; }
         //public virtual Department? Department { get; set; }
         //public virtual ICollection<utblFormBuilderApplicationForm> Forms { get; set; } = new List<utblFormBuilderApplicationForm>();
         public virtual ICollection<utblFormBuilderFormSubmission> Forms { get; set; } = new List<utblFormBuilderFormSubmission>();

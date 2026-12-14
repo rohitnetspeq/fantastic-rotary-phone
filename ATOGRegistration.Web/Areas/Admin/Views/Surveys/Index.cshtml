@@ -19,7 +19,7 @@
 
         <button type="submit" class="btn btn-primary-purple">Search</button>
     </form>
-    @if (User.IsInRole("ATOGRegistration SuperAdmin") || User.IsInRole("Admin"))
+    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
     {
         <button type="button"
                 class="btn btn-sm btn-primary-purple rounded-2 fw-medium px-4 ms-lg-auto"

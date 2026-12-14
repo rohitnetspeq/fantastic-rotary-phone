@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Application.DTOs.Dashboard;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Application.Interfaces.Permission;
 using ATOGRegistration.Shared.Models;
@@ -8,17 +10,24 @@ using ATOGRegistration.Workflow.Data;
 
 namespace ATOGRegistration.Infrastructure.Services
 {
+    /// <summary>
+    /// The people and roles of the workflow directory synced from Sikkim GO, for the permission screens. Nothing here
+    /// signs anyone in: Sikkim GO does that, and its tokens carry the signed-in person's identity.
+    /// </summary>
     public class SsoAccountService : IAccountService
     {
         private readonly WorkflowDbContext _db;
         private readonly IUserRoleProvider _roleProvider;
+        private readonly SsoOptions _sso;
 
         public SsoAccountService(
             WorkflowDbContext db,
-            IUserRoleProvider roleProvider)
+            IUserRoleProvider roleProvider,
+            IOptions<SsoOptions> sso)
         {
             _db = db;
             _roleProvider = roleProvider;
+            _sso = sso.Value;
         }
 
         public async Task<Result<IEnumerable<UserViewDto>>> GetUsersAsync()
@@ -66,99 +75,30 @@ namespace ATOGRegistration.Infrastructure.Services
             });
         }
 
+        /// <summary>
+        /// Roles that take permissions and dashboards: the directory's (synced from Sikkim GO) plus the public roles
+        /// (Sso:ClaimRoles, e.g. Citizen and VLE), which the directory never holds. The super administrator roles
+        /// need no permissions and are left out.
+        /// </summary>
         public async Task<Result<IEnumerable<RoleViewModel>>> GetRolesAsync()
         {
-            var roles = await _db.utblWfRoles
+            var roles = (await _db.utblWfRoles
                 .AsNoTracking()
-                .Where(x => x.IsActive && x.Name != "ATOGRegistration SuperAdmin")
-                .OrderBy(x => x.Name)
+                .Where(x => x.IsActive)
                 .Select(x => new RoleViewModel
                 {
                     ID = x.Id.ToString(),
                     Name = x.Name
                 })
-                .ToListAsync();
+                .ToListAsync())
+                .Where(r => !_sso.IsSuperAdminRole(r.Name) && !string.Equals(r.Name, AppRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-            return Result<IEnumerable<RoleViewModel>>.Succeed(roles);
+            foreach (var role in _sso.ClaimRoles.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()))
+                if (!roles.Any(r => string.Equals(r.Name, role, StringComparison.OrdinalIgnoreCase)))
+                    roles.Add(new RoleViewModel { ID = role, Name = role });
+
+            return Result<IEnumerable<RoleViewModel>>.Succeed(roles.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList());
         }
-
-        public async Task<Result<TokenDto>> ExternalSessionAsync(
-            ExternalIdentityDto identity,
-            CancellationToken cancellationToken = default)
-        {
-            if (string.IsNullOrWhiteSpace(identity.Provider) ||
-                string.IsNullOrWhiteSpace(identity.Subject))
-            {
-                return Result<TokenDto>.Fail(
-                    "The sign-in could not be completed.");
-            }
-
-            var user = await _db.utblWfUsers
-                .FirstOrDefaultAsync(
-                    x => x.Id == identity.Subject,
-                    cancellationToken);
-
-            if (user == null)
-                return Result<TokenDto>.Fail(
-                    "User not found in the service directory.");
-
-            if (!user.IsActive)
-                return Result<TokenDto>.Fail(
-                    "User account is not active.");
-
-            var roles = (await _roleProvider.GetRolesAsync(user.Id))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
-            if (roles.Length == 0)
-                return Result<TokenDto>.Fail(
-                    "You have no access to this application.");
-
-            user.LastSignInOn = DateTime.UtcNow;
-
-            await _db.SaveChangesAsync(cancellationToken);
-
-            return Result<TokenDto>.Succeed(new TokenDto
-            {
-                userid = user.Id,
-                username = user.DisplayName ?? user.Id,
-                profileName = user.DisplayName ?? user.Id,
-                email = user.Email ?? string.Empty,
-                roles = roles
-            });
-        }
-
-        public Task<Result<TokenDto>> LoginAsync(LoginDto login) =>
-            Task.FromResult(Result<TokenDto>.Fail(
-                "Please sign in using Sikkim GO."));
-
-        public Task<Result> ChangePasswordAsync(
-            string id, ChangePasswordDto model) =>
-            Task.FromResult(Result.Fail(
-                "Password management is handled by Sikkim GO."));
-
-        public Task<Result> ForgotPasswordAsync(
-            ForgotPasswordRequest request) =>
-            Task.FromResult(Result.Fail(
-                "Please reset your password through Sikkim GO."));
-
-        public Task<Result> ResetPasswordAsync(
-            ResetPasswordRequest request) =>
-            Task.FromResult(Result.Fail(
-                "Please reset your password through Sikkim GO."));
-
-        public Task<Result<TokenDto>> RefreshTokenAsync(
-            string rawRefreshToken,
-            string? ipAddress,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result<TokenDto>.Fail(
-                "Token refresh is handled by Sikkim GO."));
-
-        public Task<Result<bool>> RevokeTokenAsync(
-            string rawRefreshToken,
-            string? ipAddress,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result<bool>.Fail(
-                "Token revocation is handled by Sikkim GO."));
     }
 }

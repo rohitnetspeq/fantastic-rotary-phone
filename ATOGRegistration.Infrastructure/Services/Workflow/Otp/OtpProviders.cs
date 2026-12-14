@@ -136,14 +136,14 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow.Otp
     {
         public const string HttpClientName = "ATOGRegistration.Otp.Sms";
 
-        private readonly ApplicationDbContext _db;
+        private readonly UserProfiles _profiles;
         private readonly IHttpClientFactory _http;
         private readonly SmsGatewayOptions _sms;
         private readonly ILogger<SmsOtpProvider> _logger;
 
-        public SmsOtpProvider(ApplicationDbContext db, IHttpClientFactory http, IOptions<OtpOptions> options, ILogger<SmsOtpProvider> logger)
+        public SmsOtpProvider(UserProfiles profiles, IHttpClientFactory http, IOptions<OtpOptions> options, ILogger<SmsOtpProvider> logger)
         {
-            _db = db;
+            _profiles = profiles;
             _http = http;
             _sms = options.Value.Sms;
             _logger = logger;
@@ -159,7 +159,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow.Otp
                 || (_sms.Url.Contains("{apiKey}", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(_sms.ApiKey)))
                 return WorkflowOtpSendResult.Fail("SMS is not set up on this site. Contact the administrator.");
 
-            var phone = await _db.Users.AsNoTracking().Where(u => u.Id == message.UserId).Select(u => u.PhoneNumber).FirstOrDefaultAsync(cancellationToken);
+            var phone = (await _profiles.GetAsync(message.UserId, cancellationToken))?.Phone;
             var digits = Digits(phone);
             if (digits == null)
                 return WorkflowOtpSendResult.Fail("There is no mobile number in your account to send the code to.");

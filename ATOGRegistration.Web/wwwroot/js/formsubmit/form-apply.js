@@ -1047,7 +1047,6 @@ var FormSubmit = (function () {
 
     /* Saves the answers as a draft before paying; resolves the application id. */
     function saveForPayment(data, how) {
-        var surveyValue = $("#surveyDropdown").val();
         var token = getAntiForgeryToken();
         return new Promise(function (resolve, reject) {
             $.ajax({
@@ -1057,7 +1056,6 @@ var FormSubmit = (function () {
                 data: JSON.stringify({
                     FormDefinitionId: window.formId,
                     ApplicationId: window.applicationId || null,
-                    SurveyId: surveyValue ? parseInt(surveyValue, 10) : null,
                     FormData: data,
                     IsFinalSubmit: false,
                     SaveAsDraft: true,
@@ -1105,12 +1103,9 @@ var FormSubmit = (function () {
             return;
         }
         console.log("[FormSubmit] Saving form as draft:", survey.data);
-        var surveyValue = $("#surveyDropdown").val();
         var submitData = {
             FormDefinitionId: window.formId,
             ApplicationId: window.applicationId || null,
-            SurveyId: surveyValue ? parseInt(surveyValue, 10) : null,
-            //SurveyId: $("#surveyDropdown").val() || null,
             FormData: survey.data,
             //StepNumber: survey.currentPageNo + 1,
             IsFinalSubmit: false,
@@ -1359,11 +1354,9 @@ var FormSubmit = (function () {
             "[FormSubmit] Form completed:",
             sender.data
         );
-        var surveyValue = $("#surveyDropdown").val();
         var submitData = {
             FormDefinitionId: window.formId,
             ApplicationId: window.applicationId || null,
-            SurveyId: surveyValue ? parseInt(surveyValue, 10) : null,
             FormData: sender.data,
             IsFinalSubmit: true,
             SaveAsDraft: false

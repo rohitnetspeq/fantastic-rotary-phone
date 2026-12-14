@@ -17,6 +17,11 @@
             You do not have permission to view or manage this resource. Contact your administrator if you believe this is an error.
         </p>
 
+        @if (TempData["AccessDeniedReason"] is string reason && !string.IsNullOrWhiteSpace(reason))
+        {
+            <p class="small text-danger mb-4">@reason</p>
+        }
+
         <div class="d-flex justify-content-center gap-2">
             <a href="javascript:history.back()" class="btn btn-sm btn-back px-3 py-2 rounded-2">
                 <i class="bi bi-arrow-left me-1"></i> Go Back

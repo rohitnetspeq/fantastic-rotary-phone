@@ -42,8 +42,8 @@ namespace ATOGRegistration.Infrastructure.Services
                     Application = application,
                     DataJson = submission.DataJson,
                     FormDefinitionId = submission.FormDefinitionId,
-                    SubmittedBy = submission.SubmittedBy != null
-                        ? EF.Property<string>(submission.SubmittedBy, "ProfileName") : null
+                    // The submitter's name as Sikkim GO gave it at their last sign-in
+                    SubmittedBy = _context.utblUserProfiles.Where(p => p.UserId == submission.SubmittedById).Select(p => p.Name).FirstOrDefault()
                 };
 
             // A draft (or a finished form whose fee is being paid) belongs to the user who created it: nobody else

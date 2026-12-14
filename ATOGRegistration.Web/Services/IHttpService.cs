@@ -142,8 +142,20 @@ namespace ATOGRegistration.Web.Services
         }
         private async Task<FileResponseDto?> SendFileAsync(HttpMethod method, string url, CancellationToken cancellationToken)
         {
-            using var request = await BuildRequestAsync(method, url, null);
-            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            var accessToken = await GetCurrentAccessTokenAsync();
+            using var first = await BuildRequestAsync(method, url, null, accessToken);
+            var response = await _httpClient.SendAsync(first, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // The access token expired: renew it and try once more, as for other calls
+                response.Dispose();
+                var renewed = await TryRefreshTokenAsync(accessToken, cancellationToken);
+                if (string.IsNullOrWhiteSpace(renewed))
+                    throw new UnauthorizedApiException("Your session has expired. Sign in again.", sessionEnded: true);
+                using var retry = await BuildRequestAsync(method, url, null, renewed);
+                response = await _httpClient.SendAsync(retry, cancellationToken);
+            }
+            using var answer = response;
             if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
             {
                 throw new UnauthorizedApiException(await DeniedMessageAsync(response, cancellationToken));
@@ -172,8 +184,20 @@ namespace ATOGRegistration.Web.Services
 
         public async Task<T?> UploadFileAsync<T>(string url, IFormFile file, CancellationToken cancellationToken = default)
         {
-            using var request = await BuildFileUploadRequestAsync(url, file);
-            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            var accessToken = await GetCurrentAccessTokenAsync();
+            using var first = BuildFileUploadRequest(url, file, accessToken);
+            var response = await _httpClient.SendAsync(first, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // The access token expired: renew it and send the file once more
+                response.Dispose();
+                var renewed = await TryRefreshTokenAsync(accessToken, cancellationToken);
+                if (string.IsNullOrWhiteSpace(renewed))
+                    throw new UnauthorizedApiException("Your session has expired. Sign in again.", sessionEnded: true);
+                using var retry = BuildFileUploadRequest(url, file, renewed);
+                response = await _httpClient.SendAsync(retry, cancellationToken);
+            }
+            using var answer = response;
             var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
             if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
             {
@@ -185,20 +209,9 @@ namespace ATOGRegistration.Web.Services
             }
             return JsonSerializer.Deserialize<T>(responseText, SerializerOptions);
         }
-        private async Task<HttpRequestMessage> BuildFileUploadRequestAsync(string url, IFormFile file)
+        private static HttpRequestMessage BuildFileUploadRequest(string url, IFormFile file, string? token)
         {
             var request = new HttpRequestMessage(HttpMethod.Post, url);
-            //GET ACCESS TOKEN
-            string? token = null;
-            var httpContext = _httpContextAccessor.HttpContext;
-            if (httpContext is not null)
-            {
-                var authResult = await httpContext.AuthenticateAsync();
-                if (authResult.Succeeded)
-                {
-                    token = authResult.Principal?.Claims.FirstOrDefault(c => c.Type == "access_token")?.Value;
-                }
-            }
             if (!string.IsNullOrWhiteSpace(token))
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -266,60 +279,22 @@ namespace ATOGRegistration.Web.Services
                     return null;
                 }
 
-                // Signed in with Sikkim GO: its access token is renewed there, with its refresh token
-                if (SsoSignIn.IsSsoSession(currentPrincipal))
-                {
-                    var renewed = await SsoSignIn.RefreshAsync(httpContext, refreshToken, cancellationToken);
-                    if (renewed == null)
-                    {
-                        await httpContext.SignOutAsync();
-                        return null;
-                    }
-                    if (!string.IsNullOrWhiteSpace(originalAccessToken))
-                        RecentRefreshes[originalAccessToken] = new RefreshedTokenEntry(renewed.Value.AccessToken, renewed.Value.RefreshToken, null, DateTime.UtcNow);
-                    await UpdateAuthenticationStateAsync(httpContext, renewed.Value.AccessToken, renewed.Value.RefreshToken, null);
-                    return renewed.Value.AccessToken;
-                }
-
-                // Call the API refresh endpoint directly via _httpClient to avoid recursive SendAsync calls
-                var refreshPayload = new RefreshTokenRequestDto { RefreshToken = refreshToken };
-                var jsonPayload = JsonSerializer.Serialize(refreshPayload);
-                using var refreshContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-                using var refreshResponse = await _httpClient.PostAsync("api/account/refresh-token", refreshContent, cancellationToken);
-
-                if (!refreshResponse.IsSuccessStatusCode)
+                // Sikkim GO's access token is renewed there, with its refresh token (there are no API tokens)
+                var renewed = await SsoSignIn.RefreshAsync(httpContext, refreshToken, cancellationToken);
+                if (renewed == null)
                 {
                     await httpContext.SignOutAsync();
                     return null;
                 }
-
-                var refreshResponseText = await refreshResponse.Content.ReadAsStringAsync(cancellationToken);
-                var refreshResult = JsonSerializer.Deserialize<ApiResponseDto<TokenDto>>(refreshResponseText, SerializerOptions);
-
-                if (refreshResult == null || !refreshResult.Success || refreshResult.Data == null || string.IsNullOrWhiteSpace(refreshResult.Data.token))
-                {
-                    await httpContext.SignOutAsync();
-                    return null;
-                }
-
-                // Store in shared state for other concurrent requests that failed with originalAccessToken
                 if (!string.IsNullOrWhiteSpace(originalAccessToken))
-                {
-                    RecentRefreshes[originalAccessToken] = new RefreshedTokenEntry(
-                        refreshResult.Data.token,
-                        refreshResult.Data.RefreshToken,
-                        refreshResult.Data.RefreshTokenExpiration,
-                        DateTime.UtcNow
-                    );
-                }
-
-                // Update current request's authentication state & cookie
-                await UpdateAuthenticationStateAsync(httpContext, refreshResult.Data.token, refreshResult.Data.RefreshToken, refreshResult.Data.RefreshTokenExpiration);
-
-                return refreshResult.Data.token;
+                    RecentRefreshes[originalAccessToken] = new RefreshedTokenEntry(renewed.Value.AccessToken, renewed.Value.RefreshToken, null, DateTime.UtcNow);
+                await UpdateAuthenticationStateAsync(httpContext, renewed.Value.AccessToken, renewed.Value.RefreshToken, null);
+                return renewed.Value.AccessToken;
             }
-            catch
+            catch (Exception ex)
             {
+                httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ATOGRegistration.Sso")
+                    .LogWarning(ex, "Renewing the Sikkim GO access token failed");
                 return null;
             }
             finally
@@ -359,7 +334,8 @@ namespace ATOGRegistration.Web.Services
                 updatedClaims.Add(new Claim("refresh_token_expiration", refreshTokenExpiration.Value.ToString("o")));
             }
 
-            var identity = new ClaimsIdentity(updatedClaims, currentPrincipal?.Identity?.AuthenticationType ?? "login");
+            // Same identity as at sign-in (Sikkim GO's name and role claim types)
+            var identity = SsoSignIn.CreateIdentity(updatedClaims);
             var newPrincipal = new ClaimsPrincipal(identity);
 
             var authProperties = authResult.Properties ?? new AuthenticationProperties();

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.DynamicDashboard.Configurations;
 using ATOGRegistration.DynamicDashboard.Services.Interfaces;
@@ -186,16 +187,8 @@ namespace ATOGRegistration.Infrastructure.Services.DynamicDashboard
 			var principal = _httpContextAccessor.HttpContext?.User;
 			if (principal != null)
 			{
-				foreach (var claim in principal.FindAll(ClaimTypes.Role))
-				{
-					if (!string.IsNullOrWhiteSpace(claim.Value))
-						set.Add(claim.Value.Trim());
-				}
-				foreach (var claim in principal.FindAll("role"))
-				{
-					if (!string.IsNullOrWhiteSpace(claim.Value))
-						set.Add(claim.Value.Trim());
-				}
+				foreach (var role in UserRoleClaims.GetRoles(principal))
+					set.Add(role);
 			}
 
 			return set.ToArray();

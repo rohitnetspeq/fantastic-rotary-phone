@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using ATOGRegistration.Domain.Enums;
 using System;
 using System.Collections.Generic;
@@ -32,8 +31,6 @@ namespace ATOGRegistration.Domain.Entities
         public string? LastModifiedById { get; set; }
         public DateTime? LastModifiedOn { get; set; }
         public DateTime? PublishedOn { get; set; }
-        public virtual IdentityUser CreatedBy { get; set; } = null!;
-        public virtual IdentityUser? LastModifiedBy { get; set; }
         public virtual ICollection<utblFormBuilderFormVersion> Versions { get; set; } = new List<utblFormBuilderFormVersion>();
     }
 }

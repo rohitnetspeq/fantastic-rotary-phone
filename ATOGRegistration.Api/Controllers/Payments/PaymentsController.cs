@@ -1,3 +1,4 @@
+using ATOGRegistration.Application.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
@@ -33,7 +34,7 @@ namespace ATOGRegistration.Api.Controllers.Payments
         }
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        private bool IsAdmin => User.IsInRole("ATOGRegistration SuperAdmin") || User.IsInRole("ATOGRegistration Admin");
+        private bool IsAdmin => User.IsInRole(AppRoles.SuperAdmin) || User.IsInRole("ATOGRegistration Admin");
 
         [HttpGet("quote/{subjectId}")]
         public async Task<IActionResult> Quote(string subjectId, [FromQuery] string? purpose, [FromQuery] string? serviceCode, [FromQuery] string? stage, CancellationToken cancellationToken) =>

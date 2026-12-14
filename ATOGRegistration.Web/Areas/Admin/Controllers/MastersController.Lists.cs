@@ -1,3 +1,4 @@
+using ATOGRegistration.Application.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -15,8 +16,8 @@ namespace ATOGRegistration.Web.Areas.Admin.Controllers
     {
         public IActionResult GetMasterLists() => PartialView("MasterLists");
 
-        /// <summary>Developer guide (ATOGRegistration SuperAdmin only): the endpoints for a list's items, cascading and paging.</summary>
-        [Authorize(Roles = "ATOGRegistration SuperAdmin")]
+        /// <summary>Developer guide (Super Admin only): the endpoints for a list's items, cascading and paging.</summary>
+        [Authorize(Roles = AppRoles.SuperAdmin)]
         public IActionResult GetMastersGuide() => PartialView("MastersGuide");
 
         [HttpGet]

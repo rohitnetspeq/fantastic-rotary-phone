@@ -60,7 +60,9 @@ namespace ATOGRegistration.DynamicDashboard.Controllers.API
                  : BadRequest(ApiResponseDto<string>.Error(result.Message ?? "Error saving layout."));
         }
 
-        private IEnumerable<string> Roles => User.FindAll(ClaimTypes.Role).Select(x => x.Value).Distinct().ToArray();
+        // The identity's role claim ("role" for Sikkim GO's claims) and ClaimTypes.Role
+        private IEnumerable<string> Roles => User.Claims.Where(x => x.Type == ClaimTypes.Role || x.Type == (User.Identity as ClaimsIdentity)?.RoleClaimType)
+            .Select(x => x.Value).Distinct().ToArray();
 
         [HttpPost("drilldown/resolve")]
         public async Task<IActionResult> ResolveDrillDown([FromBody] DrillDownRequestDto model, CancellationToken cancellationToken = default)

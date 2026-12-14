@@ -3,7 +3,7 @@ using ATOGRegistration.Shared.Models;
 
 namespace ATOGRegistration.Application.Interfaces
 {
-    /// <summary>The site's name, department, footer and logo, set by the ATOGRegistration SuperAdmin (Admin → Branding).</summary>
+    /// <summary>The site's name, department, footer and logo, set by the Super Admin (Admin → Branding).</summary>
     public interface ISiteBrandingService
     {
         Task<SiteBrandingDto> GetAsync(CancellationToken cancellationToken = default);

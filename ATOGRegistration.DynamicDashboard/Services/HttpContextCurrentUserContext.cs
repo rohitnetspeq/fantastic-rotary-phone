@@ -24,7 +24,8 @@ namespace ATOGRegistration.DynamicDashboard.Services
                 "Authenticated user ID claim is missing.");
 
         public IReadOnlyCollection<string> Roles =>
-            User?.FindAll(ClaimTypes.Role)
+            // The identity's role claim ("role" for Sikkim GO's claims) and ClaimTypes.Role
+            User?.Claims.Where(x => x.Type == ClaimTypes.Role || x.Type == (User.Identity as ClaimsIdentity)?.RoleClaimType)
                 .Select(x => x.Value)
                 .Distinct()
                 .ToArray()

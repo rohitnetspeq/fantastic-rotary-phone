@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
-using System.Security.Claims;
 
 namespace ATOGRegistration.Infrastructure.Services
 {
@@ -13,21 +13,13 @@ namespace ATOGRegistration.Infrastructure.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public string? UserID =>
-            _httpContextAccessor.HttpContext?
-                .User?
-                .FindFirst(ClaimTypes.NameIdentifier)?
-                .Value;
+        /// <summary>Sikkim GO's sub of the signed-in person.</summary>
+        public string? UserID => SsoClaims.UserId(_httpContextAccessor.HttpContext?.User);
 
-        public string? Role =>
-            _httpContextAccessor.HttpContext?
-                .User?
-                .FindFirst(ClaimTypes.Role)?
-                .Value;
+        /// <summary>The first role of the signed-in person.</summary>
+        public string? Role => Roles.FirstOrDefault();
 
-        /// <summary>Every role of the signed-in user (Role is the first one only).</summary>
-        public IReadOnlyList<string> Roles =>
-            _httpContextAccessor.HttpContext?.User?.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList()
-            ?? (IReadOnlyList<string>)Array.Empty<string>();
+        /// <summary>Every role of the signed-in person, as Sikkim GO's claims give them (Role is the first one only).</summary>
+        public IReadOnlyList<string> Roles => UserRoleClaims.GetRoles(_httpContextAccessor.HttpContext?.User);
     }
 }

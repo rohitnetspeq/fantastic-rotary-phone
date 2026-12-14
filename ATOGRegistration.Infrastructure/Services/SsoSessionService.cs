@@ -3,13 +3,19 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
+using ATOGRegistration.Caching;
+using ATOGRegistration.Domain.Entities;
+using ATOGRegistration.Infrastructure.Data;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Workflow.Data;
 using ATOGRegistration.Workflow.Interfaces;
 using ATOGRegistration.Workflow.Models.Dtos.Directory;
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace ATOGRegistration.Infrastructure.Services
@@ -17,16 +23,14 @@ namespace ATOGRegistration.Infrastructure.Services
     /// <summary>
     /// Configuration section "Sso" of the API: the single sign-on (Sikkim GO, IdentityServer4) whose access tokens the API
     /// accepts. The Web app signs people in there with its own "Sso" section (OpenID Connect) and sends the access token.
+    /// Sikkim GO is the only identity provider: there are no local accounts, passwords or API tokens.
     /// </summary>
     public class SsoOptions
     {
         public const string Section = "Sso";
 
-        /// <summary>The authentication scheme of Sikkim GO's access tokens (the API's own JWT stays "Bearer").</summary>
+        /// <summary>The authentication scheme of Sikkim GO's access tokens (the API's only scheme).</summary>
         public const string Scheme = "Sso";
-
-        /// <summary>The provider code of the accounts' logins (AspNetUserLogins).</summary>
-        public const string LoginProvider = "sso";
 
         /// <summary>The name in messages, e.g. "Sikkim GO".</summary>
         public string Name { get; set; } = "Sikkim GO";
@@ -53,151 +57,320 @@ namespace ATOGRegistration.Infrastructure.Services
         public string? Audience { get; set; }
 
         /// <summary>
-        /// Username/password sign-in and its pages (forgot, reset and change password, Add official). Off when every
-        /// account comes from Sikkim GO; it stays on while Sikkim GO is not set up, so a misconfiguration never locks everyone out.
-        /// </summary>
-        public bool PasswordSignIn { get; set; } = true;
-
-        /// <summary>
-        /// A person without a role of this application gets an account (with <see cref="NewUserRole"/> when one is set).
-        /// Citizens normally take their role from Sikkim GO's claims (<see cref="ClaimRoles"/>), so no new-user role is needed.
-        /// </summary>
-        public bool CreateUsers { get; set; } = true;
-        public string? NewUserRole { get; set; }
-
-        /// <summary>
-        /// Roles taken from Sikkim GO's role claims at each sign-in (added when present, removed when gone), e.g. "Citizen".
-        /// Only these names: Sikkim GO's claims list the person's roles of every application, so the rest are ignored.
+        /// Sikkim GO's role claims list the person's roles of every application it serves. When any of
+        /// <see cref="ClaimRoles"/>, <see cref="RolePrefixes"/> or <see cref="DirectoryRoles"/> is set, only roles they
+        /// accept (and <see cref="SuperAdminRoles"/>) are kept; none set = every role Sikkim GO issues is kept.
+        /// ClaimRoles: the public roles every service shares, e.g. "Citizen", "VLE". They come from the claims only:
+        /// never looked up in or synced with the directory, and a person holding only these is not refreshed there.
         /// </summary>
         public List<string> ClaimRoles { get; set; } = new();
 
         /// <summary>
+        /// Sikkim GO roles (any names) that make a person this application's super administrator: always accepted,
+        /// independent of the directory, and given the built-in role <see cref="ATOGRegistration.Application.Helpers.AppRoles.SuperAdmin"/>
+        /// that passes every permission check. Default "Super Admin".
+        /// </summary>
+        public List<string> SuperAdminRoles { get; set; } = new() { AppRoles.SuperAdmin };
+
+        /// <summary>Roles accepted by prefix, e.g. "ATOGRegistration " (ATOGRegistration Admin, ATOGRegistration DC ...).</summary>
+        public List<string> RolePrefixes { get; set; } = new();
+
+        /// <summary>
+        /// Roles accepted when the workflow directory synced from Sikkim GO lists them (active): the roles Sikkim GO
+        /// gives this application's client, whatever their names.
+        /// </summary>
+        public bool DirectoryRoles { get; set; }
+
+        /// <summary>
         /// Sikkim GO is the server the workflow directory syncs from ("Workflow:Directory:Sso"): each sign-in refreshes the
-        /// person's roles from its directory API, a person blocked there is refused, and staff get an account.
+        /// person there (officers the workflow assigns work to), and a person blocked there is refused.
         /// </summary>
         public bool SyncDirectory { get; set; } = true;
 
-        /// <summary>New accounts take Sikkim GO's sub as their id (the directory is keyed by sub).</summary>
-        public bool SubjectAsUserId { get; set; } = true;
+        /// <summary>How long Sikkim GO's user info for an access token is reused (never past the token's expiry).</summary>
+        public int UserInfoCacheMinutes { get; set; } = 10;
 
         /// <summary>Set up with at least one check that ties tokens to this application: client ids or required scopes.</summary>
         public bool IsConfigured =>
             Uri.TryCreate(Authority, UriKind.Absolute, out _)
             && (ClientIds.Any(c => !string.IsNullOrWhiteSpace(c)) || RequiredScopes.Any(s => !string.IsNullOrWhiteSpace(s)));
+
+        /// <summary>A Sikkim GO role listed in <see cref="SuperAdminRoles"/>.</summary>
+        public bool IsSuperAdminRole(string role) =>
+            !string.IsNullOrWhiteSpace(role)
+            && SuperAdminRoles.Any(r => !string.IsNullOrWhiteSpace(r) && string.Equals(r.Trim(), role.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>A public role (<see cref="ClaimRoles"/>), which the directory never holds.</summary>
+        public bool IsPublicRole(string role) =>
+            !string.IsNullOrWhiteSpace(role)
+            && ClaimRoles.Any(r => !string.IsNullOrWhiteSpace(r) && string.Equals(r.Trim(), role.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// Whether a Sikkim GO role belongs to this application (see <see cref="ClaimRoles"/>); directoryRoles are the
+        /// active roles of the synced directory, used when <see cref="DirectoryRoles"/> is on.
+        /// </summary>
+        public bool AcceptsRole(string role, IReadOnlyCollection<string>? directoryRoles = null)
+        {
+            if (string.IsNullOrWhiteSpace(role))
+                return false;
+            if (IsSuperAdminRole(role))
+                return true;
+            var names = ClaimRoles.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).ToList();
+            var prefixes = RolePrefixes.Where(p => !string.IsNullOrEmpty(p)).ToList();
+            if (names.Count == 0 && prefixes.Count == 0 && !DirectoryRoles)
+                return true;
+            role = role.Trim();
+            return names.Contains(role, StringComparer.OrdinalIgnoreCase)
+                || prefixes.Any(p => role.StartsWith(p, StringComparison.OrdinalIgnoreCase))
+                || (DirectoryRoles && directoryRoles?.Contains(role, StringComparer.OrdinalIgnoreCase) == true);
+        }
     }
 
-    public class SsoSessionService : ISsoSessionService
+    /// <summary>The roles that decide which of Sikkim GO's roles are this application's (see <see cref="SsoOptions.DirectoryRoles"/>).</summary>
+    public class SsoRoleFilter
+    {
+        private const string CacheKey = "sso:directory-roles";
+
+        private readonly SsoOptions _options;
+        private readonly WorkflowDbContext _directory;
+        private readonly ICacheService _cache;
+
+        public SsoRoleFilter(IOptions<SsoOptions> options, WorkflowDbContext directory, ICacheService cache)
+        {
+            _options = options.Value;
+            _directory = directory;
+            _cache = cache;
+        }
+
+        public async Task<Func<string, bool>> GetAsync(CancellationToken cancellationToken = default)
+        {
+            if (!_options.DirectoryRoles)
+                return role => _options.AcceptsRole(role);
+
+            var roles = await _cache.GetAsync<List<string>>(CacheKey);
+            if (roles == null)
+            {
+                roles = await _directory.utblWfRoles.AsNoTracking().Where(r => r.IsActive).Select(r => r.Name).ToListAsync(cancellationToken);
+                await _cache.SetAsync(CacheKey, roles, TimeSpan.FromMinutes(5));
+            }
+            var known = new HashSet<string>(roles, StringComparer.OrdinalIgnoreCase);
+            return role => _options.AcceptsRole(role, known);
+        }
+    }
+
+    /// <summary>
+    /// The API's identity of a Sikkim GO access token: the token's own claims, the profile claims Sikkim GO gives only
+    /// through its user info endpoint (its access tokens may carry just the sub), and this application's roles among
+    /// Sikkim GO's. Claim names stay Sikkim GO's (sub, name, email, phone_number, role); ClaimTypes.NameIdentifier
+    /// repeats the sub for code that reads the user id that way.
+    /// </summary>
+    public static class SsoPrincipal
+    {
+        public static ClaimsIdentity Build(IEnumerable<Claim> tokenClaims, IReadOnlyDictionary<string, string[]>? userInfo, Func<string, bool> acceptsRole,
+            Func<string, bool>? isSuperAdminRole = null)
+        {
+            var token = tokenClaims.ToList();
+            var claims = token.Where(c => c.Type != SsoClaims.Role && c.Type != ClaimTypes.NameIdentifier).Select(c => new Claim(c.Type, c.Value, c.ValueType, c.Issuer)).ToList();
+            var subject = token.First(c => c.Type == SsoClaims.Subject).Value;
+
+            // Profile claims the token does not carry, from the user info (it never overrides the token)
+            if (userInfo != null)
+                foreach (var (type, values) in userInfo)
+                    if (type != SsoClaims.Subject && type != SsoClaims.Role && claims.All(c => c.Type != type))
+                        claims.AddRange(values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => new Claim(type, v)));
+
+            // A display name always: Sikkim GO's name, else the user name, e-mail or the sub
+            if (!claims.Any(c => c.Type == SsoClaims.Name && !string.IsNullOrWhiteSpace(c.Value)))
+            {
+                var fallback = claims.FirstOrDefault(c => c.Type == SsoClaims.PreferredUsername && !string.IsNullOrWhiteSpace(c.Value))?.Value
+                    ?? claims.FirstOrDefault(c => c.Type == SsoClaims.Email && !string.IsNullOrWhiteSpace(c.Value))?.Value
+                    ?? subject;
+                claims.Add(new Claim(SsoClaims.Name, fallback));
+            }
+
+            var roles = token.Where(c => c.Type == SsoClaims.Role).Select(c => c.Value)
+                .Concat(userInfo?.GetValueOrDefault(SsoClaims.Role) ?? Array.Empty<string>())
+                .Where(acceptsRole)
+                .Select(r => r.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            // Sikkim GO's super administrator role (configurable name) is this application's built-in Super Admin
+            if (isSuperAdminRole != null && roles.Any(isSuperAdminRole) && !roles.Contains(AppRoles.SuperAdmin, StringComparer.OrdinalIgnoreCase))
+                roles.Add(AppRoles.SuperAdmin);
+            claims.AddRange(roles.Select(r => new Claim(SsoClaims.Role, r)));
+            claims.Add(new Claim(ClaimTypes.NameIdentifier, subject));
+
+            return new ClaimsIdentity(claims, SsoOptions.Scheme, SsoClaims.Name, SsoClaims.Role);
+        }
+    }
+
+    /// <summary>
+    /// Sikkim GO's user info for an access token (endpoint from its discovery document): every claim, a string or an
+    /// array each. Kept in the cache per token, so a token costs one call; a failed call is not kept.
+    /// </summary>
+    public class SsoUserInfo
     {
         public const string HttpClientName = "ATOGRegistration.Sso";
 
         private readonly SsoOptions _options;
         private readonly IOptionsMonitor<JwtBearerOptions> _bearer;
         private readonly IHttpClientFactory _http;
-        private readonly IAccountService _accounts;
-        private readonly IServiceProvider _services;
-        private readonly WorkflowDbContext _workflowDb;
-        private readonly ILogger<SsoSessionService> _logger;
+        private readonly ICacheService _cache;
+        private readonly ILogger<SsoUserInfo> _logger;
 
-        public SsoSessionService(IOptions<SsoOptions> options, IOptionsMonitor<JwtBearerOptions> bearer, IHttpClientFactory http, IAccountService accounts,
-            IServiceProvider services, WorkflowDbContext workflowDb, ILogger<SsoSessionService> logger)
+        public SsoUserInfo(IOptions<SsoOptions> options, IOptionsMonitor<JwtBearerOptions> bearer, IHttpClientFactory http, ICacheService cache, ILogger<SsoUserInfo> logger)
         {
             _options = options.Value;
             _bearer = bearer;
             _http = http;
-            _accounts = accounts;
-            _services = services;
-            _workflowDb = workflowDb;
+            _cache = cache;
             _logger = logger;
         }
 
-        public bool IsConfigured => _options.IsConfigured;
-
-        public bool PasswordSignIn => _options.PasswordSignIn || !_options.IsConfigured;
-
-        public string ProviderName => string.IsNullOrWhiteSpace(_options.Name) ? "the single sign-on" : _options.Name;
-
-        public async Task<Result<TokenDto>> StartSessionAsync(ClaimsPrincipal token, string accessToken, CancellationToken cancellationToken = default)
+        public async Task<Dictionary<string, string[]>?> GetAsync(string accessToken, DateTime expiresUtc, CancellationToken cancellationToken = default)
         {
-            var subject = token.FindFirst("sub")?.Value;
-            if (string.IsNullOrWhiteSpace(subject))
-                return Result<TokenDto>.Fail("The sign-in gave no identity.");
+            if (string.IsNullOrWhiteSpace(accessToken))
+                return null;
 
-            // Name, e-mail, mobile and roles from Sikkim GO's user info (its access tokens carry only the sub)
-            var (info, claimedRoles) = await UserInfoAsync(accessToken, cancellationToken);
-            string? Info(string claim) => info.TryGetValue(claim, out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
-            var claimRoles = _options.ClaimRoles.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).ToList();
+            var key = "sso:userinfo:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(accessToken)));
+            var cached = await _cache.GetAsync<Dictionary<string, string[]>>(key);
+            if (cached != null)
+                return cached;
 
-            var directoryUser = false;
-            if (_options.SyncDirectory)
-            {
-                var standing = await RefreshFromDirectoryAsync(subject, Info("name"), Info("email"), Info("phone_number"), cancellationToken);
-                if (standing == DirectoryStanding.Blocked)
-                    return Result<TokenDto>.Fail($"Your {ProviderName} account is blocked. Ask the help desk.");
-                directoryUser = standing == DirectoryStanding.Staff;
-            }
-
-            return await _accounts.ExternalSessionAsync(new ExternalIdentityDto
-            {
-                Provider = SsoOptions.LoginProvider,
-                ProviderName = ProviderName,
-                Subject = subject,
-                Name = Info("name"),
-                Email = Info("email"),
-                Phone = Info("phone_number"),
-                CreateUser = _options.CreateUsers,
-                NewUserRole = _options.NewUserRole,
-                DirectoryUser = directoryUser,
-                ClaimRoles = claimRoles,
-                GrantedClaimRoles = claimRoles.Where(r => claimedRoles?.Contains(r, StringComparer.OrdinalIgnoreCase) == true).ToList(),
-                ClaimRolesKnown = claimedRoles != null,
-                SubjectAsUserId = _options.SubjectAsUserId
-            }, cancellationToken);
+            var info = await ReadAsync(accessToken, cancellationToken);
+            var lifetime = TimeSpan.FromMinutes(Math.Max(0, _options.UserInfoCacheMinutes));
+            var untilExpiry = expiresUtc - DateTime.UtcNow;
+            if (untilExpiry < lifetime)
+                lifetime = untilExpiry;
+            if (info != null && lifetime > TimeSpan.Zero)
+                await _cache.SetAsync(key, info, lifetime);
+            return info;
         }
 
-        /// <summary>
-        /// Sikkim GO's user info endpoint (from its discovery document) with the person's access token: its text claims and
-        /// its role claims (a string or an array). Roles are null when it cannot answer, so roles here are then left as they are.
-        /// </summary>
-        private async Task<(Dictionary<string, string> Values, List<string>? Roles)> UserInfoAsync(string accessToken, CancellationToken cancellationToken)
+        private async Task<Dictionary<string, string[]>?> ReadAsync(string accessToken, CancellationToken cancellationToken)
         {
-            var values = new Dictionary<string, string>(StringComparer.Ordinal);
-            List<string>? roles = null;
             try
             {
                 var manager = _bearer.Get(SsoOptions.Scheme).ConfigurationManager;
                 if (manager == null)
-                    return (values, roles);
+                    return null;
                 var configuration = await manager.GetConfigurationAsync(cancellationToken);
                 if (string.IsNullOrWhiteSpace(configuration.UserInfoEndpoint))
-                    return (values, roles);
+                    return null;
 
                 using var request = new HttpRequestMessage(HttpMethod.Get, configuration.UserInfoEndpoint);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
                 using var response = await _http.CreateClient(HttpClientName).SendAsync(request, cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogWarning("{Provider} user info answered {Status}", ProviderName, (int)response.StatusCode);
-                    return (values, roles);
+                    _logger.LogWarning("{Provider} user info answered {Status}", _options.Name, (int)response.StatusCode);
+                    return null;
                 }
 
                 using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-                foreach (var property in json.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.String))
-                    values[property.Name] = property.Value.GetString()!;
-                roles = new List<string>();
-                if (json.RootElement.TryGetProperty("role", out var role))
+                var values = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                foreach (var property in json.RootElement.EnumerateObject())
                 {
-                    if (role.ValueKind == JsonValueKind.String)
-                        roles.Add(role.GetString()!);
-                    else if (role.ValueKind == JsonValueKind.Array)
-                        roles.AddRange(role.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.String).Select(r => r.GetString()!));
+                    var value = property.Value;
+                    string[]? texts = value.ValueKind switch
+                    {
+                        JsonValueKind.String => new[] { value.GetString()! },
+                        JsonValueKind.Array => value.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!).ToArray(),
+                        JsonValueKind.True or JsonValueKind.False or JsonValueKind.Number => new[] { value.GetRawText() },
+                        _ => null
+                    };
+                    if (texts is { Length: > 0 })
+                        values[property.Name] = texts;
                 }
+                return values;
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
             {
-                _logger.LogWarning(ex, "{Provider} user info could not be read", ProviderName);
+                _logger.LogWarning(ex, "{Provider} user info could not be read", _options.Name);
+                return null;
             }
-            return (values, roles);
         }
+    }
+
+    public class SsoSessionService : ISsoSessionService
+    {
+        private readonly SsoOptions _options;
+        private readonly IServiceProvider _services;
+        private readonly WorkflowDbContext _workflowDb;
+        private readonly ApplicationDbContext _db;
+        private readonly ILogger<SsoSessionService> _logger;
+
+        public SsoSessionService(IOptions<SsoOptions> options, IServiceProvider services, WorkflowDbContext workflowDb, ApplicationDbContext db,
+            ILogger<SsoSessionService> logger)
+        {
+            _options = options.Value;
+            _services = services;
+            _workflowDb = workflowDb;
+            _db = db;
+            _logger = logger;
+        }
+
+        public string ProviderName => string.IsNullOrWhiteSpace(_options.Name) ? "the single sign-on" : _options.Name;
+
+        public async Task<Result<SsoSessionDto>> StartSessionAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        {
+            var subject = SsoClaims.Value(user, SsoClaims.Subject);
+            if (subject == null)
+                return Result<SsoSessionDto>.Fail("The sign-in gave no identity.");
+
+            var name = SsoClaims.Value(user, SsoClaims.Name);
+            var email = SsoClaims.Value(user, SsoClaims.Email);
+            var phone = SsoClaims.Value(user, SsoClaims.PhoneNumber);
+
+            // Staff are refreshed in the directory; public roles (Citizen, VLE) and the super administrator are not kept there
+            var roles = UserRoleClaims.GetRoles(user);
+            var directoryPerson = roles.Count == 0 || roles.Any(r => !_options.IsPublicRole(r) && !_options.IsSuperAdminRole(r)
+                && !string.Equals(r, AppRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase));
+            if (_options.SyncDirectory && directoryPerson
+                && await RefreshFromDirectoryAsync(subject, name, email, phone, cancellationToken) == DirectoryStanding.Blocked)
+                return Result<SsoSessionDto>.Fail($"Your {ProviderName} account is blocked. Ask the help desk.");
+
+            var userName = SsoClaims.Value(user, SsoClaims.PreferredUsername) ?? name ?? email ?? subject;
+            await SaveProfileAsync(subject, name ?? userName, SsoClaims.Value(user, SsoClaims.PreferredUsername), email, phone, cancellationToken);
+            _logger.LogInformation("{Subject} signed in through {Provider}", subject, ProviderName);
+            return Result<SsoSessionDto>.Succeed(new SsoSessionDto
+            {
+                UserId = subject,
+                UserName = userName,
+                ProfileName = name ?? userName,
+                Email = email,
+                PhoneNumber = phone,
+                Roles = roles.ToArray()
+            });
+        }
+
+        /// <summary>
+        /// Keeps what Sikkim GO said about the person (utblUserProfiles) for lists, payments and SMS while they are not
+        /// signed in: overwritten at every sign-in, never an account.
+        /// </summary>
+        private async Task SaveProfileAsync(string subject, string name, string? userName, string? email, string? phone, CancellationToken cancellationToken)
+        {
+            var profile = await _db.utblUserProfiles.FirstOrDefaultAsync(p => p.UserId == subject, cancellationToken);
+            if (profile == null)
+                _db.utblUserProfiles.Add(profile = new utblUserProfile { UserId = subject });
+            profile.Name = Cut(name, 200)!;
+            profile.UserName = Cut(userName, 256);
+            profile.Email = Cut(email, 256);
+            profile.PhoneNumber = Cut(phone, 20);
+            profile.LastSignInOn = DateTime.UtcNow;
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex)
+            {
+                // Two sign-ins at once: the other one saved the same profile
+                _logger.LogWarning(ex, "The profile of {Subject} was not saved", subject);
+                _db.ChangeTracker.Clear();
+            }
+        }
+
+        private static string? Cut(string? value, int length) => value == null || value.Length <= length ? value : value[..length];
 
         private enum DirectoryStanding { None, Staff, Blocked }
 

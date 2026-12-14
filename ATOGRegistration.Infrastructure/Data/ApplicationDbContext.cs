@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Domain.Entities;
@@ -12,9 +10,11 @@ namespace ATOGRegistration.Infrastructure.Data
 {
     /// <summary>
     /// The application's only DbContext (and its unit of work): one SaveChangesAsync per business operation.
-    /// The Workflow and Payment modules keep their own contexts.
+    /// The Workflow and Payment modules keep their own contexts. People are Sikkim GO's: there are no ASP.NET Identity
+    /// tables in the model (the old AspNet* tables stay in existing databases, unused), and user id columns hold the
+    /// sub without foreign keys; names come from utblUserProfiles.
     /// </summary>
-    public class ApplicationDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyContext
+    public class ApplicationDbContext : DbContext, IDataProtectionKeyContext
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
            : base(options)
@@ -33,6 +33,7 @@ namespace ATOGRegistration.Infrastructure.Data
         public DbSet<utblFormBuilderFormSubmission> utblFormBuilderFormSubmissions { get; set; } = null!;
         public DbSet<utblFormAutosave> utblFormAutosaves { get; set; } = null!;
         public DbSet<utblGenSiteBranding> utblGenSiteBrandings { get; set; } = null!;
+        public DbSet<utblUserProfile> utblUserProfiles { get; set; } = null!;
         public DbSet<utblFormBuilderFileAttachment> utblFormBuilderFileAttachments { get; set; } = null!;
 
         // Zones
@@ -96,14 +97,34 @@ namespace ATOGRegistration.Infrastructure.Data
 
             builder.Entity<ApplicationExportDto>().HasNoKey().ToView(null);
 
-            // Remove inheritance/discriminator mapping
-            //builder.Entity<IdentityUser>().HasNoDiscriminator();
-
-            builder.Entity<IdentityUser>(entity =>
+            // People's ids are Sikkim GO's sub: indexed, no foreign keys (there are no local accounts)
+            builder.Entity<utblFormBuilderApplication>(entity =>
             {
-                entity.Property<string>("ProfileName").HasColumnName("ProfileName").HasMaxLength(200).IsRequired(false);
-                entity.Property<bool>("IsActive").HasColumnName("IsActive").HasDefaultValue(true);
+                entity.Property(e => e.CreatedById).HasMaxLength(450);
+                entity.Property(e => e.LastModifiedById).HasMaxLength(450);
+                entity.HasIndex(e => e.CreatedById);
+                entity.HasIndex(e => e.LastModifiedById);
             });
+            builder.Entity<utblFormBuilderFormSubmission>(entity =>
+            {
+                entity.Property(e => e.SubmittedById).HasMaxLength(450);
+                entity.Property(e => e.LastModifiedById).HasMaxLength(450);
+                entity.HasIndex(e => e.SubmittedById);
+                entity.HasIndex(e => e.LastModifiedById);
+            });
+            builder.Entity<utblFormBuilderFileAttachment>(entity =>
+            {
+                entity.Property(e => e.UploadedById).HasMaxLength(450);
+                entity.HasIndex(e => e.UploadedById);
+            });
+            builder.Entity<utblFormBuilderFormDefinition>(entity =>
+            {
+                entity.Property(e => e.CreatedById).HasMaxLength(450);
+                entity.Property(e => e.LastModifiedById).HasMaxLength(450);
+                entity.HasIndex(e => e.CreatedById);
+                entity.HasIndex(e => e.LastModifiedById);
+            });
+
             builder.Entity<utblFormBuilderFormDefinition>(entity =>
             {
                 entity.HasKey(e => e.Id);
@@ -229,11 +250,6 @@ namespace ATOGRegistration.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(x => x.GroupID)
                     .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasOne<IdentityUser>()
-                    .WithMany()
-                    .HasForeignKey(x => x.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         }

@@ -29,7 +29,7 @@ namespace ATOGRegistration.Application.DTOs
             : new string(ShortName.Where(char.IsLetterOrDigit).Take(2).ToArray()).ToUpperInvariant();
     }
 
-    /// <summary>The ATOGRegistration SuperAdmin's changes (Admin → Branding).</summary>
+    /// <summary>The Super Admin's changes (Admin → Branding).</summary>
     public class SiteBrandingSaveDto
     {
         [Required(ErrorMessage = "Enter the short name.")]

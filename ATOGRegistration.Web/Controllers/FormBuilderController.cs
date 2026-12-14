@@ -1,3 +1,4 @@
+using ATOGRegistration.Application.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
@@ -6,7 +7,7 @@ using ATOGRegistration.Shared.Models;
 
 namespace ATOGRegistration.Web.Controllers
 {
-    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
+    [Authorize(Roles = AppRoles.SuperAdmin)]
     public class FormBuilderController : Controller
     {
         private readonly IHttpService _httpService;

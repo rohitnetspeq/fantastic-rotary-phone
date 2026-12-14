@@ -12,7 +12,7 @@ using ATOGRegistration.Workflow;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor(); // Add this for IHttpContextAccessor support
-builder.Services.AddInfrastructure(builder.Configuration); // internally now calls AddPersistence, AddIdentityServices, AddJwtAuthentication, AddApplicationServices
+builder.Services.AddInfrastructure(builder.Configuration); // internally calls AddPersistence, AddJwtAuthentication (Sikkim GO tokens only), AddApplicationServices
 builder.Services.Configure<ATOGRegistration.Api.Integration.IntegrationOptions>(builder.Configuration.GetSection(ATOGRegistration.Api.Integration.IntegrationOptions.Section)); // keys of the services' own code (api/integration)
 builder.Services.AddWorkflowBackgroundWorker(builder.Configuration); // workflow notifications and overdue reminders (section Workflow:Worker)
 builder.Services.AddPaymentReconciliationWorker(); // checks unfinished payments with the gateways (section Payment:Worker)

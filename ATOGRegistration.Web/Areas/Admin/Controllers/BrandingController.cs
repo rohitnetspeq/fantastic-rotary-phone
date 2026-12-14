@@ -1,3 +1,4 @@
+using ATOGRegistration.Application.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
@@ -9,9 +10,9 @@ namespace ATOGRegistration.Web.Areas.Admin.Controllers
 {
     /// <summary>
     /// Branding: the site's name, department, footer and logo, shown in the sidebar, the browser title, the footer and
-    /// the sign-in pages. ATOGRegistration SuperAdmin only.
+    /// the sign-in pages. Super Admin only.
     /// </summary>
-    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
+    [Authorize(Roles = AppRoles.SuperAdmin)]
     public class BrandingController : AdminBaseController
     {
         private const long MaxLogoBytes = 512 * 1024;

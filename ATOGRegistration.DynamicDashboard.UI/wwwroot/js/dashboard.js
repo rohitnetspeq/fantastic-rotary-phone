@@ -139,6 +139,12 @@
         }
 
         async loadDataProviders() {
+            // Nothing on this dashboard reads data (no widgets, no filters): skip the call, which needs a permission of its own
+            if (!this.widgets?.length && !this.hasDashboardFilters()) {
+                this.dataProviderMap.clear();
+                return;
+            }
+
             const url = this.getDataProvidersUrl();
 
             if (!url) {
@@ -183,6 +189,16 @@
             return this.dataProviderMap.get(
                 String(dataProviderKey).toLowerCase()
             ) ?? null;
+        }
+
+        hasDashboardFilters() {
+            try {
+                const rawConfig = this.$grid.attr('data-filter-config');
+                const config = rawConfig ? JSON.parse(rawConfig) : null;
+                return !!(config?.filters?.length);
+            } catch {
+                return false;
+            }
         }
 
         async initializeDashboardFilters() {

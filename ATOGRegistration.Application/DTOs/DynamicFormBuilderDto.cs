@@ -101,6 +101,8 @@ namespace ATOGRegistration.Application.DTOs
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public int Version { get; set; } = 1;
     }
     #endregion
 
@@ -155,7 +157,6 @@ namespace ATOGRegistration.Application.DTOs
     {
         public string FormDefinitionId { get; set; } = string.Empty;
         public string? ApplicationId { get; set; }
-        public long? SurveyId { get; set; }
         public Dictionary<string, object> FormData { get; set; } = new();
         //public int? StepNumber { get; set; } // For multi-step partial submissions
         public bool IsFinalSubmit { get; set; } = false;
@@ -172,7 +173,6 @@ namespace ATOGRegistration.Application.DTOs
         public string SubmissionId { get; set; } = string.Empty;
         public string FormDefinitionId { get; set; } = string.Empty;
         public string? ApplicationId { get; set; }
-        public long? SurveyId { get; set; }
         public Dictionary<string, object> FormData { get; set; } = new();
         //public JsonElement FormData { get; set; }
         //public int? StepNumber { get; set; } // For multi-step partial submissions

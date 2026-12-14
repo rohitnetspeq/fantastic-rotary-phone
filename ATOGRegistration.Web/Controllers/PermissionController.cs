@@ -1,3 +1,4 @@
+using ATOGRegistration.Application.Helpers;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,7 @@ using ATOGRegistration.Web.Services.Permission;
 
 namespace ATOGRegistration.Web.Controllers
 {
-    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
+    [Authorize(Roles = AppRoles.SuperAdmin)]
     public class PermissionController : Controller
     {
         private readonly IHttpService _httpService;

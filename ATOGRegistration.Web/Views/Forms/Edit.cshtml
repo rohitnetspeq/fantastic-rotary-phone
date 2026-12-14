@@ -16,10 +16,6 @@
     @* <link href="~/css/surveycss/bootstrap-slider.min.css" rel="stylesheet" /> *@
     <link href="~/css/surveycss/jquery-ui.min.css" rel="stylesheet" />
     <style>
-        /* Survey dropdown */
-        .survey-dropdown {
-            max-width: 100%;
-        }
     </style>
 }
 <div class="container-fluid py-3">
@@ -47,25 +43,6 @@
                                 <i class="fa-solid fa-arrow-left me-1"></i>
                                 Back
                             </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Survey Selection -->
-        <div class="col-12 mt-2">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-3">
-                    <div class="row align-items-center">
-                        <div class="col-md-2">
-                            <label for="surveyDropdown" class="form-label fw-semibold mb-md-0">
-                                Select Survey
-                            </label>
-                        </div>
-                        <div class="col-md-10">
-                            <select id="surveyDropdown" class="form-select form-select-sm survey-dropdown">
-                                <option value="">  --- Select Survey --- </option>
-                            </select>
                         </div>
                     </div>
                 </div>
@@ -123,35 +100,6 @@
             console.error("Error parsing submitted data:",e );
             window.submittedData = {};
         }
-        $(document).ready(function () {
-            GetSurveyDD();
-        });
-        var GetSurveyDD = function () {
-            $.ajax({
-                type: 'GET',
-                url: '/Admin/Surveys/GetSurveyJson',
-                dataType: 'json',
-                success: function (response) {
-                    var $dropdown = $('#surveyDropdown');
-                     $dropdown.empty();
-                     if (response && response.success && response.data && response.data.length > 0 ){
-                         // Add all survey options
-                        $.each(response.data, function (i, item) {
-                             $dropdown.append( $('<option>', { value: item.id, text: item.name }) );
-                        });
-                        // Automatically select FIRST survey
-                        $dropdown.val( response.data[0].id);
-                     }
-                     else{
-                         $dropdown.append('<option value="">--- Select Survey ---</option>');
-                     }
-                },
-                error: function (ex) {
-                    console.error('Failed to retrieve survey data.', ex );
-                    $('#surveyDropdown').empty() .append( '<option value="">--- Select Survey ---</option>' );
-                }
-            });
-        };
     </script>
     <script src="~/js/shared/upload-prepare.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/dynamic-file-upload.js" asp-append-version="true"></script>

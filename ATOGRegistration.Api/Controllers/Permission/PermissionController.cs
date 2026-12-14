@@ -1,3 +1,4 @@
+using ATOGRegistration.Application.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs.PermissionMatrix;
@@ -8,7 +9,7 @@ namespace ATOGRegistration.Api.Controllers.Permission
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "ATOGRegistration SuperAdmin")]
+    [Authorize(Roles = AppRoles.SuperAdmin)]
     public class PermissionController : ControllerBase
     {
         private readonly IPermissionService _permissionService;

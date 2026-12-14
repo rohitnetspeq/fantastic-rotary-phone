@@ -31,14 +31,14 @@ namespace ATOGRegistration.Infrastructure.Data
                 // Shown only to users who keep a master list (its managers)
                 Component("Admin", 45, "My Lists", "fa fa-list-check", "MyListsMenu"),
                 Link("Admin", 50, "Dashboards", "fa fa-gauge-high", "/Dashboard/DashboardAdmin/Index", "DashboardAdmin.Manage"),
-                Link("Admin", 60, "Widgets", "fa fa-shapes", "/Dashboard/WidgetAdmin/Index", "WidgetAdmin.Manage"),
-                Link("Admin", 70, "Data Providers", "fa fa-network-wired", "/Dashboard/DataProviders/Index", "DataProvider.Read"),
-                Link("Admin", 80, "Permissions", "fa fa-lock", "/Permission/Index", null, roles: "ATOGRegistration SuperAdmin"),
-                Link("Admin", 90, "Form Builder", "fa fa-clipboard-list", "/Formbuilder/Index", "FormBuilder.Read"),
+                Link("Admin", 60, "Widgets", "fa fa-shapes", "/Dashboard/WidgetAdmin/Index", "WidgetAdmin.GetAll"),
+                Link("Admin", 70, "Data Providers", "fa fa-network-wired", "/Dashboard/DataProviders/Index", "DataProvider.GetDataProviderList"),
+                Link("Admin", 80, "Permissions", "fa fa-lock", "/Permission/Index", null, roles: "Super Admin"),
+                Link("Admin", 90, "Form Builder", "fa fa-clipboard-list", "/Formbuilder/Index", "FormBuilder.GetAll"),
                 Link("Admin", 100, "Workflows", "fa fa-diagram-project", "/Admin/Workflows/Index", "Workflow.Manage"),
                 Link("Admin", 110, "Payments", "fa fa-credit-card", "/Admin/PaymentSettings/Index", "Payment.Manage"),
                 Link("Admin", 115, "Licences", "fa fa-certificate", "Admin/Licences/Index", "Licensing.Manage"),
-                Link("Admin", 120, "Forms Fill Out", "fa fa-clipboard-list", "/Forms/Index", "FormSubmissions.Read"),
+                Link("Admin", 120, "Forms Fill Out", "fa fa-clipboard-list", "/Forms/Index", "FormBuilder.GetActive"),
 
 
                 // ---------------- Other portals: start with the basics, add more from the UI ----------------

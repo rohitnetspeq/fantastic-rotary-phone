@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,6 +27,5 @@ namespace ATOGRegistration.Domain.Entities
         // Navigation properties
         public virtual utblFormBuilderFormSubmission FormSubmission { get; set; } = null!;
         public virtual utblFormBuilderApplication Application { get; set; } = null!;
-        public virtual IdentityUser UploadedBy { get; set; } = null!;
     }
 }

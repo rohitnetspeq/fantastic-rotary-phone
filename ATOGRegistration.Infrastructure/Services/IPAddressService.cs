@@ -18,13 +18,13 @@ namespace ATOGRegistration.Infrastructure.Services
 {
     public class IPAddressService : IIPAddressService
     {
-        private readonly ApplicationDbContext _context;
+        private readonly UserProfiles _profiles;
         private readonly ILogger<IPAddressService> _logger;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public IPAddressService(ApplicationDbContext context, ILogger<IPAddressService> logger, IHttpContextAccessor httpContextAccessor)
+        public IPAddressService(UserProfiles profiles, ILogger<IPAddressService> logger, IHttpContextAccessor httpContextAccessor)
         {
-            _context = context;
+            _profiles = profiles;
             _logger = logger;
             _httpContextAccessor = httpContextAccessor;
         }
@@ -66,8 +66,8 @@ namespace ATOGRegistration.Infrastructure.Services
             {
                 return Result<string>.Fail("User ID cannot be empty.");
             }
-            // Fetch only the Name column from your User/Profile table to optimize performance
-            var profileName = await _context.Users.Where(u => u.Id == userId).Select(u => u.UserName).FirstOrDefaultAsync();
+            // The name Sikkim GO gives (the signed-in person's claims, else the synced directory)
+            var profileName = (await _profiles.GetAsync(userId))?.Name;
             if (string.IsNullOrEmpty(profileName))
             {
                 return Result<string>.Fail($"Profile not found for User ID: {userId}");

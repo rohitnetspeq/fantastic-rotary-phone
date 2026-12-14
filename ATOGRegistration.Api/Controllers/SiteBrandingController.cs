@@ -1,3 +1,4 @@
+using ATOGRegistration.Application.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
@@ -8,7 +9,7 @@ using System.Security.Claims;
 namespace ATOGRegistration.Api.Controllers
 {
     /// <summary>
-    /// The site's branding: read by every page, before sign-in too (anonymous); changed only by the ATOGRegistration SuperAdmin.
+    /// The site's branding: read by every page, before sign-in too (anonymous); changed only by the Super Admin.
     /// </summary>
     [Route("api/sitebranding")]
     [ApiController]
@@ -35,7 +36,7 @@ namespace ATOGRegistration.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "ATOGRegistration SuperAdmin")]
+        [Authorize(Roles = AppRoles.SuperAdmin)]
         public async Task<IActionResult> Save([FromBody] SiteBrandingSaveDto request, CancellationToken cancellationToken)
         {
             var result = await _branding.SaveAsync(request, User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, cancellationToken);

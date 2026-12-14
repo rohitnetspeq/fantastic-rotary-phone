@@ -6,23 +6,18 @@ namespace ATOGRegistration.Application.Interfaces
 {
     /// <summary>
     /// The single sign-on (Sikkim GO, section "Sso"): the Web app signs people in there (OpenID Connect) and calls this API
-    /// with the access token Sikkim GO gave it.
+    /// with the access token Sikkim GO gave it. Sikkim GO is the only source of people, profiles and roles.
     /// </summary>
     public interface ISsoSessionService
     {
-        /// <summary>Sikkim GO is set up (authority and the client ids whose access tokens are accepted).</summary>
-        bool IsConfigured { get; }
-
-        /// <summary>Username/password sign-in is allowed (off when every account comes from the single sign-on).</summary>
-        bool PasswordSignIn { get; }
-
         /// <summary>The single sign-on's name for messages, e.g. "Sikkim GO".</summary>
         string ProviderName { get; }
 
         /// <summary>
-        /// Right after a sign-in: refreshes the person from the directory, makes their account when they may have one,
-        /// and answers with their name and roles here.
+        /// Right after a sign-in, with the identity the API built from Sikkim GO's token: refreshes the person in the
+        /// workflow directory (staff), refuses a person blocked there, and answers with the profile and roles.
+        /// No account is looked up, linked or created.
         /// </summary>
-        Task<Result<TokenDto>> StartSessionAsync(ClaimsPrincipal token, string accessToken, CancellationToken cancellationToken = default);
+        Task<Result<SsoSessionDto>> StartSessionAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default);
     }
 }

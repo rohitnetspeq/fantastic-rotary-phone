@@ -92,7 +92,7 @@ namespace ATOGRegistration.Infrastructure.Services
         {
             try
             {
-                var formDef = await _context.utblFormBuilderFormDefinitions.Include(f => f.CreatedBy).FirstOrDefaultAsync(f => f.Id == id);
+                var formDef = await _context.utblFormBuilderFormDefinitions.FirstOrDefaultAsync(f => f.Id == id);
                 //var formDef = await _context.utblFormBuilderFormDefinitions.FirstOrDefaultAsync(f => f.Id == id);
                 if (formDef == null)
                 {
@@ -126,7 +126,7 @@ namespace ATOGRegistration.Infrastructure.Services
         {
             try
             {
-                var query = _context.utblFormBuilderFormDefinitions.Include(f => f.CreatedBy).AsQueryable();
+                var query = _context.utblFormBuilderFormDefinitions.AsQueryable();
                 if (!string.IsNullOrEmpty(request.SearchTerm))
                 {
                     query = query.Where(f => f.Name.Contains(request.SearchTerm) || f.Description.Contains(request.SearchTerm));
@@ -449,7 +449,9 @@ namespace ATOGRegistration.Infrastructure.Services
                     .Select(x => new FormListItem
                     {
                         Id = x.Id,
-                        Name = x.Name
+                        Name = x.Name,
+                        Description = x.Description,
+                        Version = x.Version
                     })
                     .ToListAsync();
 

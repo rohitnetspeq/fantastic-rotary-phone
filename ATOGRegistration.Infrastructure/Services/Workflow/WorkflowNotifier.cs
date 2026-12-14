@@ -27,17 +27,17 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
         private readonly bool _emailEnabled;
         private readonly string? _webBaseUrl;
         private readonly SmsGateway? _sms;
-        private readonly ApplicationDbContext? _db;
+        private readonly UserProfiles? _profiles;
         private readonly IConfiguration _configuration;
 
         public WorkflowNotifier(IEmailService emailService, IConfiguration configuration, ILogger<WorkflowNotifier> logger,
-            SmsGateway? sms = null, ApplicationDbContext? db = null)
+            SmsGateway? sms = null, UserProfiles? profiles = null)
         {
             _emailService = emailService;
             _logger = logger;
             _configuration = configuration;
             _sms = sms;
-            _db = db;
+            _profiles = profiles;
             _emailEnabled = configuration.GetValue<bool>("Workflow:Notifications:EmailEnabled");
             _webBaseUrl = configuration["Workflow:Notifications:WebBaseUrl"]?.TrimEnd('/');
         }
@@ -54,7 +54,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
         /// </summary>
         private async Task SendSmsAsync(WorkflowNotification notification, CancellationToken cancellationToken)
         {
-            if (_sms == null || _db == null || !_configuration.GetValue<bool>("Workflow:Notifications:Sms:Enabled"))
+            if (_sms == null || _profiles == null || !_configuration.GetValue<bool>("Workflow:Notifications:Sms:Enabled"))
                 return;
             var template = _configuration.GetSection($"Workflow:Notifications:Sms:Templates:{notification.EventType}");
             var text = template["Text"];
@@ -62,10 +62,11 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 return;
 
             var ids = notification.Recipients.Select(r => r.UserId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
-            var phones = await _db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.PhoneNumber }).ToListAsync(cancellationToken);
+            // Mobiles as Sikkim GO gave them (the synced directory; the signed-in person's claims)
+            var profiles = await _profiles.GetManyAsync(ids, cancellationToken);
             foreach (var recipient in notification.Recipients)
             {
-                var phone = phones.FirstOrDefault(p => p.Id == recipient.UserId)?.PhoneNumber;
+                var phone = profiles.GetValueOrDefault(recipient.UserId ?? string.Empty)?.Phone;
                 if (string.IsNullOrWhiteSpace(phone))
                     continue;
                 var filled = SmsText(text, notification, recipient.DisplayName);

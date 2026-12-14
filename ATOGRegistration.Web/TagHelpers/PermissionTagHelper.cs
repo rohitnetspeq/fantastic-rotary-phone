@@ -11,7 +11,7 @@ namespace ATOGRegistration.Web.TagHelpers
     ///
     /// The element is not written to the page at all when the user lacks the key.
     /// Works on any element, including those inside partial views that are reloaded by AJAX.
-    /// ATOGRegistration SuperAdmin always passes. An empty value means "no restriction".
+    /// Super Admin always passes. An empty value means "no restriction".
     /// </summary>
     [HtmlTargetElement(Attributes = "asp-permission")]
     public class PermissionTagHelper : TagHelper

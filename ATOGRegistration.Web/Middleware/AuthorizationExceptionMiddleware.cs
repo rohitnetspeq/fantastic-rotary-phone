@@ -69,6 +69,10 @@ namespace ATOGRegistration.Web.Middleware
                     return;
                 }
 
+                // The API's reason (e.g. which permission is missing) is shown on Access Denied
+                var deniedTempData = context.RequestServices.GetRequiredService<ITempDataDictionaryFactory>().GetTempData(context);
+                deniedTempData["AccessDeniedReason"] = ex.Message;
+                deniedTempData.Save();
                 context.Response.Redirect(AccessDeniedPath);
             }
         }

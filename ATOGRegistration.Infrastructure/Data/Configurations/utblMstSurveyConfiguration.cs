@@ -38,10 +38,8 @@ namespace ATOGRegistration.Infrastructure.Data.Configurations
             entity.Property(x => x.LastUpdatedBy)
                 .HasMaxLength(450);
 
-            entity.HasOne(x => x.LastUpdatedByUser)
-                .WithMany()
-                .HasForeignKey(x => x.LastUpdatedBy)
-                .OnDelete(DeleteBehavior.Restrict);
+            // A Sikkim GO sub; no foreign key (there are no local accounts)
+            entity.HasIndex(x => x.LastUpdatedBy);
         }
     }
 }

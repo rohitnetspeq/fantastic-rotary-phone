@@ -47,10 +47,10 @@ namespace ATOGRegistration.Infrastructure.Services
             try
             {
                 //var application = await _context.utblFormBuilderApplications.Include(a => a.CreatedBy).Include(a => a.Forms).ThenInclude(f => f.FormDefinition).Include(a => a.Forms).ThenInclude(f => f.Submissions).FirstOrDefaultAsync(a => a.Id == id);
-                var application = await _context.utblFormBuilderApplications.Include(a => a.CreatedBy).Include(a => a.Forms).ThenInclude(f => f.FormDefinition).Include(a => a.Forms).FirstOrDefaultAsync(a => a.Id == id);
+                var application = await _context.utblFormBuilderApplications.Include(a => a.Forms).ThenInclude(f => f.FormDefinition).Include(a => a.Forms).FirstOrDefaultAsync(a => a.Id == id);
                 if (application == null)
                     return Result<ApplicationDto>.Fail("Application not found");
-                var dto = MapToDto(application);
+                var dto = MapToDto(application, await ProfileNamesAsync(new[] { application.CreatedById }));
 
                 // Include submission data from the latest submission
                 //var latestSubmission = application.Forms.SelectMany(f => f.Submissions).OrderByDescending(s => s.SubmittedOn).FirstOrDefault();
@@ -72,12 +72,13 @@ namespace ATOGRegistration.Infrastructure.Services
         {
             try
             {
-                var query = _context.utblFormBuilderApplications.Include(a => a.CreatedBy).Include(a => a.Forms).AsQueryable();
+                var query = _context.utblFormBuilderApplications.Include(a => a.Forms).AsQueryable();
 
                 var totalCount = await query.CountAsync();
                 var items = await query.OrderByDescending(a => a.CreatedOn).Skip((request.PageNumber - 1) * request.PageSize).Take(request.PageSize).ToListAsync();
 
-                var dtos = items.Select(MapToListItemDto).ToList();
+                var names = await ProfileNamesAsync(items.Select(a => a.CreatedById));
+                var dtos = items.Select(a => MapToListItemDto(a, names)).ToList();
                 var paginatedResult = new PaginatedResult<ApplicationListItemDto>(dtos, totalCount, request.PageNumber, request.PageSize);
 
                 return Result<PaginatedResult<ApplicationListItemDto>>.Succeed(paginatedResult);
@@ -124,9 +125,9 @@ namespace ATOGRegistration.Infrastructure.Services
                         DisabilityTypeName = x.Application.DisabilityType != null ? x.Application.DisabilityType.Name : null,
                         x.Application.CreatedOn,
                         x.Application.SubmittedOn,
-                        CreatedBy = x.Application.CreatedBy != null ? EF.Property<string>(x.Application.CreatedBy, "ProfileName") : null,
+                        CreatedBy = _context.utblUserProfiles.Where(p => p.UserId == x.Application.CreatedById).Select(p => p.Name).FirstOrDefault(),
                         x.Application.LastModifiedOn,
-                        LastModifiedBy = x.Application.LastModifiedBy != null ? EF.Property<string>(x.Application.LastModifiedBy, "ProfileName") : null
+                        LastModifiedBy = _context.utblUserProfiles.Where(p => p.UserId == x.Application.LastModifiedById).Select(p => p.Name).FirstOrDefault()
                     })
                     .ToListAsync();
 
@@ -260,9 +261,9 @@ namespace ATOGRegistration.Infrastructure.Services
                         DisabilityTypeName = x.Application.DisabilityType != null ? x.Application.DisabilityType.Name : null,
                         x.Application.CreatedOn,
                         x.Application.SubmittedOn,
-                        CreatedBy = x.Application.CreatedBy != null ? EF.Property<string>(x.Application.CreatedBy, "ProfileName") : null,
+                        CreatedBy = _context.utblUserProfiles.Where(p => p.UserId == x.Application.CreatedById).Select(p => p.Name).FirstOrDefault(),
                         x.Application.LastModifiedOn,
-                        LastModifiedBy = x.Application.LastModifiedBy != null ? EF.Property<string>(x.Application.LastModifiedBy, "ProfileName") : null
+                        LastModifiedBy = _context.utblUserProfiles.Where(p => p.UserId == x.Application.LastModifiedById).Select(p => p.Name).FirstOrDefault()
                     })
                     .ToListAsync();
 
@@ -523,7 +524,15 @@ namespace ATOGRegistration.Infrastructure.Services
             return $"APP-{date:yyyyMMdd}-{(count + 1):D6}";
         }
 
-        private ApplicationDto MapToDto(utblFormBuilderApplication application)
+        /// <summary>The user names Sikkim GO gave these people (utblUserProfiles), by sub.</summary>
+        private async Task<Dictionary<string, string>> ProfileNamesAsync(IEnumerable<string?> userIds)
+        {
+            var ids = userIds.Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Distinct().ToList();
+            return await _context.utblUserProfiles.AsNoTracking().Where(p => ids.Contains(p.UserId))
+                .ToDictionaryAsync(p => p.UserId, p => p.UserName ?? p.Name);
+        }
+
+        private ApplicationDto MapToDto(utblFormBuilderApplication application, IReadOnlyDictionary<string, string> names)
         {
             return new ApplicationDto
             {
@@ -532,7 +541,7 @@ namespace ATOGRegistration.Infrastructure.Services
                 ApplicationType = application.ApplicationType,
                 Status = application.Status.ToString(),
                 CreatedOn = application.CreatedOn,
-                CreatedBy = application.CreatedBy?.UserName ?? string.Empty,
+                CreatedBy = names.GetValueOrDefault(application.CreatedById) ?? string.Empty,
                 SubmittedOn = application.SubmittedOn,
                 //CompletedOn = application.CompletedOn,
                 //AssignedTo = application.AssignedTo?.UserName,
@@ -552,7 +561,7 @@ namespace ATOGRegistration.Infrastructure.Services
         }
 
 
-        private ApplicationListItemDto MapToListItemDto(utblFormBuilderApplication application)
+        private ApplicationListItemDto MapToListItemDto(utblFormBuilderApplication application, IReadOnlyDictionary<string, string> names)
         {
             return new ApplicationListItemDto
             {
@@ -562,7 +571,7 @@ namespace ATOGRegistration.Infrastructure.Services
                 Status = application.Status.ToString(),
                 CreatedOn = application.CreatedOn,
                 SubmittedOn = application.SubmittedOn,
-                CreatedBy = application.CreatedBy?.UserName ?? string.Empty,
+                CreatedBy = names.GetValueOrDefault(application.CreatedById) ?? string.Empty,
                 TotalForms = application.Forms?.Count ?? 0,
                 //CompletedForms = application.Forms?.Count(f => f.Status == Domain.Enums.ApplicationStatus.Submitted) ?? 0
                 CompletedForms = application.Forms?.Count() ?? 0

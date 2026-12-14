@@ -29,10 +29,12 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
         private readonly IWorkflowServiceCatalog _services;
         private readonly ILicensingService _licensing;
         private readonly ILogger<ApplicationPaymentSubjectProvider> _logger;
+        private readonly UserProfiles _profiles;
 
         public ApplicationPaymentSubjectProvider(ApplicationDbContext dbContext, IWorkflowQueryService workflow, IWorkflowServiceCatalog services,
-            ILicensingService licensing, ILogger<ApplicationPaymentSubjectProvider> logger)
+            ILicensingService licensing, ILogger<ApplicationPaymentSubjectProvider> logger, UserProfiles profiles)
         {
+            _profiles = profiles;
             _dbContext = dbContext;
             _workflow = workflow;
             _services = services;
@@ -164,17 +166,15 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
 
         public async Task<PaymentPayer?> GetPayerAsync(string userId, CancellationToken cancellationToken = default)
         {
-            var user = await _dbContext.Users.AsNoTracking()
-                .Where(u => u.Id == userId)
-                .Select(u => new { u.Id, u.UserName, u.Email, u.PhoneNumber })
-                .FirstOrDefaultAsync(cancellationToken);
+            // Sikkim GO's profile: the signed-in payer's claims, else the synced directory
+            var user = await _profiles.GetAsync(userId, cancellationToken);
 
             return user == null ? null : new PaymentPayer
             {
-                UserId = user.Id,
-                Name = user.UserName ?? "Applicant",
+                UserId = user.UserId,
+                Name = string.IsNullOrWhiteSpace(user.Name) ? "Applicant" : user.Name,
                 Email = user.Email,
-                Phone = user.PhoneNumber
+                Phone = user.Phone
             };
         }
 

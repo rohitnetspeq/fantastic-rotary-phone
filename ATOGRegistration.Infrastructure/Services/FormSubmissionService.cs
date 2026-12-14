@@ -141,9 +141,8 @@ namespace ATOGRegistration.Infrastructure.Services
                 var parAppType = new SqlParameter("@AppType", formDefinition.Name);//Form Name
                 var parFormDefinitionId = new SqlParameter("@FormDefinitionId", formDefinition.Id);//Form Defination Id
                 var parAppStatus = new SqlParameter("@Status", ProcedureStatus(appStatus));
+                // Dynamic forms have no survey; the procedure still takes the parameter
                 var parSurveyId = new SqlParameter("@SurveyID", DBNull.Value);
-                if (submitDto.SurveyId != null)
-                    parSurveyId.Value = submitDto.SurveyId;
                 var parIsConverted = new SqlParameter("@IsConverted", false);
                 var parFormJson = new SqlParameter("@FormJson", formDataJson);
                 var parUserID = new SqlParameter("@UserID", userId);
@@ -378,9 +377,8 @@ namespace ATOGRegistration.Infrastructure.Services
                 var parAppType = new SqlParameter("@AppType", formDefinition.Name);//Form Name
                 var parFormDefinitionId = new SqlParameter("@FormDefinitionId", formDefinition.Id);//Form Defination Id
                 var parAppStatus = new SqlParameter("@Status", ProcedureStatus(appStatus));
+                // Dynamic forms have no survey; the procedure still takes the parameter
                 var parSurveyId = new SqlParameter("@SurveyID", DBNull.Value);
-                if (submitDto.SurveyId != null)
-                    parSurveyId.Value = submitDto.SurveyId;
                 var parIsConverted = new SqlParameter("@IsConverted", submitDto.IsConverted);
                 var parFormJson = new SqlParameter("@FormJson", formDataJson);
                 var parUserID = new SqlParameter("@UserID", userId);
@@ -545,7 +543,6 @@ namespace ATOGRegistration.Infrastructure.Services
                 SubmissionId = submission.Id,
                 FormDefinitionId = submission.FormDefinitionId,
                 ApplicationId = applicationId,
-                SurveyId = application.SurveyID,
                 FormData = formData,
                 IsFinalSubmit = true
             }, userId);

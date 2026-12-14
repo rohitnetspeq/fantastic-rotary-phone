@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Workflow.Models.Dtos;
@@ -18,7 +19,7 @@ namespace ATOGRegistration.Api.Controllers.Workflow
             _ipAddressService = ipAddressService;
         }
 
-        protected string? CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        protected string? CurrentUserId => SsoClaims.UserId(User);
 
         protected async Task<WorkflowActor> GetActorAsync()
         {
@@ -29,7 +30,7 @@ namespace ATOGRegistration.Api.Controllers.Workflow
             return new WorkflowActor
             {
                 UserId = userId,
-                DisplayName = name?.Data ?? User.FindFirst(ClaimTypes.Name)?.Value,
+                DisplayName = name?.Data ?? User.Identity?.Name,
                 IPAddress = ip.Data
             };
         }

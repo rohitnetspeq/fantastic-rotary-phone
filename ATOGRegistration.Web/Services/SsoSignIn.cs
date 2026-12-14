@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Options;
 using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Web.Utilities;
 using Microsoft.IdentityModel.Tokens;
@@ -51,10 +52,17 @@ namespace ATOGRegistration.Web.Services
         public string RemoteSignOutPath { get; set; } = "/signout-oidc";
 
         /// <summary>
-        /// When Sikkim GO is the only way in (the API's Sso:PasswordSignIn is off): true sends /account/login straight to
-        /// Sikkim GO; false (default) shows the login page with its "Sign in with Sikkim GO" button.
+        /// True sends /account/login straight to Sikkim GO (the only way in); false (default) shows the login page with
+        /// its "Sign in with Sikkim GO" button.
         /// </summary>
         public bool AutoRedirect { get; set; }
+
+        /// <summary>
+        /// Minutes without any request after which this site's session cookie ends (sliding). Independent of Sikkim GO:
+        /// its access token (1 hour) is renewed with the refresh token while the person is active, and its own login
+        /// session decides whether "Sign in with Sikkim GO" asks for the password again.
+        /// </summary>
+        public int SessionIdleMinutes { get; set; } = 30;
 
         public bool IsConfigured => Uri.TryCreate(Authority, UriKind.Absolute, out _) && !string.IsNullOrWhiteSpace(ClientId);
     }
@@ -64,7 +72,7 @@ namespace ATOGRegistration.Web.Services
     {
         public const string Scheme = OpenIdConnectDefaults.AuthenticationScheme;
 
-        /// <summary>The cookie claim telling a Sikkim GO session from a password one.</summary>
+        /// <summary>The cookie claim marking a Sikkim GO session (every session is one; older cookies may lack it).</summary>
         public const string ProviderClaim = "ext_provider";
         public const string ProviderValue = "sso";
 
@@ -166,7 +174,7 @@ namespace ATOGRegistration.Web.Services
                 return;
             }
 
-            ApiResponseDto<TokenDto>? session = null;
+            ApiResponseDto<SsoSessionDto>? session = null;
             try
             {
                 var client = context.HttpContext.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient(ApiClientName);
@@ -175,14 +183,14 @@ namespace ATOGRegistration.Web.Services
                 using var response = await client.SendAsync(request, context.HttpContext.RequestAborted);
                 var body = await response.Content.ReadAsStringAsync(context.HttpContext.RequestAborted);
                 if (!string.IsNullOrWhiteSpace(body))
-                    session = JsonSerializer.Deserialize<ApiResponseDto<TokenDto>>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    session = JsonSerializer.Deserialize<ApiResponseDto<SsoSessionDto>>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                 if (session == null && !response.IsSuccessStatusCode)
-                    session = ApiResponseDto<TokenDto>.Error(response.StatusCode == System.Net.HttpStatusCode.Unauthorized
+                    session = ApiResponseDto<SsoSessionDto>.Error(response.StatusCode == System.Net.HttpStatusCode.Unauthorized
                         ? "This application does not accept the sign-in (the API refused Sikkim GO's token; see the API's log)." : "The sign-in could not be completed.");
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
             {
-                session = ApiResponseDto<TokenDto>.Error("The application cannot be reached now. Try again.");
+                session = ApiResponseDto<SsoSessionDto>.Error("The application cannot be reached now. Try again.");
             }
 
             if (session is not { Success: true } || session.Data == null)
@@ -200,10 +208,8 @@ namespace ATOGRegistration.Web.Services
                 extra.Add(new Claim("refresh_token", refreshToken));
             if (!string.IsNullOrEmpty(idToken))
                 extra.Add(new Claim("id_token", idToken));
-            // For Sikkim GO's front-channel logout (signs this session out when the person signs out elsewhere)
-            foreach (var type in new[] { "sid", "iss" })
-                if (context.Principal?.FindFirst(type)?.Value is { } value)
-                    extra.Add(new Claim(type, value));
+            // Sikkim GO's validated id token claims (sub, sid and iss for its front-channel logout, idp, auth_time ...)
+            extra.AddRange(IdTokenClaims(context.Principal));
 
             context.Principal = CreatePrincipal(session.Data, context.HttpContext.Request, extra);
             // The tokens are in the claims now: not twice in the cookie
@@ -223,23 +229,55 @@ namespace ATOGRegistration.Web.Services
             context.HandleResponse();
         }
 
-        /// <summary>The session cookie's claims, the same for a password login and a Sikkim GO one (plus the tokens given).</summary>
-        public static ClaimsPrincipal CreatePrincipal(TokenDto data, HttpRequest request, IEnumerable<Claim> extra)
+        /// <summary>Claims of the id token that are protocol details, not the person: they stay out of the cookie.</summary>
+        private static readonly HashSet<string> ProtocolClaims = new(StringComparer.Ordinal)
         {
+            "nonce", "at_hash", "c_hash", "s_hash", "aud", "exp", "iat", "nbf", "azp"
+        };
+
+        /// <summary>Claims the API's session gives (Sikkim GO's user info, roles filtered to this application's).</summary>
+        private static readonly HashSet<string> SessionClaimTypes = new(StringComparer.Ordinal)
+        {
+            SsoClaims.Subject, SsoClaims.Name, SsoClaims.PreferredUsername, SsoClaims.Email, SsoClaims.PhoneNumber, SsoClaims.Role,
+            ClaimTypes.NameIdentifier, ClaimTypes.Name, ClaimTypes.Role
+        };
+
+        /// <summary>The id token's claims about the person, except those the API's session gives.</summary>
+        private static IEnumerable<Claim> IdTokenClaims(ClaimsPrincipal? principal) =>
+            principal?.Claims.Where(c => !ProtocolClaims.Contains(c.Type) && !SessionClaimTypes.Contains(c.Type))
+                .Select(c => new Claim(c.Type, c.Value)) ?? Enumerable.Empty<Claim>();
+
+        /// <summary>
+        /// The session cookie's identity: Sikkim GO's claims under their own names (sub, name, preferred_username, email,
+        /// phone_number, role), the name and role claim types set to them, plus the tokens and session claims given.
+        /// ClaimTypes.NameIdentifier repeats the sub and profile_name the name to show, for code and views that read them.
+        /// </summary>
+        public static ClaimsPrincipal CreatePrincipal(SsoSessionDto data, HttpRequest request, IEnumerable<Claim> extra)
+        {
+            var name = string.IsNullOrWhiteSpace(data.ProfileName) ? data.UserName : data.ProfileName;
             var claims = new List<Claim>
             {
-                new(ClaimTypes.Name, data.username),
-                new(ClaimTypes.NameIdentifier, data.userid),
-                new("profile_name", string.IsNullOrWhiteSpace(data.profileName) ? data.username : data.profileName),
-                new("role", data.roles.FirstOrDefault() ?? string.Empty),
-                new("email", data.email ?? string.Empty)
+                new(SsoClaims.Subject, data.UserId),
+                new(ClaimTypes.NameIdentifier, data.UserId),
+                new(SsoClaims.Name, name),
+                new("profile_name", name)
             };
+            if (!string.IsNullOrWhiteSpace(data.UserName))
+                claims.Add(new Claim(SsoClaims.PreferredUsername, data.UserName));
+            if (!string.IsNullOrWhiteSpace(data.Email))
+                claims.Add(new Claim(SsoClaims.Email, data.Email));
+            if (!string.IsNullOrWhiteSpace(data.PhoneNumber))
+                claims.Add(new Claim(SsoClaims.PhoneNumber, data.PhoneNumber));
+            claims.AddRange(data.Roles.Where(r => !string.IsNullOrWhiteSpace(r)).Distinct(StringComparer.OrdinalIgnoreCase).Select(r => new Claim(SsoClaims.Role, r)));
             claims.AddRange(extra);
-            claims.AddRange(data.roles.Select(r => new Claim(ClaimTypes.Role, r)));
             // Tie this login session to the current browser, so the cookie can't be reused from a different one.
             claims.Add(new Claim("DeviceFingerprint", ClientFingerprint.Generate(request)));
-            return new ClaimsPrincipal(new ClaimsIdentity(claims, "login"));
+            return new ClaimsPrincipal(CreateIdentity(claims));
         }
+
+        /// <summary>The cookie identity over these claims (Sikkim GO's name and role claim types).</summary>
+        public static ClaimsIdentity CreateIdentity(IEnumerable<Claim> claims) =>
+            new(claims, ProviderValue, SsoClaims.Name, SsoClaims.Role);
 
         /// <summary>New tokens from Sikkim GO with the session's refresh token; null when it refuses (the person signs in again).</summary>
         public static async Task<(string AccessToken, string? RefreshToken)?> RefreshAsync(HttpContext context, string refreshToken, CancellationToken cancellationToken)
@@ -259,17 +297,44 @@ namespace ATOGRegistration.Web.Services
             if (!string.IsNullOrEmpty(sso.ClientSecret))
                 fields["client_secret"] = sso.ClientSecret;
 
+            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ATOGRegistration.Sso");
             var client = context.RequestServices.GetRequiredService<IHttpClientFactory>().CreateClient(TokenClientName);
             using var response = await client.PostAsync(configuration.TokenEndpoint, new FormUrlEncodedContent(fields), cancellationToken);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!response.IsSuccessStatusCode)
+            {
+                // e.g. invalid_grant: the refresh token expired, was already used (one-time use) or was revoked at sign-out
+                logger.LogWarning("Sikkim GO refused to renew the access token of {Subject}: {Status} {Error}",
+                    context.User.FindFirst(SsoClaims.Subject)?.Value, (int)response.StatusCode, ErrorOf(body));
                 return null;
+            }
 
-            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            using var json = JsonDocument.Parse(body);
             if (!json.RootElement.TryGetProperty("access_token", out var access) || access.GetString() is not { Length: > 0 } accessToken)
+            {
+                logger.LogWarning("Sikkim GO's token answer had no access token");
                 return null;
+            }
+            logger.LogInformation("Access token of {Subject} renewed at Sikkim GO", context.User.FindFirst(SsoClaims.Subject)?.Value);
             // Sikkim GO issues a new refresh token each time (one-time use); keep the old one if it does not
             var newRefresh = json.RootElement.TryGetProperty("refresh_token", out var refresh) ? refresh.GetString() : null;
             return (accessToken, string.IsNullOrEmpty(newRefresh) ? refreshToken : newRefresh);
+        }
+
+        /// <summary>The OAuth error of a token answer ("error" and "error_description"), never the tokens.</summary>
+        private static string ErrorOf(string body)
+        {
+            try
+            {
+                using var json = JsonDocument.Parse(body);
+                var error = json.RootElement.TryGetProperty("error", out var e) ? e.GetString() : null;
+                var description = json.RootElement.TryGetProperty("error_description", out var d) ? d.GetString() : null;
+                return string.Join(": ", new[] { error, description }.Where(v => !string.IsNullOrEmpty(v)));
+            }
+            catch (JsonException)
+            {
+                return body.Length > 200 ? body[..200] : body;
+            }
         }
 
         private static void Fail(HttpContext context, string? message)

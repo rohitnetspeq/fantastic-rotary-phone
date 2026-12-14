@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 
 namespace ATOGRegistration.Domain.Entities
 {
@@ -10,6 +9,5 @@ namespace ATOGRegistration.Domain.Entities
         public bool Status { get; set; }
         public DateTime TransDate { get; set; }
         public string? LastUpdatedBy { get; set; }
-        public virtual IdentityUser? LastUpdatedByUser { get; set; }
     }
 }

@@ -1,7 +1,7 @@
 namespace ATOGRegistration.Domain.Entities
 {
     /// <summary>
-    /// The site's name, department, footer and logo, as the ATOGRegistration SuperAdmin sets them (Admin → Branding). One row (Id 1);
+    /// The site's name, department, footer and logo, as the Super Admin sets them (Admin → Branding). One row (Id 1);
     /// shown in the sidebar, the browser title, the footer and the sign-in pages.
     /// </summary>
     public class utblGenSiteBranding

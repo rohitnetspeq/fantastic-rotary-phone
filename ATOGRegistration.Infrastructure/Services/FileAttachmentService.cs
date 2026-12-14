@@ -49,7 +49,7 @@ namespace ATOGRegistration.Infrastructure.Services
                 _logger.LogInformation("File attachment created: {AttachmentId} for submission {SubmissionId}",
                     attachment.Id, dto.FormSubmissionId);
 
-                return Result<FileAttachmentDto>.Succeed(MapToDto(attachment));
+                return Result<FileAttachmentDto>.Succeed(MapToDto(attachment, await UploaderNamesAsync(new[] { attachment })));
             }
             catch (Exception ex)
             {
@@ -62,9 +62,10 @@ namespace ATOGRegistration.Infrastructure.Services
         {
             try
             {
-                var attachments = await _context.utblFormBuilderFileAttachments.Include(fa => fa.UploadedBy).Where(fa => fa.FormSubmissionId == submissionId && !fa.IsDeleted).OrderBy(fa => fa.UploadedOn).ToListAsync();
+                var attachments = await _context.utblFormBuilderFileAttachments.Where(fa => fa.FormSubmissionId == submissionId && !fa.IsDeleted).OrderBy(fa => fa.UploadedOn).ToListAsync();
 
-                var dtos = attachments.Select(MapToDto).ToList();
+                var names = await UploaderNamesAsync(attachments);
+                var dtos = attachments.Select(a => MapToDto(a, names)).ToList();
                 return Result<IEnumerable<FileAttachmentDto>>.Succeed(dtos);
             }
             catch (Exception ex)
@@ -79,12 +80,12 @@ namespace ATOGRegistration.Infrastructure.Services
             try
             {
                 var attachments = await _context.utblFormBuilderFileAttachments
-                    .Include(fa => fa.UploadedBy)
                     .Where(fa => fa.ApplicationId == applicationId && !fa.IsDeleted)
                     .OrderBy(fa => fa.UploadedOn)
                     .ToListAsync();
 
-                var dtos = attachments.Select(MapToDto).ToList();
+                var names = await UploaderNamesAsync(attachments);
+                var dtos = attachments.Select(a => MapToDto(a, names)).ToList();
                 return Result<IEnumerable<FileAttachmentDto>>.Succeed(dtos);
             }
             catch (Exception ex)
@@ -151,13 +152,12 @@ namespace ATOGRegistration.Infrastructure.Services
             try
             {
                 var attachment = await _context.utblFormBuilderFileAttachments
-                    .Include(fa => fa.UploadedBy)
                     .FirstOrDefaultAsync(fa => fa.Id == attachmentId && !fa.IsDeleted);
 
                 if (attachment == null)
                     return Result<FileAttachmentDto>.Fail("File attachment not found");
 
-                return Result<FileAttachmentDto>.Succeed(MapToDto(attachment));
+                return Result<FileAttachmentDto>.Succeed(MapToDto(attachment, await UploaderNamesAsync(new[] { attachment })));
             }
             catch (Exception ex)
             {
@@ -166,7 +166,15 @@ namespace ATOGRegistration.Infrastructure.Services
             }
         }
 
-        private FileAttachmentDto MapToDto(utblFormBuilderFileAttachment attachment)
+        /// <summary>The user names Sikkim GO gave the uploaders (utblUserProfiles), by sub.</summary>
+        private async Task<Dictionary<string, string>> UploaderNamesAsync(IEnumerable<utblFormBuilderFileAttachment> attachments)
+        {
+            var ids = attachments.Select(a => a.UploadedById).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+            return await _context.utblUserProfiles.AsNoTracking().Where(p => ids.Contains(p.UserId))
+                .ToDictionaryAsync(p => p.UserId, p => p.UserName ?? p.Name);
+        }
+
+        private FileAttachmentDto MapToDto(utblFormBuilderFileAttachment attachment, IReadOnlyDictionary<string, string> names)
         {
             return new FileAttachmentDto
             {
@@ -180,7 +188,7 @@ namespace ATOGRegistration.Infrastructure.Services
                 FileSizeBytes = attachment.FileSizeBytes,
                 FileSizeFormatted = FormatFileSize(attachment.FileSizeBytes),
                 UploadedOn = attachment.UploadedOn,
-                UploadedByName = attachment.UploadedBy?.UserName ?? "Unknown"
+                UploadedByName = names.GetValueOrDefault(attachment.UploadedById) ?? "Unknown"
             };
         }
 

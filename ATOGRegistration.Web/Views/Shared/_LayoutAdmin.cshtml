@@ -91,16 +91,7 @@
                             <div class="fw-bold text-dark">@profileName</div>
                             <div class="text-muted small">@email</div>
                          </li>
-                        @* Signed in through the single sign-on: the password is changed there *@
-                        @if (User.FindFirst("ext_provider") == null)
-                        {
-                            <li>
-                                <button class="dropdown-item" id="btnChangePassword">
-                                    <i class="bi bi-key text-muted"></i>
-                                    <span>Change Password</span>
-                                </button>
-                            </li>
-                        }
+                        @* Passwords belong to Sikkim GO: they are changed there *@
                         <li><hr class="dropdown-divider my-1"></li>
                         <li>
                             <button class="dropdown-item item-logout" data-bs-toggle="modal" data-bs-target="#logoutModal">
@@ -176,13 +167,6 @@
         </div>
     </div>
 
-    <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow" id="changePasswordContent" style="border-radius: 12px;">
-            </div>
-        </div>
-    </div>
-
     <div id="file-modal" class="file-modal" style="display:none;">
         <div class="file-modal__dialog">
             <div class="file-modal__header">
@@ -219,8 +203,6 @@
         }
     </script>
     <script>
-        const modalElement = document.getElementById('changePasswordModal');
-        const changePasswordModal = new bootstrap.Modal(modalElement);
         // Toggle Sidebar for Mobile Devices
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
@@ -237,58 +219,6 @@
         function handlePreferencesView() {
             console.log('Navigating to Preferences...');
         }
-
-         $('#btnChangePassword').on('click', function () {
-             loadPasswordChangeModal('/account/change-password');
-         });
-
-         function loadPasswordChangeModal(url) {
-             $.get(url, function (html) {
-                $('#changePasswordContent').html(html);
-                $.validator.unobtrusive.parse('#changePasswordForm');
-                changePasswordModal.show();
-            });
-         }
-
-         $(document).on('submit', '#changePasswordForm', function (e) {
-                e.preventDefault();
-
-                const $form = $(this);
-                const submitBtn = $('#btnSaveOfficial');
-
-                if (!$form.valid()) {
-                    return false;
-                }
-
-                submitBtn.prop('disabled', true).text('Saving...');
-
-                $.ajax({
-                    url: $form.attr('action'),
-                    type: 'POST',
-                    data: $form.serialize(),
-                    success: function (response) {
-                        if (response.success) {
-                            changePasswordModal.hide();
-                            window.alert("Password updated successfully.")
-                            location.reload();
-                        } else {
-                            $('#changePasswordContent').html(response);
-                            $.validator.unobtrusive.parse('#officialCreateForm');
-                        }
-                    },
-                    error: function (xhr) {
-                        if (xhr.responseText) {
-                            $('#changePasswordContent').html(xhr.responseText);
-                            $.validator.unobtrusive.parse('#officialCreateForm');
-                        } else {
-                            alert('An unexpected error occurred. Please try again.');
-                        }
-                    },
-                    complete: function () {
-                        submitBtn.prop('disabled', false).text('Save Changes');
-                    }
-                });
-            });
 
         // Dynamic Survey Form Creation
         // document.getElementById('createSurveyForm').addEventListener('submit', function(e) {

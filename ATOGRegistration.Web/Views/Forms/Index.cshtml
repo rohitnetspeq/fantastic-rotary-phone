@@ -12,7 +12,13 @@
         </div>
     </div>
 
-    @if (Model == null || !Model.Any())
+    @if (ViewData["Error"] is string error)
+    {
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-circle"></i> @error
+        </div>
+    }
+    else if (Model == null || !Model.Any())
     {
         <div class="alert alert-info">
             <i class="fas fa-info-circle"></i> No forms are currently available for submission.

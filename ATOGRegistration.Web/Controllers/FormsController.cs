@@ -4,6 +4,7 @@ using Microsoft.Extensions.Caching.Memory;
 using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Http.Abstractions;
 using ATOGRegistration.Shared.Models;
+using ATOGRegistration.Web.Middleware;
 
 namespace ATOGRegistration.Web.Controllers
 {
@@ -27,20 +28,18 @@ namespace ATOGRegistration.Web.Controllers
         {
             try
             {
-                // Only show published forms to users
-                var request = new PagedRequest
-                {
-                    PageNumber = 1,
-                    PageSize = 100,
-                    Status = "Published"  // Filter for published forms only
-                };
-                var response = await _httpService.PostAsync<ApiResponseDto<FormPaginatedResult<FormDefinitionDto>>>("api/formbuilder/list", request);
-                return View(response?.Data?.Items ?? new List<FormDefinitionDto>());
+                // The published forms applicants fill in (not the officers' stage forms)
+                var response = await _httpService.GetAsync<ApiResponseDto<List<FormListItem>>>("api/formbuilder/active");
+                var forms = (response?.Data ?? new List<FormListItem>())
+                    .Select(f => new FormDefinitionDto { Id = f.Id, Name = f.Name, Description = f.Description, Version = f.Version, Status = "Published" })
+                    .ToList();
+                return View(forms);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error loading forms");
-                TempData["Error"] = "Error loading forms";
+                // Shown on this page (TempData would wait for the next page, e.g. the login page after sign-out)
+                ViewData["Error"] = "Error loading forms";
                 return View(new List<FormDefinitionDto>());
             }
         }
@@ -64,7 +63,7 @@ namespace ATOGRegistration.Web.Controllers
                 TempData["Error"] = response?.Message ?? "Form not found or not published";
                 return RedirectToLocal();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error loading form {FormId}", id);
                 TempData["Error"] = "Error loading form";
@@ -92,7 +91,7 @@ namespace ATOGRegistration.Web.Controllers
 
                 return Json(response);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error submitting form {FormId}", request.FormDefinitionId);
                 return Json(new { success = false, message = "Error submitting form" });
@@ -126,7 +125,7 @@ namespace ATOGRegistration.Web.Controllers
                 TempData["Error"] = response?.Message ?? "Submitted form not found";
                 return RedirectToLocal();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error loading form for editing. FormId: {FormId}, ApplicationId: {ApplicationId}", id, applicationId);
                 TempData["Error"] = "Error loading submitted form";
@@ -165,7 +164,7 @@ namespace ATOGRegistration.Web.Controllers
                     message = response?.Message ?? "Unable to update the form."
                 });
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error updating form {FormId}", request.FormDefinitionId);
                 return Json(new
@@ -239,7 +238,7 @@ namespace ATOGRegistration.Web.Controllers
                 formEdit.SchemaJson = formADefinition.SchemaJson;
                 return View(formEdit);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error converting Form B to Form A. FormId: {FormId}, ApplicationId: {ApplicationId}", formid, applicationId);
                 TempData["Error"] = "Error loading submitted form";
@@ -276,7 +275,7 @@ namespace ATOGRegistration.Web.Controllers
                 TempData["Error"] = formResponse?.Message ?? "Submission not found";
                 return RedirectToLocal();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error loading submission {Id}", id);
                 TempData["Error"] = "Error loading submission";
@@ -303,7 +302,7 @@ namespace ATOGRegistration.Web.Controllers
 
                 return Json(new { success = false, message = response?.Message ?? "Error loading submissions" });
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogError(ex, "Error loading submissions");
                 return Json(new { success = false, message = "Error loading submissions" });
@@ -325,7 +324,7 @@ namespace ATOGRegistration.Web.Controllers
                 var fields = actions?.Data?.FirstOrDefault(a => a.Key == actionKey)?.EditableFields;
                 return fields is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(fields) : null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 _logger.LogDebug(ex, "No edit action {Action} for application {ApplicationId}", actionKey, applicationId);
                 return null;
@@ -356,7 +355,7 @@ namespace ATOGRegistration.Web.Controllers
                     return System.Text.Json.JsonSerializer.Serialize(names); // default encoder escapes <, > and & for script embedding
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not UnauthorizedApiException)
             {
                 // Workflow data is optional on this screen (legacy applications, or no workflow permissions)
                 _logger.LogDebug(ex, "No workflow field restrictions for application {ApplicationId}", applicationId);
