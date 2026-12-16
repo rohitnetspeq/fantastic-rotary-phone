@@ -1,0 +1,25 @@
+﻿using Microsoft.AspNetCore.Http;
+using Platform.Application.Helpers;
+using Platform.Application.Interfaces;
+
+namespace Platform.Infrastructure.Services
+{
+    public class CurrentUserService : ICurrentUserService
+    {
+        private readonly IHttpContextAccessor _httpContextAccessor;
+
+        public CurrentUserService(IHttpContextAccessor httpContextAccessor)
+        {
+            _httpContextAccessor = httpContextAccessor;
+        }
+
+        /// <summary>Sikkim GO's sub of the signed-in person.</summary>
+        public string? UserID => SsoClaims.UserId(_httpContextAccessor.HttpContext?.User);
+
+        /// <summary>The first role of the signed-in person.</summary>
+        public string? Role => Roles.FirstOrDefault();
+
+        /// <summary>Every role of the signed-in person, as Sikkim GO's claims give them (Role is the first one only).</summary>
+        public IReadOnlyList<string> Roles => UserRoleClaims.GetRoles(_httpContextAccessor.HttpContext?.User);
+    }
+}

@@ -1,0 +1,32 @@
+@model Platform.Application.DTOs.WorkflowCreateFormDto
+@* New workflow dialog (Workflows/CreateForm); posted by workflow-forms.js, then the designer opens. *@
+<form method="post" action="/Admin/Workflows/Create" id="wfCreateForm">
+    <div class="modal-header">
+        <h5 class="modal-title">New workflow</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" maxlength="200" data-code-source="#Code" />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Code" class="form-label"></label>
+            <input asp-for="Code" class="form-control text-uppercase font-monospace" maxlength="50" />
+            <div class="form-text">Used by application types to point at this workflow. Cannot change later.</div>
+            <span asp-validation-for="Code" class="text-danger small"></span>
+        </div>
+        <div class="mb-0">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="2" maxlength="1000"></textarea>
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary-purple">Create and open designer</button>
+    </div>
+</form>

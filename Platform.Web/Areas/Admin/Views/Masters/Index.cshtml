@@ -1,0 +1,385 @@
+﻿@inject Platform.Web.Services.Permission.IUserPermissions Permissions
+@{
+    ViewData["PageTitle"] = "Master";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+@*
+    ============================================================================================
+    PERMISSION UI: WORKED EXAMPLE FOR DEVELOPERS
+    This page is driven by JavaScript (each tab is a button with data-* attributes that the script
+    reads), so it shows the browser-side permission helpers from wwwroot/js/permissionmatrix/permissions.js:
+
+    1. HIDE        <button data-permission="ApplicationStatuses.GetAll">
+                   Removed from the page when the user lacks the key. See the "Application Statuses" tab.
+                   Only tabs whose key DIFFERS from this page's own key need it: every other tab uses
+                   Master.Read, which a user must already have to reach this page.
+
+    2. DISABLE     <a data-permission="Workflow.Manage" data-permission-mode="disable">
+                   Kept, greyed out, with a "no permission" tooltip, and cannot be clicked.
+                   See the "Jurisdiction Levels" link.
+
+    3. can()       if (can("Master.Write")) { ... }
+                   For decisions in your own script. See the read-only notice in loadTabContent(): a tab
+                   with data-write-permission shows a notice to users who may view but not change it.
+
+    Markup that Razor renders (a view or a partial) should normally use the asp-permission tag helper
+    instead, which leaves the element out of the HTML. See section 8 of the permission matrix README.
+    ============================================================================================
+*@
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/status-badges.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/masters/master-items.css" asp-append-version="true" />
+    <style>
+        .custom-pill-group {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 12px;
+        }
+
+            .custom-pill-group .custom-pill {
+                background-color: transparent;
+                color: #6b7280;
+                border: 1.5px solid #d1d5db;
+                border-radius: 6px;
+                padding: 6px 16px;
+                font-weight: 500;
+                font-size: 0.875rem;
+                transition: all 0.2s ease-in-out;
+            }
+
+                .custom-pill-group .custom-pill:hover {
+                    color: #111827;
+                    border-color: #9ca3af;
+                    background-color: #f9fafb;
+                }
+
+                .custom-pill-group .custom-pill.active {
+                    background-color: transparent;
+                    color: var(--primary-purple); /* Adjust primary brand color as needed */
+                    border-color: var(--primary-purple);
+                    font-weight: 600;
+                }
+    </style>
+}
+
+<ul class="nav custom-pill-group mb-4" id="masters-pills-tab" role="tablist">
+
+    <li class="nav-item" role="presentation">
+        <button class="nav-link custom-pill active"
+                id="pills-surveys-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#target"
+                data-hash="surveys"
+                data-url="@Url.Action("Index", "Surveys", new { area = "Admin" })"
+                type="button"
+                role="tab"
+                aria-controls="pills-surveys"
+                aria-selected="true">
+            Surveys
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        @* EXAMPLE 1: HIDE. This tab's data uses a different key than the rest of the page. *@
+        <button class="nav-link custom-pill"
+                id="pills-application-statuses-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#target"
+                data-hash="applicationStatuses"
+                data-url="@Url.Action("GetApplicationStatuses", "Masters", new { area = "Admin" })"
+                data-permission="ApplicationStatuses.GetAll"
+                type="button"
+                role="tab"
+                aria-controls="pills-application-statuses"
+                aria-selected="false">
+            Application Statuses
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link custom-pill"
+                id="pills-master-lists-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#target"
+                data-hash="masterLists"
+                data-url="@Url.Action("GetMasterLists", "Masters", new { area = "Admin" })"
+                type="button"
+                role="tab"
+                aria-controls="pills-master-lists"
+                aria-selected="false"
+                title="Every list: the built-in masters (District › Block › GPU, disability types, …) and lists of your own (e.g. Forest Division › Range › Beat): form questions' choices and workflow jurisdiction levels">
+            Master Lists
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link custom-pill"
+                id="pills-document-rules-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#target"
+                data-hash="documentRules"
+                data-url="@Url.Action("GetDocumentRules", "Masters", new { area = "Admin" })"
+                type="button"
+                role="tab"
+                aria-controls="pills-document-rules"
+                aria-selected="false"
+                title="The documents each application type asks for (uploads in the form)">
+            Documents
+        </button>
+    </li>
+    @if (await Permissions.HasAsync(Platform.Application.Helpers.PlatformPermissions.ManageMasterLists))
+    {
+        <li class="nav-item" role="presentation">
+            @* Who may change lists (MasterLists.SaveList; the action checks it too): which endpoint a form or a developer uses for a list's items *@
+            <button class="nav-link custom-pill"
+                    id="pills-masters-guide-tab"
+                    data-bs-toggle="pill"
+                    data-bs-target="#target"
+                    data-hash="developerGuide"
+                    data-url="@Url.Action("GetMastersGuide", "Masters", new { area = "Admin" })"
+                    type="button"
+                    role="tab"
+                    aria-controls="pills-masters-guide"
+                    aria-selected="false"
+                    title="Endpoints for master lists: how to call them, cascading parameters, response shapes">
+                <i class="fa fa-code me-1"></i>Developer Guide
+            </button>
+        </li>
+    }
+    <li class="nav-item" role="presentation">
+        @* EXAMPLE 2: DISABLE. Visible so users know the area exists, but greyed out and not clickable. *@
+        <a class="nav-link custom-pill" href="@Url.Action("Jurisdictions", "Workflows", new { area = "Admin" })"
+           data-permission="Workflow.Manage"
+           data-permission-mode="disable"
+           title="Which master lists are jurisdiction levels (District › Office › Location, Division › Range › Beat, …) and the officers mapped to their values">
+            Jurisdiction Levels
+        </a>
+    </li>
+</ul>
+
+<!-- Master Panes Container -->
+<div class="tab-content" id="masters-pills-tabContent">
+    <div class="tab-pane fade show active" id="target" role="tabpanel" aria-labelledby="pills-master-lists-tab"></div>
+</div>
+
+<div class="modal fade" id="masterModal" tabindex="-1" aria-labelledby="masterModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="masterFormContainer">
+            <!-- Partial view form will load here via AJAX -->
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/masters/masters.js"></script>
+    <script src="~/js/masters/master-items-grid.js" asp-append-version="true"></script>
+    <script src="~/js/masters/master-lists.js" asp-append-version="true"></script>
+    <script src="~/js/masters/masters-guide.js" asp-append-version="true"></script>
+    <script src="~/js/masters/document-rules.js" asp-append-version="true"></script>
+
+    <script>
+         $(document).ready(function () {
+            function loadTabContent($tab) {
+                const url = $tab.data('url');
+                const targetSelector = $tab.data('bs-target');
+                const $targetPane = $(targetSelector);
+
+                if (!url || !$targetPane.length) return;
+
+                // Skip reloading if content is already cached/loaded
+                if ($targetPane.data('loaded')) return;
+
+                // Spinner matching the #3b49df brand tone
+                $targetPane.html(`
+                    <div class="text-center py-5">
+                        <div class="spinner-border" style="color: #3b49df;" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                `);
+
+                // The X-Requested-With header tells the server this is a background request, so a refused call
+                // comes back as a 403 with a message instead of being redirected to the Access Denied page
+                // (which would otherwise be pasted into the tab).
+                fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(async response => {
+                    if (response.status === 403) {
+                        let message = 'You do not have permission to view this list.';
+                        try {
+                            const body = await response.json();
+                            if (body && body.message) message = body.message;
+                        } catch (e) { /* not JSON: keep the default message */ }
+
+                        const denied = new Error(message);
+                        denied.isDenied = true;
+                        throw denied;
+                    }
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.text();
+                })
+                .then(html => {
+                    $targetPane.html(html);
+
+                    // EXAMPLE 3: can(). A user who may view this list but not change it gets a short explanation
+                    // for the missing Add/Edit/Delete buttons. (Super Admin always passes can(), so never sees it.)
+                    const writeKey = $tab.data('write-permission');
+                    if (writeKey && !can(writeKey)) {
+                        $targetPane.prepend(
+                            '<div class="alert alert-light border small mb-3">' +
+                            '<i class="bi bi-eye me-1"></i> You have view-only access to this list.' +
+                            '</div>'
+                        );
+                    }
+                })
+                .catch(error => {
+                    const denied = error.isDenied === true;
+                    const $alert = $('<div class="alert my-3" role="alert"></div>')
+                        .addClass(denied ? 'alert-warning' : 'alert-danger')
+                        .text((denied ? '' : 'Failed to load data: ') + (error.message || 'Unknown error occurred'));
+
+                    $targetPane.empty().append($alert);
+                });
+            }
+
+                function activateTabFromHash() {
+            const hash = window.location.hash.replace('#', '');
+            let $tab = $(`#masters-pills-tab button[data-hash="${hash}"]`);
+
+            // Fallback to the first pill if hash doesn't match
+            if (!$tab.length) {
+                $tab = $('#masters-pills-tab button.custom-pill').first();
+            }
+
+            const tabInstance = bootstrap.Tab.getOrCreateInstance($tab[0]);
+            tabInstance.show();
+            loadTabContent($tab);
+        }
+
+        activateTabFromHash();
+
+            $('#masters-pills-tab button[data-bs-toggle="pill"]').on('show.bs.tab', function (e) {
+            const $selectedTab = $(e.target);
+            const hash = $selectedTab.data('hash');
+
+            if (hash) {
+                // Updates URL without full reload or scroll jumps
+                history.replaceState(null, null, `#${hash}`);
+            }
+
+            loadTabContent($selectedTab);
+        });
+
+        // 3. Handle browser Back/Forward navigation
+        window.addEventListener('hashchange', function () {
+            activateTabFromHash();
+        });
+
+            // 1. Trigger initial load for the active tab on page start
+            const $initialActiveTab = $('#masters-pills-tab button.custom-pill.active');
+            if ($initialActiveTab.length) {
+                loadTabContent($initialActiveTab);
+            }
+
+            // 2. Trigger load on tab switch
+            $('#masters-pills-tab button[data-bs-toggle="pill"]').on('show.bs.tab', function (e) {
+                loadTabContent($(e.target));
+            });
+        });
+    </script>
+
+    <script>
+        function loadPage(pageNo, pageSize) {
+            const $pagination = $('.ns-pagination');
+
+            const target = $pagination.data('sks-target');
+            const url = $pagination.data('sks-actionlink');
+            const searchTerm = $('#queryForm input[name="SearchTerm"]').val();
+
+            $.ajax({
+                url: url,
+                type: 'GET',
+                data: {
+                    PageNo: pageNo,
+                    PageSize: pageSize,
+                    SearchTerm: searchTerm
+                },
+                success: function (html) {
+                    $(target).html(html);
+                },
+                error: function (xhr) {
+                    console.error('Failed to load data:', xhr);
+                    console.error(xhr.responseText);
+                }
+            });
+        }
+
+        // Page number changed
+        $(document).on('change', '.ns-pagination .page-number', function () {
+            const $pagination = $(this).closest('.ns-pagination');
+
+            const pageNo = $(this).val();
+            const pageSize = $pagination.find('.page-size').val();
+
+            loadPage(pageNo, pageSize);
+        });
+
+        // Page size changed - reset to page 1
+        $(document).on('change', '.ns-pagination .page-size', function () {
+            const pageSize = $(this).val();
+
+            loadPage(1, pageSize);
+        });
+
+        // Search submitted - reset to page 1
+        $(document).on('submit', '#queryForm', function (e) {
+            e.preventDefault();
+
+            const $form = $(this);
+            const $pagination = $('.ns-pagination');
+
+            const target = $pagination.data('sks-target');
+            const url = $pagination.data('sks-actionlink');
+
+            const pageSize = $pagination.find('.page-size').val();
+
+            $.ajax({
+                url: url,
+                type: 'GET',
+                data: {
+                    PageNo: 1,
+                    PageSize: pageSize,
+                    SearchTerm: $form.find('[name="SearchTerm"]').val()
+                },
+                success: function (html) {
+                    $(target).html(html);
+                },
+                error: function (xhr) {
+                    console.error('Search failed:', xhr);
+                    console.error(xhr.responseText);
+                }
+            });
+        });
+
+        // Pagination link buttons
+        $(document).on('click', '.ns-pagination a', function (e) {
+            e.preventDefault();
+
+            const $pagination = $(this).closest('.ns-pagination');
+            const href = $(this).attr('href');
+
+            // Ignore disabled buttons
+            if (!href) {
+                return;
+            }
+
+            const url = new URL(href, window.location.origin);
+            const pageNo = url.searchParams.get('PageNo');
+            const pageSize = url.searchParams.get('PageSize');
+
+            loadPage(pageNo, pageSize);
+        });
+    </script>
+}

@@ -1,0 +1,319 @@
+@model Platform.Application.DTOs.PaymentQuoteDto
+@{
+    ViewData["Title"] = "Pay fee";
+    ViewData["PageTitle"] = "Pay fee";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var error = TempData["Error"] as string;
+    var serviceCode = ViewData["ServiceCode"] as string;
+    var returnTo = ViewData["ReturnTo"] as string ?? "/Applications/Index";
+    var stage = ViewData["Stage"] as string;
+
+    var paid = Model.Paid;
+    var waiting = Model.AwaitingVerification;
+    var open = paid == null && waiting == null;
+    var online = open && Model.CanPay;
+    var offline = open && Model.CanPayOffline;
+    var both = online && offline;
+    var challan = Model.Challan;
+    var gateway = PaymentHtml.GatewayName(Model.Gateway);
+    var waived = Model.Lines.Where(l => l.WaivedAmount != null).Sum(l => l.WaivedAmount!.Value - l.Amount);
+
+    // Pay at the bank: 1 generate the challan, 2 pay it at the bank, 3 upload the bank receipt
+    var bankStep = challan == null ? 1 : Model.LastRejected != null ? 3 : 2;
+    var (statusText, statusCss, statusIcon) = paid != null ? ("Paid", "is-paid", "fa-circle-check")
+        : waiting != null ? ("Being verified", "is-waiting", "fa-hourglass-half")
+        : online || offline ? ("Due", "is-due", "fa-clock")
+        : ("Not payable now", "is-closed", "fa-circle-info");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/payments/payments.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/payments/pay-page.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+<div class="pay-page pay-v2">
+    <a class="pay-back" href="@returnTo"><i class="fa fa-arrow-left"></i>Back</a>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger d-flex gap-2" role="alert"><i class="fa fa-circle-exclamation mt-1"></i><div>@error</div></div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7 order-2 order-lg-1">
+            @* ---- what is paid for ---- *@
+            <section class="pay-hero">
+                <div class="d-flex flex-wrap align-items-start gap-2">
+                    <div class="me-auto min-w-0">
+                        <div class="pay-hero-label">Application</div>
+                        <div class="pay-hero-number">@(Model.SubjectNumber ?? Model.SubjectId)</div>
+                        @if (!string.IsNullOrEmpty(Model.Title))
+                        {
+                            <div class="pay-hero-title">@Model.Title</div>
+                        }
+                    </div>
+                    <span class="pay-status @statusCss"><i class="fa @statusIcon"></i>@statusText</span>
+                </div>
+                <div class="pay-hero-amount">
+                    <div class="pay-hero-label">@(paid != null ? "Amount paid" : "Amount to pay")</div>
+                    <div class="pay-amount">@PaymentHtml.Money(paid?.Amount ?? Model.Total)</div>
+                    <div class="pay-amount-words">@PaymentHtml.AmountInWords(paid?.Amount ?? Model.Total)</div>
+                </div>
+            </section>
+
+            @* ---- paid / being verified / not payable ---- *@
+            @if (paid != null)
+            {
+                <section class="pay-state is-paid">
+                    <div class="pay-state-icon"><i class="fa fa-circle-check"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">Payment received</div>
+                        <div class="small text-muted">@PaymentHtml.Money(paid.Amount) paid on @PaymentHtml.When(paid.CompletedOn)@(string.IsNullOrEmpty(paid.BankReference) ? "" : " · ref " + paid.BankReference)</div>
+                    </div>
+                    <a class="btn btn-success" asp-action="Result" asp-route-id="@paid.Id"><i class="fa fa-receipt me-1"></i>View receipt</a>
+                </section>
+            }
+            else if (waiting != null)
+            {
+                <section class="pay-state is-waiting">
+                    <div class="pay-state-icon"><i class="fa fa-hourglass-half"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">Your bank receipt is being verified</div>
+                        <div class="small text-muted">
+                            Receipt @waiting.BankReference@(string.IsNullOrEmpty(waiting.ChallanNumber) ? "" : " for challan " + waiting.ChallanNumber) · @PaymentHtml.Money(waiting.Amount).
+                            An officer checks it; you will be told if it is not accepted. There is nothing more to do now.
+                        </div>
+                    </div>
+                </section>
+            }
+            else if (!online && !offline)
+            {
+                <section class="pay-state is-closed">
+                    <div class="pay-state-icon"><i class="fa fa-circle-info"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">This fee cannot be paid now</div>
+                        <div class="small text-muted">@(Model.OfflineReason ?? Model.Reason ?? "Please check again later or contact the office.")</div>
+                    </div>
+                </section>
+            }
+
+            @if (open && Model.LastRejected is { } rejected)
+            {
+                <div class="pay-alert">
+                    <i class="fa fa-circle-exclamation"></i>
+                    <div>
+                        <div class="fw-semibold">Your bank receipt @rejected.BankReference was not accepted</div>
+                        <div class="small">@rejected.StatusMessage Upload a valid receipt for the same challan; do not pay twice at the bank.</div>
+                    </div>
+                </div>
+            }
+
+            @* ---- how to pay ---- *@
+            @if (online || offline)
+            {
+                <section class="pay-methods">
+                    <h2 class="pay-section-title">@(both ? "How would you like to pay?" : "How to pay")</h2>
+
+                    @if (both)
+                    {
+                        <div class="pay-method-choice" role="radiogroup" aria-label="Payment method">
+                            <label class="pay-method-option">
+                                <input type="radio" name="payMethod" value="online" checked="@(Model.LastRejected == null && challan == null)" />
+                                <span class="pay-method-icon"><i class="fa fa-credit-card"></i></span>
+                                <span class="pay-method-text">
+                                    <span class="fw-semibold d-block">Pay online</span>
+                                    <span class="small text-muted">Card, UPI or net banking · instant</span>
+                                </span>
+                                <span class="pay-method-check"><i class="fa fa-check"></i></span>
+                            </label>
+                            <label class="pay-method-option">
+                                <input type="radio" name="payMethod" value="offline" checked="@(Model.LastRejected != null || challan != null)" />
+                                <span class="pay-method-icon"><i class="fa fa-building-columns"></i></span>
+                                <span class="pay-method-text">
+                                    <span class="fw-semibold d-block">Pay at the bank</span>
+                                    <span class="small text-muted">Challan · verified by an officer</span>
+                                </span>
+                                <span class="pay-method-check"><i class="fa fa-check"></i></span>
+                            </label>
+                        </div>
+                    }
+
+                    @if (online)
+                    {
+                        <div class="pay-method-panel" data-method="online">
+                            <ol class="pay-steps">
+                                <li><span>1</span>You are taken to @gateway's secure page</li>
+                                <li><span>2</span>Pay with card, UPI or net banking</li>
+                                <li><span>3</span>You come back here with your receipt</li>
+                            </ol>
+                            @if (Model.AutoSubmit)
+                            {
+                                <div class="pay-note"><i class="fa fa-paper-plane"></i>Your application is submitted as soon as the payment succeeds.</div>
+                            }
+                            <form asp-action="Start" method="post" class="pay-online-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="applicationId" value="@Model.SubjectId" />
+                                <input type="hidden" name="purpose" value="@Model.Purpose" />
+                                <input type="hidden" name="serviceCode" value="@serviceCode" />
+                                <input type="hidden" name="returnTo" value="@returnTo" />
+                                <input type="hidden" name="stage" value="@stage" />
+                                <button type="submit" class="btn btn-primary-purple btn-lg w-100 pay-submit">
+                                    <i class="fa fa-lock me-2"></i>Pay @PaymentHtml.Money(Model.Total)@(Model.AutoSubmit ? " & submit" : "")
+                                </button>
+                                <div class="pay-secure">
+                                    <i class="fa fa-shield-halved"></i>Secured by @gateway@(string.IsNullOrEmpty(Model.MerchantName) ? "" : " · paid to " + Model.MerchantName).
+                                    Keep this window open until you are brought back.
+                                </div>
+                            </form>
+                        </div>
+                    }
+
+                    @if (offline)
+                    {
+                        <div class="pay-method-panel" data-method="offline">
+                            <ol class="pay-tracker">
+                                <li class="@(bankStep > 1 ? "is-done" : "is-current")">
+                                    <span class="pay-tracker-dot">@if (bankStep > 1) { <i class="fa fa-check"></i> } else { <text>1</text> }</span>
+                                    <div>
+                                        <div class="fw-semibold">Generate the challan</div>
+                                        <div class="small text-muted">
+                                            @if (challan != null)
+                                            {
+                                                <text>Challan <strong>@challan.ChallanNumber</strong> · @PaymentHtml.Money(challan.Amount)</text>
+                                            }
+                                            else
+                                            {
+                                                <text>Print it or save it as PDF</text>
+                                            }
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="@(bankStep == 2 ? "is-current" : bankStep > 2 ? "is-done" : "")">
+                                    <span class="pay-tracker-dot">@if (bankStep > 2) { <i class="fa fa-check"></i> } else { <text>2</text> }</span>
+                                    <div>
+                                        <div class="fw-semibold">Pay it at the bank</div>
+                                        <div class="small text-muted">
+                                            @if (challan != null)
+                                            {
+                                                <text>Before @challan.ValidUntil.ToString("dd MMM yyyy")</text>
+                                            }
+                                            else
+                                            {
+                                                <text>Take the challan to the bank</text>
+                                            }
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="@(bankStep == 3 ? "is-current" : "")">
+                                    <span class="pay-tracker-dot">3</span>
+                                    <div>
+                                        <div class="fw-semibold">Upload the bank receipt</div>
+                                        <div class="small text-muted">An officer verifies it</div>
+                                    </div>
+                                </li>
+                            </ol>
+                            <button type="button" class="btn btn-primary-purple btn-lg w-100 pay-offline-open"
+                                    data-subject-id="@Model.SubjectId" data-purpose="@Model.Purpose" data-service-code="@serviceCode" data-stage="@stage"
+                                    data-rejected="@Model.LastRejected?.StatusMessage"
+                                    data-challan="@(challan == null ? "" : System.Text.Json.JsonSerializer.Serialize(challan, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)))">
+                                @if (challan == null)
+                                {
+                                    <i class="fa fa-file-invoice me-2"></i><text>Generate challan</text>
+                                }
+                                else
+                                {
+                                    <i class="fa fa-upload me-2"></i><text>Upload bank receipt</text>
+                                }
+                            </button>
+                            @if (challan != null)
+                            {
+                                <div class="pay-secure"><i class="fa fa-circle-info"></i>Lost the challan? The same button lets you print it again.</div>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+
+            @* ---- earlier attempts ---- *@
+            @if (Model.Attempts.Count > 0)
+            {
+                <details class="pay-attempts" open="@(paid == null && Model.Attempts.Count <= 3)">
+                    <summary><i class="fa fa-clock-rotate-left"></i>Earlier attempts <span class="badge bg-light text-dark border ms-1">@Model.Attempts.Count</span><i class="fa fa-chevron-down pay-attempts-chev"></i></summary>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var attempt in Model.Attempts)
+                        {
+                            <li>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold">@PaymentHtml.Money(attempt.Amount) <span class="text-muted fw-normal small">· @(attempt.IsOffline ? "Bank" : "Online")</span></div>
+                                    <div class="small text-muted text-truncate">
+                                        @PaymentHtml.When(attempt.CreatedOn) · <code>@attempt.OrderId</code>
+                                        @if (attempt.IsOffline)
+                                        {
+                                            <text> · BR @attempt.BankReference@(string.IsNullOrEmpty(attempt.ChallanNumber) ? "" : " · challan " + attempt.ChallanNumber)</text>
+                                        }
+                                    </div>
+                                </div>
+                                <span class="badge @PaymentHtml.StatusCss(attempt.Status)">@PaymentHtml.StatusLabel(attempt.Status)</span>
+                                <a class="btn btn-sm btn-light" asp-action="Result" asp-route-id="@attempt.Id" title="Details"><i class="fa fa-chevron-right"></i></a>
+                            </li>
+                        }
+                    </ul>
+                </details>
+            }
+        </div>
+
+        @* ---- fee breakdown ---- *@
+        <div class="col-lg-5 order-1 order-lg-2">
+            <aside class="pay-summary">
+                <h2 class="pay-section-title mb-2">Fee details</h2>
+                @if (Model.Lines.Count > 0)
+                {
+                    <ul class="pay-summary-lines list-unstyled">
+                        @foreach (var line in Model.Lines)
+                        {
+                            <li>
+                                <div class="min-w-0">
+                                    <div>@line.Label</div>
+                                    @if (!string.IsNullOrEmpty(line.Detail))
+                                    {
+                                        <div class="small text-muted">@line.Detail</div>
+                                    }
+                                    @if (line.WaivedAmount != null)
+                                    {
+                                        <div class="small text-success"><i class="fa fa-tag me-1"></i>Waived@(string.IsNullOrEmpty(line.WaiverReason) ? "" : ": " + line.WaiverReason)</div>
+                                    }
+                                </div>
+                                <div class="text-end text-nowrap">
+                                    @if (line.WaivedAmount != null)
+                                    {
+                                        <s class="small text-muted d-block">@PaymentHtml.Money(line.WaivedAmount.Value)</s>
+                                    }
+                                    @PaymentHtml.Money(line.Amount)
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="small text-muted mb-2">No separate charges.</div>
+                }
+                @if (waived > 0)
+                {
+                    <div class="pay-summary-saving"><span>You save</span><span>@PaymentHtml.Money(waived)</span></div>
+                }
+                <div class="pay-summary-total">
+                    <span>Total</span>
+                    <span class="pay-total">@PaymentHtml.Money(Model.Total)</span>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/shared/upload-prepare.js" asp-append-version="true"></script>
+    <script src="~/js/payments/payments.js" asp-append-version="true"></script>
+    <script src="~/js/payments/payment-offline.js" asp-append-version="true"></script>
+    <script src="~/js/payments/pay-page.js" asp-append-version="true"></script>
+}

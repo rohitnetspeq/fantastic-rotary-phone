@@ -1,0 +1,99 @@
+@model Platform.Application.DTOs.WorkflowStatusFormDto
+@* Status dialog (Workflows/StatusForm). Built-in statuses: only name, colour and order change. *@
+@{
+    var categories = ViewData["Categories"] as List<Platform.Application.DTOs.WorkflowOptionDto> ?? new();
+    var services = ViewData["Services"] as List<Platform.Application.DTOs.WorkflowOptionDto> ?? new();
+    var colors = new[] { ("secondary", "Grey"), ("primary", "Blue"), ("info", "Teal"), ("success", "Green"), ("warning", "Amber"), ("danger", "Red"), ("dark", "Dark"), ("purple", "Purple") };
+}
+<form method="post" action="/Admin/Workflows/SaveStatus" id="wfStatusForm">
+    <div class="modal-header">
+        <h5 class="modal-title">@(Model.Id == null ? "New status" : "Edit status")</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.Id)
+        @Html.HiddenFor(m => m.IsSystem)
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control wf-status-name" maxlength="100" />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+
+        @if (Model.IsSystem)
+        {
+            @Html.HiddenFor(m => m.ServiceId)
+            @Html.HiddenFor(m => m.Category)
+            <input type="hidden" name="IsActive" value="true" />
+        }
+        else
+        {
+            <div class="mb-3">
+                <label asp-for="ServiceId" class="form-label"></label>
+                <select asp-for="ServiceId" class="form-select">
+                    <option value="">All application types (shared)</option>
+                    @foreach (var service in services)
+                    {
+                        <option value="@service.Value">@service.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Category" class="form-label"></label>
+                <select asp-for="Category" class="form-select">
+                    @foreach (var category in categories)
+                    {
+                        <option value="@category.Value">@category.Text</option>
+                    }
+                </select>
+                <div class="form-text">
+                    The built-in workflow status this name replaces. The built-in status still decides what happens (lists, KPIs,
+                    whether the applicant can edit, the application's Submitted / Returned / Approved state); this one only changes the
+                    name and colour people see. It is offered only on steps that set that status: Under review / In progress on officer
+                    steps, Returned for correction / On hold on returns and applicant stages, payment / certificate pending on waits,
+                    and Approved / Completed / Rejected / Withdrawn / Cancelled on End steps.
+                </div>
+                <span asp-validation-for="Category" class="text-danger small"></span>
+            </div>
+        }
+
+        <div class="row g-3">
+            <div class="col-7">
+                <label asp-for="Color" class="form-label"></label>
+                <div class="d-flex gap-2 align-items-center">
+                    <select asp-for="Color" class="form-select wf-status-color">
+                        @foreach (var (value, text) in colors)
+                        {
+                            <option value="@value">@text</option>
+                        }
+                    </select>
+                    <span class="app-status app-status-@Model.Color wf-status-preview">@(string.IsNullOrEmpty(Model.Name) ? "Preview" : Model.Name)</span>
+                </div>
+                <span asp-validation-for="Color" class="text-danger small"></span>
+            </div>
+            <div class="col-5">
+                <label asp-for="SortOrder" class="form-label"></label>
+                <input asp-for="SortOrder" type="number" min="0" max="100000" class="form-control" />
+                <span asp-validation-for="SortOrder" class="text-danger small"></span>
+            </div>
+        </div>
+
+        @if (Model.IsSystem)
+        {
+            <div class="small text-muted mt-3">Built-in status: only its name, colour and order can change.</div>
+        }
+        else
+        {
+            <div class="form-check form-switch mt-3">
+                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                <label asp-for="IsActive" class="form-check-label"></label>
+            </div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary-purple">Save status</button>
+    </div>
+</form>

@@ -1,0 +1,793 @@
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = "Licences";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<div id="licPage">
+    <div class="mb-3">
+        <h4 class="mb-0 fw-semibold">Licences &amp; certificates</h4>
+        <div class="text-muted small">
+            For application types that issue a licence or certificate with a number and validity: when it is recorded,
+            how long it is valid, when it can be renewed, the grace period and reminders; the other documents they issue
+            (ID card, permit, approval sheet); and the templates the PDFs are printed with.
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="licRulesTab" data-bs-toggle="tab" data-bs-target="#licRules" type="button" role="tab" aria-controls="licRules" aria-selected="true">Rules</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="licDocsTab" data-bs-toggle="tab" data-bs-target="#licDocs" type="button" role="tab" aria-controls="licDocs" aria-selected="false">Documents</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="licTplTab" data-bs-toggle="tab" data-bs-target="#licTpl" type="button" role="tab" aria-controls="licTpl" aria-selected="false">Templates</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="licFeesTab" data-bs-toggle="tab" data-bs-target="#licFees" type="button" role="tab" aria-controls="licFees" aria-selected="false">Renewal fees</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="licRegisterTab" data-bs-toggle="tab" data-bs-target="#licRegister" type="button" role="tab" aria-controls="licRegister" aria-selected="false">Register</button>
+        </li>
+    </ul>
+
+    <div class="tab-content card content-card border-top-0 rounded-top-0">
+        <div class="tab-pane fade show active" id="licRules" role="tabpanel" aria-labelledby="licRulesTab">
+            <div class="card-header bg-white d-flex align-items-center">
+                <span class="small text-muted">One set of rules per application type.</span>
+                <button type="button" class="btn btn-sm btn-primary-purple ms-auto" id="btnLicAdd"><i class="fa fa-plus me-1"></i>Add rules</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="licRulesTable">
+                    <thead class="table-light">
+                        <tr><th>Application type</th><th>Name</th><th>Recorded</th><th>Valid</th><th>Renewal</th><th>Number</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="licDocs" role="tabpanel" aria-labelledby="licDocsTab">
+            <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                <select class="form-select form-select-sm w-auto" id="docTypeService" aria-label="Application type"></select>
+                <span class="small text-muted">
+                    Documents besides the licence (or without one): each with its own moment, number, validity and template,
+                    issued only when an answer holds if you set a condition.
+                </span>
+                <button type="button" class="btn btn-sm btn-primary-purple ms-auto" id="btnDocTypeAdd"><i class="fa fa-plus me-1"></i>Add document</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="docTypeTable">
+                    <thead class="table-light">
+                        <tr><th>Document</th><th>Issued</th><th>Number</th><th>Valid</th><th>Layout</th><th>Active</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-header bg-white border-top d-flex flex-wrap gap-2 align-items-center">
+                <span class="fw-semibold small">Issued documents</span>
+                <input class="form-control form-control-sm w-auto" id="docRegSearch" placeholder="Number, application or title" aria-label="Search issued documents" />
+                <button type="button" class="btn btn-sm btn-outline-primary" id="docRegRun" aria-label="Search"><i class="fa fa-search"></i></button>
+                <span class="small text-muted ms-auto" id="docRegCount"></span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="docRegTable">
+                    <thead class="table-light">
+                        <tr><th>Document</th><th>Application</th><th>Issued</th><th>Valid</th><th>State</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white d-flex gap-2 justify-content-end">
+                <button type="button" class="btn btn-sm btn-light" id="docRegPrev">Previous</button>
+                <button type="button" class="btn btn-sm btn-light" id="docRegNext">Next</button>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="licTpl" role="tabpanel" aria-labelledby="licTplTab">
+            <div class="card-header bg-white d-flex align-items-center">
+                <span class="small text-muted">
+                    Certificate and document layouts designed here, without code: HTML with placeholders for answers,
+                    reports, tables, photos and the QR code. Licence rules and documents choose one.
+                </span>
+                <button type="button" class="btn btn-sm btn-primary-purple ms-auto" id="btnTplAdd"><i class="fa fa-plus me-1"></i>Add template</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="tplTable">
+                    <thead class="table-light">
+                        <tr><th>Template</th><th>Code</th><th>Page</th><th>Changed</th><th>Active</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="licFees" role="tabpanel" aria-labelledby="licFeesTab">
+            <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                <select class="form-select form-select-sm w-auto" id="licFeeService" aria-label="Application type"></select>
+                <span class="small text-muted">
+                    Charged on renewals only: renewal fee, late fines, surcharges. Like any fee line they can depend on the
+                    form's answers and on renewal.daysLate, renewal.monthsLate, renewal.inGrace… (see Formula help).
+                </span>
+                <button type="button" class="btn btn-sm btn-primary-purple ms-auto" id="btnLicFeeAdd"><i class="fa fa-plus me-1"></i>Add renewal fee line</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="licFeeTable">
+                    <thead class="table-light">
+                        <tr><th>Purpose</th><th>Line</th><th>Amount</th><th>Bounds</th><th>Active</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-body border-top">
+                <div class="small text-muted mb-2" id="licFeeOthers"></div>
+                <div class="fw-semibold mb-2">Try the renewal fee</div>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small" for="licFeeTryPurpose">Purpose</label>
+                        <input class="form-control form-control-sm" id="licFeeTryPurpose" value="payment" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small" for="licFeeTryDays">Days late</label>
+                        <input class="form-control form-control-sm" id="licFeeTryDays" type="number" min="0" value="0" />
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small" for="licFeeTryData">Form data (JSON)</label>
+                        <input class="form-control form-control-sm font-monospace" id="licFeeTryData" placeholder='{"rooms": 12, "category": "Hotel"}' />
+                    </div>
+                    <div class="col-12 d-flex align-items-center gap-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="licFeeTryRun">Work out</button>
+                        <div class="small" id="licFeeTryResult"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="licRegister" role="tabpanel" aria-labelledby="licRegisterTab">
+            <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                <select class="form-select form-select-sm w-auto" id="licRegService" aria-label="Application type"></select>
+                <select class="form-select form-select-sm w-auto" id="licRegState" aria-label="Renewal state">
+                    <option value="">Any state</option>
+                    <option value="1">Valid</option>
+                    <option value="2">Renewal open</option>
+                    <option value="3">In grace period</option>
+                    <option value="4">Expired</option>
+                    <option value="5">Not renewable / renewed</option>
+                </select>
+                <input class="form-control form-control-sm w-auto" id="licRegSearch" placeholder="Licence or application number" aria-label="Search" />
+                <button type="button" class="btn btn-sm btn-outline-primary" id="licRegRun" aria-label="Search"><i class="fa fa-search"></i></button>
+                <span class="small text-muted ms-auto" id="licRegCount"></span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="licRegTable">
+                    <thead class="table-light">
+                        <tr><th>Licence</th><th>Application</th><th>Issued</th><th>Valid</th><th>State</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white d-flex gap-2 justify-content-end">
+                <button type="button" class="btn btn-sm btn-light" id="licRegPrev">Previous</button>
+                <button type="button" class="btn btn-sm btn-light" id="licRegNext">Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="licHistoryModal" tabindex="-1" aria-labelledby="licHistoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="licHistoryModalLabel">Licence history</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="licHistoryBody"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="licRulesModal" tabindex="-1" aria-labelledby="licRulesModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="licRulesForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="licRulesModalLabel">Licence rules</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="licService">Application type</label>
+                        <select class="form-select" id="licService" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="licName">Called</label>
+                        <input class="form-control" id="licName" maxlength="200" required placeholder="Trade licence" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="licIssueOn">Recorded (number and validity given)</label>
+                        <select class="form-select" id="licIssueOn">
+                            <option value="1">At final approval</option>
+                            <option value="2">When the licence / certificate is marked generated</option>
+                            <option value="3">When a fee is paid (online, or a bank receipt accepted)</option>
+                            <option value="4">When the workflow finishes (approved / completed)</option>
+                            <option value="5">When a workflow button is taken</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 lic-issue-action">
+                        <label class="form-label" for="licIssueAction">Button key</label>
+                        <input class="form-control font-monospace" id="licIssueAction" maxlength="100" placeholder="issue" />
+                        <div class="form-text">The key of the button that records the licence: a step's action, or an after-end action of an End step (behaviour "Issue the licence / documents", e.g. Generate licence).</div>
+                    </div>
+                    <div class="col-md-6 lic-issue-fee">
+                        <label class="form-label" for="licIssueFee">Fee: payment purpose</label>
+                        <input class="form-control" id="licIssueFee" maxlength="50" placeholder="licence-fee" />
+                        <div class="form-text">Paying this fee records the licence, e.g. the fee paid after approval.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="licPattern">Number pattern</label>
+                        <input class="form-control font-monospace" id="licPattern" maxlength="100" required placeholder="TL/{fy}/{seq:5}" />
+                        <div class="form-text">{seq} or {seq:5} running number (restarts each {year} / {fy}), {year}, {fy} e.g. 2026-27, {service}.</div>
+                    </div>
+
+                    <div class="col-12"><hr class="my-1" /><span class="fw-semibold">Validity</span></div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="licValidity">Valid</label>
+                        <select class="form-select" id="licValidity">
+                            <option value="0">For ever (no renewal)</option>
+                            <option value="1">For a period from issue</option>
+                            <option value="2">Until a fixed date every year</option>
+                            <option value="4">From the application's answers</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 lic-duration">
+                        <label class="form-label" for="licDurationValue">Period</label>
+                        <div class="input-group">
+                            <input class="form-control" id="licDurationValue" type="number" min="1" max="1000" value="1" />
+                            <select class="form-select" id="licDurationUnit" aria-label="Unit">
+                                <option value="3">years</option>
+                                <option value="2">months</option>
+                                <option value="1">days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4 lic-fixed">
+                        <label class="form-label" for="licEndDay">Ends every year on</label>
+                        <div class="input-group">
+                            <input class="form-control" id="licEndDay" type="number" min="1" max="31" value="31" aria-label="Day" />
+                            <select class="form-select" id="licEndMonth" aria-label="Month"></select>
+                        </div>
+                    </div>
+                    <div class="col-md-4 lic-fixed">
+                        <label class="form-label" for="licShortPeriod">Issued fewer than … days before it</label>
+                        <input class="form-control" id="licShortPeriod" type="number" min="0" max="366" placeholder="e.g. 30" />
+                        <div class="form-text">valid to the following year's date instead</div>
+                    </div>
+                    <div class="col-md-4 lic-answers">
+                        <label class="form-label" for="licValidFrom">Starts on <span class="text-muted">(date question, optional)</span></label>
+                        <input class="form-control font-monospace" id="licValidFrom" maxlength="100" placeholder="data.eventStartDate" />
+                        <div class="form-text">Empty: the day it is issued.</div>
+                    </div>
+                    <div class="col-md-4 lic-answers-only">
+                        <label class="form-label" for="licValidTo">Last valid day <span class="text-muted">(date question)</span></label>
+                        <input class="form-control font-monospace" id="licValidTo" maxlength="100" placeholder="data.eventEndDate" />
+                    </div>
+                    <div class="col-md-4 lic-answers-only">
+                        <label class="form-label" for="licDurationField">or how long <span class="text-muted">(number question, in the period's unit)</span></label>
+                        <input class="form-control font-monospace" id="licDurationField" maxlength="100" placeholder="data.daysRequested" />
+                        <div class="form-text">Neither answered: the period, if set.</div>
+                    </div>
+                    <div class="col-md-4 lic-answers">
+                        <label class="form-label" for="licMaxDays">Longest validity <span class="text-muted">(days, optional)</span></label>
+                        <input class="form-control" id="licMaxDays" type="number" min="1" max="36600" placeholder="e.g. 30" />
+                    </div>
+                    <div class="col-12 lic-answers">
+                        <label class="form-label">Period by answer <span class="text-muted">(optional; the first that holds wins)</span></label>
+                        <div id="licValidityRules"></div>
+                    </div>
+
+                    <div class="col-12 lic-renewal"><hr class="my-1" /><span class="fw-semibold">Renewal</span></div>
+                    <div class="col-md-4 lic-renewal">
+                        <label class="form-label" for="licOpens">Opens … days before expiry</label>
+                        <input class="form-control" id="licOpens" type="number" min="0" max="366" placeholder="Any time" />
+                        <div class="input-group input-group-sm mt-1">
+                            <span class="input-group-text">or on day</span>
+                            <input class="form-control" id="licOpensDay" type="number" min="1" max="31" placeholder="1" aria-label="Day of the month renewal opens" />
+                            <span class="input-group-text">of the month</span>
+                            <input class="form-control" id="licOpensMonths" type="number" min="0" max="36" placeholder="N" aria-label="Months before the expiry month" />
+                            <span class="input-group-text">months before</span>
+                        </div>
+                        <div class="form-text">E.g. day 1, 2 months before: from 1 January for a 31 March expiry. Wins over the days.</div>
+                    </div>
+                    <div class="col-md-4 lic-renewal">
+                        <label class="form-label" for="licGrace">Grace period (days after expiry)</label>
+                        <input class="form-control" id="licGrace" type="number" min="0" max="3660" value="0" />
+                        <div class="input-group input-group-sm mt-1">
+                            <span class="input-group-text">or to day</span>
+                            <input class="form-control" id="licGraceDay" type="number" min="1" max="31" placeholder="last" aria-label="Day of the month the grace period ends" />
+                            <span class="input-group-text">of the month</span>
+                            <input class="form-control" id="licGraceMonths" type="number" min="0" max="120" placeholder="N" aria-label="Months after the expiry month" />
+                            <span class="input-group-text">months after</span>
+                        </div>
+                        <div class="form-text">Late fines and other renewal charges: the Renewal fees tab.</div>
+                    </div>
+                    <div class="col-md-4 lic-renewal">
+                        <label class="form-label" for="licStart">Renewed validity starts</label>
+                        <select class="form-select" id="licStart">
+                            <option value="1">The day after the old expiry</option>
+                            <option value="2">The day the renewal is issued</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 lic-renewal">
+                        <label class="form-label" for="licMode">The holder renews with</label>
+                        <select class="form-select" id="licMode">
+                            <option value="1">The same form, prefilled</option>
+                            <option value="2">A renewal form, prefilled</option>
+                            <option value="3">Only the renewal fee</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8 lic-renewal lic-mode-form">
+                        <label class="form-label" for="licRenewalForm">Renewal form</label>
+                        <select class="form-select" id="licRenewalForm"></select>
+                        <div class="form-text">Answers carry over where its questions have the same names. Give the form its own application type and workflow; the renewal is recorded under these rules.</div>
+                    </div>
+                    <div class="col-md-8 lic-renewal lic-mode-fee">
+                        <label class="form-label" for="licFeePurpose">Renewal fee: payment purpose</label>
+                        <input class="form-control" id="licFeePurpose" maxlength="50" placeholder="renewal" />
+                        <div class="form-text">Set its lines on the Renewal fees tab with this purpose. Once paid, the licence is renewed without a form or an officer.</div>
+                    </div>
+                    <div class="col-12 lic-renewal small text-muted lic-mode-same">
+                        Renewal applications carry data.isRenewal = true: use a Condition step to send them a shorter way.
+                    </div>
+                    <div class="col-md-6 lic-renewal">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="licAfterGrace" />
+                            <label class="form-check-label" for="licAfterGrace">Still renewable after the grace period (late); otherwise a new application is needed</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 lic-renewal">
+                        <label class="form-label" for="licReminders">Remind the holder … days before expiry</label>
+                        <input class="form-control" id="licReminders" maxlength="100" placeholder="30,7,1" />
+                    </div>
+                    <div class="col-md-6 lic-renewal">
+                        <label class="form-label" for="licRenewalNumbering">A renewal's number</label>
+                        <select class="form-select" id="licRenewalNumbering">
+                            <option value="1">A new number (the old one is kept as the earlier number)</option>
+                            <option value="2">The same number (the next version; only the validity changes)</option>
+                            <option value="3">The old number rewritten (pattern below)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 lic-renewal">
+                        <label class="form-label" for="licRenewalFields">A renewal may change only <span class="text-muted">(question names)</span></label>
+                        <input class="form-control font-monospace" id="licRenewalFields" maxlength="2000" placeholder="mobile, email, purposes" />
+                        <div class="form-text">Empty: every question. The others keep the licence's answers.</div>
+                    </div>
+
+                    <div class="col-12"><hr class="my-1" /><span class="fw-semibold">Changes and earlier licences</span></div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="licAmend" />
+                            <label class="form-check-label" for="licAmend">The holder may ask to change the licence (Request change)</label>
+                        </div>
+                        <div class="form-check lic-amend">
+                            <input class="form-check-input" type="checkbox" id="licAmendDue" />
+                            <label class="form-check-label" for="licAmendDue">Also while it is due for renewal</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 lic-amend">
+                        <label class="form-label" for="licAmendFields">A change may change only <span class="text-muted">(question names)</span></label>
+                        <input class="form-control font-monospace" id="licAmendFields" maxlength="2000" placeholder="address, purposes" />
+                        <div class="form-text">One request at a time; approved, the licence gets a new version with the same number and validity.</div>
+                    </div>
+                    <div class="col-md-6 lic-amend">
+                        <label class="form-label" for="licAmendTypeField">Type of change question <span class="text-muted">(optional)</span></label>
+                        <input class="form-control font-monospace" id="licAmendTypeField" maxlength="100" placeholder="changeType" />
+                        <div class="form-text">Where the holder chooses what changes (one or several). Each type below opens only its questions.</div>
+                    </div>
+                    <div class="col-md-6 lic-amend">
+                        <label class="form-label mb-1">Types of change</label>
+                        <div id="licAmendTypes"></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="licAmendTypeAdd"><i class="fa fa-plus me-1"></i>Type of change</button>
+                        <div class="form-text">E.g. <code>name</code> → tradeName, ownerName; <code>premises</code> → address, premisesPhoto. The questions above stay open for every type.</div>
+                    </div>
+                    <div class="col-md-6 lic-renewal">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="licExtend" />
+                            <label class="form-check-label" for="licExtend">The holder may ask to extend it before it expires (Request extension)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 lic-extend">
+                        <label class="form-label" for="licExtendFields">An extension may change only <span class="text-muted">(question names)</span></label>
+                        <input class="form-control font-monospace" id="licExtendFields" maxlength="2000" placeholder="extendTo, reason" />
+                    </div>
+                    <div class="col-md-4 lic-extend">
+                        <label class="form-label" for="licExtendTo">Extended to <span class="text-muted">(date question)</span></label>
+                        <input class="form-control font-monospace" id="licExtendTo" maxlength="100" placeholder="extendTo" />
+                    </div>
+                    <div class="col-md-4 lic-extend">
+                        <label class="form-label" for="licExtendDays">or days asked for <span class="text-muted">(number question)</span></label>
+                        <input class="form-control font-monospace" id="licExtendDays" maxlength="100" placeholder="extraDays" />
+                    </div>
+                    <div class="col-md-4 lic-extend">
+                        <label class="form-label" for="licExtendCount">At most … extensions</label>
+                        <input class="form-control" id="licExtendCount" type="number" min="1" max="100" placeholder="Any number" />
+                    </div>
+                    <div class="col-md-4 lic-extend">
+                        <label class="form-label" for="licExtendMax">Longest extension <span class="text-muted">(days)</span></label>
+                        <input class="form-control" id="licExtendMax" type="number" min="1" max="36600" placeholder="No limit" />
+                    </div>
+                    <div class="col-md-8 lic-extend">
+                        <label class="form-label" for="licExtendMaxField">or the longest from an answer <span class="text-muted">(number question; the smaller wins)</span></label>
+                        <input class="form-control font-monospace" id="licExtendMaxField" maxlength="100" placeholder="data.maxExtensionDays" />
+                    </div>
+                    <div class="col-12 small text-muted lic-extend">
+                        Extension requests carry data.isExtension = true, data.extensionCurrentValidTo and data.extensionMaxDays: route them to
+                        their own step with a Condition, and let the form check the date (e.g. a validator with diffDays). Approved
+                        (recorded like the licence), the licence keeps its number and is valid until the date asked for, at most the longest extension later.
+                    </div>
+                    <div class="col-12"><hr class="my-1" /><span class="fw-semibold">Earlier and migrated licences</span></div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="licExisting">Earlier licence number question <span class="text-muted">(optional)</span></label>
+                        <input class="form-control font-monospace" id="licExisting" maxlength="100" placeholder="oldLicenceNumber" />
+                        <div class="form-text">The form question where the applicant enters the number of a licence issued before (in the old system or here).</div>
+                    </div>
+                    <div class="col-md-6 lic-earlier">
+                        <div class="form-check mt-4">
+                            <input class="form-check-input" type="checkbox" id="licEarlierMustMatch" />
+                            <label class="form-check-label" for="licEarlierMustMatch">The number must be in the records (all old licences were imported): refuse any other</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 lic-earlier">
+                        <label class="form-label" for="licMigratedNumbering">A number found in the records <span class="text-muted">(imported, or issued here)</span></label>
+                        <select class="form-select" id="licMigratedNumbering">
+                            <option value="2">Keep the same number</option>
+                            <option value="3">Rewrite it (e.g. keep its serial, change the year)</option>
+                            <option value="1">Give a new number</option>
+                        </select>
+                        <div class="form-text">The application continues that licence: validity as a renewal, carried values, data.isRenewal and data.earlierLicenceFound are true.</div>
+                    </div>
+                    <div class="col-md-6 lic-earlier">
+                        <label class="form-label" for="licEarlierNumbering">A number not in the records</label>
+                        <select class="form-select" id="licEarlierNumbering">
+                            <option value="2">Keep the same number</option>
+                            <option value="3">Rewrite it (e.g. keep its serial, change the year)</option>
+                            <option value="1">Give a new number</option>
+                        </select>
+                        <div class="form-text">Validity from the rules, from the day it is recorded. A new number remembers the one entered (searchable, verifiable).</div>
+                    </div>
+                    <div class="col-md-6 lic-reformat">
+                        <label class="form-label" for="licReformat">Rewritten number <span class="text-muted">(pattern)</span></label>
+                        <input class="form-control font-monospace" id="licReformat" maxlength="100" placeholder="TL/{fy}/{oldseq}" />
+                        <div class="form-text">{old} the whole earlier number, {oldseq} or {oldseq:5} its serial, {year}, {fy}, {service}. TL/2019/00123 → TL/2026-27/00123.</div>
+                    </div>
+                    <div class="col-md-6 lic-reformat">
+                        <label class="form-label" for="licOldSerial">Serial in an earlier number <span class="text-muted">(optional regular expression)</span></label>
+                        <input class="form-control font-monospace" id="licOldSerial" maxlength="200" placeholder="(\d+)$  or  /(?&lt;seq&gt;\d+)/" />
+                        <div class="form-text">Empty: its last digits. Group "seq", or the first group, is the serial.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label mb-1">Values carried from one licence version to the next <span class="text-muted">(optional)</span></label>
+                        <div id="licCarried"></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="licCarriedAdd"><i class="fa fa-plus me-1"></i>Carried value</button>
+                        <div class="form-text">E.g. renewalAmount from reports.assessment.amount: each version takes it from the application when answered, otherwise
+                            keeps the earlier version's. Read as licence.values.renewalAmount in templates and officer formulas, data.licenceValues.renewalAmount on the renewal form; the Register shows its history.</div>
+                    </div>
+
+                    <div class="col-12"><hr class="my-1" /><span class="fw-semibold">Document (PDF the holder and officers download)</span></div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="licDocTemplate">Template</label>
+                        <select class="form-select lic-template-select" id="licDocTemplate"></select>
+                        <div class="form-text">Designed on the Templates tab. None: the view below, or the standard certificate.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="licDocView">Document view <span class="text-muted">(developers)</span></label>
+                        <input class="form-control font-monospace" id="licDocView" maxlength="300" placeholder="~/Views/Certificates/_pvTradeLicence.cshtml" />
+                        <div class="form-text">A Razor partial view (model LicenceDocumentModel), instead of a template.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Variants by answer <span class="text-muted">(optional)</span></label>
+                        <div id="licVariants"></div>
+                        <div class="form-text">The first that holds gives the title and / or template, e.g. Non-Encumbrance Certificate when encumbrance is No. Chosen when it is recorded.</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="licDocSize">Page</label>
+                        <select class="form-select" id="licDocSize">
+                            <option value="A4">A4</option><option value="A3">A3</option><option value="A5">A5</option>
+                            <option value="Letter">Letter</option><option value="Legal">Legal</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="licDocLandscape">Orientation</label>
+                        <select class="form-select" id="licDocLandscape">
+                            <option value="false">Portrait</option><option value="true">Landscape</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="licDocLabel">Download button</label>
+                        <input class="form-control" id="licDocLabel" maxlength="100" placeholder="Download trade licence" />
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="licActive" checked />
+                            <label class="form-check-label" for="licActive">Active (licences are recorded)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-danger small py-2 mt-3 d-none" id="licRulesError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary-purple">Save rules</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="docTypeModal" tabindex="-1" aria-labelledby="docTypeModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="docTypeForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="docTypeModalLabel">Document</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="docService">Application type</label>
+                        <select class="form-select" id="docService" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="docName">Called</label>
+                        <input class="form-control" id="docName" maxlength="200" required placeholder="Identity card" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="docKey">Key</label>
+                        <input class="form-control font-monospace" id="docKey" maxlength="50" required placeholder="id-card" />
+                        <div class="form-text">Lower case, digits, - and _; cannot change.</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="docOrder">Order</label>
+                        <input class="form-control" id="docOrder" type="number" value="0" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="docIssueOn">Issued</label>
+                        <select class="form-select" id="docIssueOn">
+                            <option value="6">With the licence (right after it is recorded)</option>
+                            <option value="1">At final approval</option>
+                            <option value="2">When the licence / certificate is marked generated</option>
+                            <option value="3">When a fee is paid</option>
+                            <option value="4">When the workflow finishes (approved / completed)</option>
+                            <option value="5">When a workflow button is taken</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 doc-issue-fee">
+                        <label class="form-label" for="docIssueFee">Fee: payment purpose</label>
+                        <input class="form-control" id="docIssueFee" maxlength="50" placeholder="permit-fee" />
+                    </div>
+                    <div class="col-md-6 doc-issue-action">
+                        <label class="form-label" for="docIssueAction">Button key</label>
+                        <input class="form-control font-monospace" id="docIssueAction" maxlength="100" placeholder="issueTransitPermit" />
+                        <div class="form-text">A step's action, or an after-end action of an End step (behaviour "Issue the licence / documents").</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Only when <span class="text-muted">(optional)</span></label>
+                        <div class="input-group">
+                            <input class="form-control font-monospace" id="docCondField" maxlength="200" placeholder="data.needsTransitPermit" aria-label="Question" />
+                            <select class="form-select" id="docCondNot" style="max-width: 9rem;" aria-label="Is or is not">
+                                <option value="false">is</option><option value="true">is not</option>
+                            </select>
+                            <input class="form-control" id="docCondValues" maxlength="500" placeholder="Yes (several: comma-separated; empty: answered)" aria-label="Values" />
+                        </div>
+                        <div class="form-text">A form answer (data.x or x), an officer report's answer (reports.&lt;report name&gt;.x) or application.type.</div>
+                    </div>
+
+                    <div class="col-12"><hr class="my-1" /><span class="fw-semibold">Number and validity</span></div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="docNumbering">Number</label>
+                        <select class="form-select" id="docNumbering">
+                            <option value="1">Its own running number</option>
+                            <option value="2">The licence's number</option>
+                            <option value="3">No number</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8 doc-pattern">
+                        <label class="form-label" for="docPattern">Number pattern</label>
+                        <input class="form-control font-monospace" id="docPattern" maxlength="100" placeholder="IDC/{fy}/{seq:5}" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="docValidity">Valid</label>
+                        <select class="form-select" id="docValidity">
+                            <option value="3">As long as the licence</option>
+                            <option value="0">For ever</option>
+                            <option value="1">For a period from issue</option>
+                            <option value="2">Until a fixed date every year</option>
+                            <option value="4">From the application's answers</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 doc-duration">
+                        <label class="form-label" for="docDurationValue">Period</label>
+                        <div class="input-group">
+                            <input class="form-control" id="docDurationValue" type="number" min="1" max="1000" value="1" />
+                            <select class="form-select" id="docDurationUnit" aria-label="Unit">
+                                <option value="3">years</option><option value="2">months</option><option value="1">days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4 doc-fixed">
+                        <label class="form-label" for="docEndDay">Ends every year on</label>
+                        <div class="input-group">
+                            <input class="form-control" id="docEndDay" type="number" min="1" max="31" value="31" aria-label="Day" />
+                            <select class="form-select" id="docEndMonth" aria-label="Month"></select>
+                        </div>
+                    </div>
+                    <div class="col-md-4 doc-answers">
+                        <label class="form-label" for="docValidFrom">Starts on <span class="text-muted">(date question, optional)</span></label>
+                        <input class="form-control font-monospace" id="docValidFrom" maxlength="100" placeholder="data.eventStartDate" />
+                        <div class="form-text">Empty: the day it is issued.</div>
+                    </div>
+                    <div class="col-md-4 doc-answers-only">
+                        <label class="form-label" for="docValidTo">Last valid day <span class="text-muted">(date question)</span></label>
+                        <input class="form-control font-monospace" id="docValidTo" maxlength="100" placeholder="data.eventEndDate" />
+                    </div>
+                    <div class="col-md-4 doc-answers-only">
+                        <label class="form-label" for="docDurationField">or how long <span class="text-muted">(number question, in the period's unit)</span></label>
+                        <input class="form-control font-monospace" id="docDurationField" maxlength="100" placeholder="data.daysRequested" />
+                        <div class="form-text">Neither answered: the period, if set.</div>
+                    </div>
+                    <div class="col-md-4 doc-answers">
+                        <label class="form-label" for="docMaxDays">Longest validity <span class="text-muted">(days, optional)</span></label>
+                        <input class="form-control" id="docMaxDays" type="number" min="1" max="36600" placeholder="e.g. 30" />
+                    </div>
+                    <div class="col-12 doc-answers">
+                        <label class="form-label">Period by answer <span class="text-muted">(optional; the first that holds wins)</span></label>
+                        <div id="docValidityRules"></div>
+                    </div>
+                    <div class="col-12 small text-muted doc-with-licence">Using the licence's number or validity, the document is issued with the licence.</div>
+
+                    <div class="col-12"><hr class="my-1" /><span class="fw-semibold">Layout</span></div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="docTemplate">Template</label>
+                        <select class="form-select lic-template-select" id="docTemplate"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="docView">Document view <span class="text-muted">(developers)</span></label>
+                        <input class="form-control font-monospace" id="docView" maxlength="300" placeholder="~/Views/Certificates/_pvIdCard.cshtml" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Variants by answer <span class="text-muted">(optional)</span></label>
+                        <div id="docVariants"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="docSize">Page</label>
+                        <select class="form-select" id="docSize">
+                            <option value="">As the template</option><option value="A4">A4</option><option value="A5">A5</option><option value="A3">A3</option>
+                            <option value="Letter">Letter</option><option value="Legal">Legal</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="docLandscape">Orientation</label>
+                        <select class="form-select" id="docLandscape"><option value="false">Portrait</option><option value="true">Landscape</option></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="docLabel">Download button</label>
+                        <input class="form-control" id="docLabel" maxlength="100" placeholder="Download identity card" />
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="docApplicant" checked />
+                            <label class="form-check-label" for="docApplicant">The applicant may download it (otherwise officers only, e.g. an approval sheet)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="docActive" checked />
+                            <label class="form-check-label" for="docActive">Active (issued)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-danger small py-2 mt-3 d-none" id="docTypeError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary-purple">Save document</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="tplModal" tabindex="-1" aria-labelledby="tplModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-scrollable">
+        <form class="modal-content" id="tplForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="tplModalLabel">Template</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="tplName">Name</label>
+                        <input class="form-control" id="tplName" maxlength="200" required placeholder="Encumbrance certificate" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="tplCode">Code</label>
+                        <input class="form-control font-monospace" id="tplCode" maxlength="50" required placeholder="ec-certificate" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="tplSize">Page</label>
+                        <select class="form-select" id="tplSize">
+                            <option value="A4">A4</option><option value="A5">A5</option><option value="A3">A3</option><option value="Letter">Letter</option><option value="Legal">Legal</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="tplLandscape">Orientation</label>
+                        <select class="form-select" id="tplLandscape"><option value="false">Portrait</option><option value="true">Landscape</option></select>
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="tplActive" checked />
+                            <label class="form-check-label" for="tplActive">Active</label>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="d-flex flex-wrap gap-2 align-items-end mb-2">
+                            <div>
+                                <label class="form-label small mb-0" for="tplFieldService">Insert a question of</label>
+                                <select class="form-select form-select-sm" id="tplFieldService"></select>
+                            </div>
+                            <div>
+                                <label class="form-label small mb-0" for="tplSnippet">or a snippet</label>
+                                <select class="form-select form-select-sm" id="tplSnippet"></select>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 mb-2" id="tplFields"></div>
+                        <label class="form-label fw-semibold" for="tplBody">Body (HTML with placeholders)</label>
+                        <textarea class="form-control font-monospace small" id="tplBody" rows="22" spellcheck="false" required></textarea>
+                        <div class="form-text">
+                            {{ data.question }} prints an answer; {{ data.date | day }}, {{ total | money }}, {{ total | rupees_in_words }};
+                            {% if data.type == "NEC" %}…{% else %}…{% endif %}; {% for row in data.plots %}…{% endfor %}.
+                            Use tables for layout (the PDF tool is an older browser). See docs/licensing_module.md (Templates).
+                        </div>
+                        <label class="form-label mt-2" for="tplCss">Styles <span class="text-muted">(optional CSS)</span></label>
+                        <textarea class="form-control font-monospace small" id="tplCss" rows="6" spellcheck="false" placeholder=".title { font-size: 22px; text-align: center; }"></textarea>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="d-flex gap-2 align-items-end mb-2">
+                            <div class="flex-grow-1">
+                                <label class="form-label small mb-0" for="tplApp">Preview with application</label>
+                                <input class="form-control form-control-sm" id="tplApp" maxlength="100" placeholder="Application number (empty: no answers)" />
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="tplPreview"><i class="fa fa-eye me-1"></i>Preview</button>
+                        </div>
+                        <div class="alert alert-warning small py-1 d-none" id="tplPreviewError" role="alert"></div>
+                        <iframe id="tplFrame" title="Template preview" sandbox="" class="w-100 border rounded bg-white" style="height: 640px;"></iframe>
+                    </div>
+                </div>
+                <div class="alert alert-danger small py-2 mt-3 d-none" id="tplError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary-purple">Save template</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Fee line dialog (PaymentSettings/FeeForm, shared with Payments → Fees) *@
+<div class="modal fade" id="licFeeModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content" id="licFeeFormContainer"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/payments/fee-line-dialog.js" asp-append-version="true"></script>
+    <script src="~/js/licensing/licences-documents.js" asp-append-version="true"></script>
+    <script src="~/js/licensing/licences-admin.js" asp-append-version="true"></script>
+}

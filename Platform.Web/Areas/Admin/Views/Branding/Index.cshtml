@@ -1,0 +1,167 @@
+@model Platform.Application.DTOs.SiteBrandingSaveDto
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = "Branding";
+    var current = ViewData["Branding"] as Platform.Application.DTOs.SiteBrandingDto ?? new Platform.Application.DTOs.SiteBrandingDto();
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/branding/branding.css" asp-append-version="true" />
+}
+
+<div class="brand-page">
+    <div class="mb-3">
+        <h4 class="mb-0 fw-semibold">Branding</h4>
+        <div class="text-muted small">The name, department, footer and logo every page shows: the sidebar, the browser tab, the footer and the sign-in page.</div>
+    </div>
+
+    @if (TempData["Success"] is string saved)
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2"><i class="fa fa-circle-check"></i>@saved</div>
+    }
+
+    <form method="post" enctype="multipart/form-data" id="brandForm" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <section class="brand-card">
+                    <h6 class="brand-card-title"><i class="fa fa-image"></i>Logo</h6>
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <div class="brand-logo-tile" id="brandLogoTile">
+                            @if (current.HasLogo)
+                            {
+                                <img src="/Branding/Logo?v=@current.Version" alt="Current logo" id="brandLogoImg" />
+                            }
+                            else
+                            {
+                                <span id="brandLogoInitials">@current.Initials</span>
+                            }
+                        </div>
+                        <div class="flex-grow-1">
+                            <label class="brand-drop" for="brandLogoFile">
+                                <i class="fa fa-cloud-arrow-up"></i>
+                                <span><strong>Choose a logo</strong> or drop it here</span>
+                                <small>PNG, JPG, WebP or SVG · up to 512 KB · square works best</small>
+                            </label>
+                            <input type="file" name="logo" id="brandLogoFile" class="d-none" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+                            <span class="text-danger small d-block" data-valmsg-for="logo">@Html.ValidationMessage("logo")</span>
+                            @if (current.HasLogo)
+                            {
+                                <div class="form-check mt-2">
+                                    <input asp-for="RemoveLogo" class="form-check-input" id="brandRemoveLogo" />
+                                    <label class="form-check-label small" for="brandRemoveLogo">Remove the logo and show the initials</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-sm-4">
+                            <label asp-for="LogoInitials" class="form-label">Initials</label>
+                            <input asp-for="LogoInitials" class="form-control text-uppercase" maxlength="3" placeholder="@current.Initials" data-preview="initials" />
+                            <div class="form-text">Shown while no logo is uploaded.</div>
+                            <span asp-validation-for="LogoInitials" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="brand-card">
+                    <h6 class="brand-card-title"><i class="fa fa-signature"></i>Names</h6>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="ShortName" class="form-label">Short name <span class="text-danger">*</span></label>
+                            <input asp-for="ShortName" class="form-control" maxlength="60" data-preview="short" />
+                            <div class="form-text">Sidebar heading and sign-in page title.</div>
+                            <span asp-validation-for="ShortName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Tagline" class="form-label">Tagline</label>
+                            <input asp-for="Tagline" class="form-control" maxlength="120" data-preview="tagline" />
+                            <div class="form-text">Under the short name in the sidebar.</div>
+                            <span asp-validation-for="Tagline" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="FullName" class="form-label">Full name</label>
+                            <input asp-for="FullName" class="form-control" maxlength="200" data-preview="full" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="DepartmentName" class="form-label">Department</label>
+                            <input asp-for="DepartmentName" class="form-control" maxlength="200" data-preview="department" />
+                            <div class="form-text">At the bottom of the sidebar and on the sign-in page.</div>
+                            <span asp-validation-for="DepartmentName" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="brand-card">
+                    <h6 class="brand-card-title"><i class="fa fa-right-to-bracket"></i>Sign-in page</h6>
+                    <label asp-for="LoginDescription" class="form-label">Description</label>
+                    <textarea asp-for="LoginDescription" class="form-control" rows="3" maxlength="1000" data-preview="description"></textarea>
+                    <div class="form-text">A few lines on what the system is for.</div>
+                    <span asp-validation-for="LoginDescription" class="text-danger small"></span>
+                </section>
+
+                <section class="brand-card">
+                    <h6 class="brand-card-title"><i class="fa fa-window-maximize"></i>Browser tab &amp; footer</h6>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="BrowserTitle" class="form-label">Browser title</label>
+                            <input asp-for="BrowserTitle" class="form-control" maxlength="120" placeholder="Short name - tagline" data-preview="title" />
+                            <span asp-validation-for="BrowserTitle" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="FooterText" class="form-label">Footer</label>
+                            <div class="input-group">
+                                <span class="input-group-text">&copy; @DateTime.Now.Year</span>
+                                <input asp-for="FooterText" class="form-control" maxlength="200" placeholder="Short name. All rights reserved." data-preview="footer" />
+                            </div>
+                            <span asp-validation-for="FooterText" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="brand-preview-wrap">
+                    <div class="small text-muted fw-semibold text-uppercase mb-2">Live preview</div>
+
+                    <div class="brand-preview-browser">
+                        <div class="brand-preview-tab"><span class="brand-preview-favicon"></span><span data-show="title"></span></div>
+                    </div>
+
+                    <div class="brand-preview-sidebar">
+                        <div class="brand-preview-brand">
+                            <div class="brand-preview-mark" data-show="mark"></div>
+                            <div class="min-w-0">
+                                <div class="brand-preview-short" data-show="short"></div>
+                                <div class="brand-preview-tagline" data-show="tagline"></div>
+                            </div>
+                        </div>
+                        <div class="brand-preview-nav"><span></span><span></span><span></span></div>
+                        <div class="brand-preview-dept" data-show="department"></div>
+                    </div>
+
+                    <div class="brand-preview-login">
+                        <div class="brand-preview-mark brand-preview-mark-lg" data-show="mark"></div>
+                        <div class="brand-preview-login-title" data-show="short"></div>
+                        <div class="brand-preview-login-full" data-show="full"></div>
+                        <div class="brand-preview-login-text"><strong data-show="department"></strong> <span data-show="description"></span></div>
+                    </div>
+
+                    <div class="brand-preview-footer">&copy; @DateTime.Now.Year <span data-show="footer"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="brand-actions">
+            <a href="/Admin/Branding" class="btn btn-light">Discard changes</a>
+            <button type="submit" class="btn btn-primary-purple"><i class="fa fa-floppy-disk me-1"></i>Save branding</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/branding/branding.js" asp-append-version="true"></script>
+}

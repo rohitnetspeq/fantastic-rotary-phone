@@ -1,0 +1,225 @@
+@model Platform.Application.DTOs.PaymentMerchantFormDto
+@*
+    Gateway account dialog (PaymentSettings/MerchantForm). payment-settings.js parses it for unobtrusive validation,
+    shows the fields of the chosen gateway (.pay-gw-N) and posts it to SaveMerchant. The application types it collects
+    for are ticked (ServiceCodes); a type already paying into another account cannot be ticked.
+*@
+@{
+    var choices = ViewData["ServiceChoices"] as List<Platform.Application.DTOs.PaymentServiceChoiceDto> ?? new();
+    var isNew = Model.Id == null;
+    string Stored(bool has, string missing) => has ? "Stored. Leave empty to keep it." : missing;
+}
+<form method="post" action="/Admin/PaymentSettings/SaveMerchant" id="payMerchantForm" data-live-confirm="Save this account in LIVE mode? Real money will be collected.">
+    <div class="modal-header">
+        <h5 class="modal-title">@(isNew ? "Add gateway account" : "Edit gateway account")</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.Id)
+        @Html.HiddenFor(m => m.HasSecret)
+        @Html.HiddenFor(m => m.HasWebhookSecret)
+        @Html.HiddenFor(m => m.HasEncryptionKey)
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="DisplayName" class="form-label"></label>
+                <input asp-for="DisplayName" class="form-control" maxlength="200" placeholder="Social Welfare Department, Sikkim" />
+                <span asp-validation-for="DisplayName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ServiceCode" class="form-label"></label>
+                <input asp-for="ServiceCode" class="form-control text-uppercase" maxlength="50" readonly="@(!isNew)"
+                       placeholder="@(isNew ? "Optional: the first application type ticked" : "")" />
+                <div class="form-text">@(isNew ? "Names the account in its webhook URL; cannot be changed later." : "Fixed: it is in the webhook URL given to the gateway.")</div>
+                <span asp-validation-for="ServiceCode" class="text-danger small"></span>
+            </div>
+
+            @* The application types (and their forms) whose fees are paid into this account *@
+            <div class="col-12">
+                <div class="d-flex align-items-center mb-1">
+                    <span class="form-label mb-0">Collects the fees of</span>
+                    <input type="search" class="form-control form-control-sm w-auto ms-auto pay-service-filter" placeholder="Filter" aria-label="Filter application types" />
+                </div>
+                <div class="border rounded p-2 pay-service-list" style="max-height: 14rem; overflow-y: auto;">
+                    @if (choices.Count == 0)
+                    {
+                        <div class="small text-muted">No application types found. Use "Other codes" below.</div>
+                    }
+                    @foreach (var choice in choices)
+                    {
+                        var id = "payService_" + choice.Code;
+                        var ticked = Model.ServiceCodes.Contains(choice.Code, StringComparer.OrdinalIgnoreCase);
+                        <div class="form-check pay-service-choice" data-search="@($"{choice.Name} {choice.Code} {choice.FormName}".ToLowerInvariant())">
+                            <input class="form-check-input" type="checkbox" name="ServiceCodes" value="@choice.Code" id="@id"
+                                   checked="@ticked" disabled="@(choice.OtherAccount != null && !ticked)" />
+                            <label class="form-check-label small" for="@id">
+                                <span class="fw-medium">@choice.Name</span> <span class="text-muted">· @choice.Code</span>
+                                <span class="d-block text-muted">
+                                    Form: @(choice.FormName ?? "any form (default application type)")
+                                    @if (choice.OtherAccount != null && !ticked)
+                                    {
+                                        <span class="text-warning-emphasis">· pays into "@choice.OtherAccount"</span>
+                                    }
+                                </span>
+                            </label>
+                        </div>
+                    }
+                </div>
+                <span asp-validation-for="ServiceCodes" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DefaultEmail" class="form-label"></label>
+                <input asp-for="DefaultEmail" class="form-control" maxlength="200" placeholder="payments@department.gov.in" />
+                <span asp-validation-for="DefaultEmail" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DefaultPhone" class="form-label"></label>
+                <input asp-for="DefaultPhone" class="form-control" maxlength="20" placeholder="9800000000" />
+                <span asp-validation-for="DefaultPhone" class="text-danger small"></span>
+            </div>
+            <div class="col-12 form-text mt-0">
+                Sent to the gateway when the application has no answer to the payer's email / mobile question (Fees →
+                Payer details) and the payer's profile has none. Easebuzz needs both.
+            </div>
+            <div class="col-12">
+                <label asp-for="OtherServiceCodes" class="form-label"></label>
+                <input asp-for="OtherServiceCodes" class="form-control text-uppercase" maxlength="500" placeholder="e.g. DUES_PAYMENT, SURVEY_FEE" />
+                <div class="form-text">Only for pages that offer the payment box with their own service code (not an application type).</div>
+                <span asp-validation-for="OtherServiceCodes" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Gateway" class="form-label"></label>
+                <select asp-for="Gateway" class="form-select pay-gateway-select">
+                    <option value="1">Easebuzz</option>
+                    <option value="2">Razorpay</option>
+                    <option value="3">BillDesk</option>
+                    <option value="10">Other bank (configured API)</option>
+                </select>
+                <span asp-validation-for="Gateway" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Environment" class="form-label"></label>
+                <select asp-for="Environment" class="form-select">
+                    <option value="0">Test (sandbox / UAT)</option>
+                    <option value="1">Live</option>
+                </select>
+                <span asp-validation-for="Environment" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="MerchantKey" class="form-label" data-gw-label-1="Merchant key" data-gw-label-2="Key id" data-gw-label-3="Merchant id (mercid)" data-gw-label-10="Merchant id"></label>
+                <input asp-for="MerchantKey" class="form-control" maxlength="100" autocomplete="off" />
+                <span asp-validation-for="MerchantKey" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Secret" class="form-label" data-gw-label-1="Salt" data-gw-label-2="Key secret" data-gw-label-3="Signing key (HMAC secret)" data-gw-label-10="Secret key, {secret} (only if the bank gave one)">Secret</label>
+                <input asp-for="Secret" type="password" class="form-control" autocomplete="new-password" value="" />
+                <div class="form-text pay-secret-hint">@Stored(Model.HasSecret, "Required.")</div>
+                <span asp-validation-for="Secret" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 pay-gw pay-gw-2">
+                <label asp-for="WebhookSecret" class="form-label"></label>
+                <input asp-for="WebhookSecret" type="password" class="form-control" autocomplete="new-password" value="" />
+                <div class="form-text pay-secret-hint">@Stored(Model.HasWebhookSecret, "Set the same secret on the Razorpay webhook.")</div>
+                <span asp-validation-for="WebhookSecret" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 pay-gw pay-gw-3 pay-gw-10">
+                <label asp-for="ClientId" class="form-label" data-gw-label-3="Client id" data-gw-label-10="Client id, {clientId} (optional)"></label>
+                <input asp-for="ClientId" class="form-control" maxlength="100" />
+                <span asp-validation-for="ClientId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 pay-gw pay-gw-3">
+                <label asp-for="SigningKeyId" class="form-label">Signing key id (kid) <span class="text-muted">(if issued)</span></label>
+                <input asp-for="SigningKeyId" class="form-control" maxlength="100" />
+                <span asp-validation-for="SigningKeyId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 pay-gw pay-gw-3 pay-gw-10">
+                <label asp-for="EncryptionKey" class="form-label" data-gw-label-3="Encryption key (symmetric JOSE only)" data-gw-label-10="Encryption key, {secret2} (only if the bank gave one)">Encryption key</label>
+                <input asp-for="EncryptionKey" type="password" class="form-control" autocomplete="new-password" maxlength="64" value="" />
+                @if (Model.HasEncryptionKey)
+                {
+                    <div class="form-check mt-1">
+                        <input asp-for="ClearEncryptionKey" class="form-check-input" type="checkbox" />
+                        <label asp-for="ClearEncryptionKey" class="form-check-label small">Remove the stored key (sign only, HMAC)</label>
+                    </div>
+                }
+                <span asp-validation-for="EncryptionKey" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 pay-gw pay-gw-3">
+                <label asp-for="EncryptionKeyId" class="form-label">Encryption key id (kid) <span class="text-muted">(if issued)</span></label>
+                <input asp-for="EncryptionKeyId" class="form-control" maxlength="100" />
+                <span asp-validation-for="EncryptionKeyId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 pay-gw pay-gw-1 pay-gw-3 pay-gw-10">
+                <label asp-for="ItemCode" class="form-label" data-gw-label-1="Sub-merchant id (optional)" data-gw-label-3="Item code (default DIRECT)" data-gw-label-10="Item / sub-merchant code, {itemCode} (optional)">Item code</label>
+                <input asp-for="ItemCode" class="form-control" maxlength="50" />
+                <span asp-validation-for="ItemCode" class="text-danger small"></span>
+            </div>
+
+            @* A bank's own API: how it is called and read, without code (Platform.Payment ApiGatewayDefinition) *@
+            <div class="col-12 pay-gw pay-gw-10">
+                <div class="d-flex align-items-end justify-content-between">
+                    <label asp-for="ApiConfig" class="form-label mb-1"></label>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mb-1 pay-api-example"><i class="fa fa-file-code me-1"></i>Load example</button>
+                </div>
+                <textarea asp-for="ApiConfig" class="form-control font-monospace small" rows="14" spellcheck="false"></textarea>
+                <div class="form-text">
+                    JSON: <code>checkout</code> (redirect, post or api), <code>status</code> (the API that confirms a payment, asked on the
+                    <code>polling</code> schedule when the bank has no webhook), optional <code>signature</code>, <code>encrypt</code> /
+                    <code>decrypt</code> (AES) and <code>values</code> (the bank's status words). Templates: {orderId}, {amount}, {amountPaise},
+                    {merchantKey}, {secret}, {secret2}, {returnUrl}, {payerName}, {payerPhone}, {now:yyyyMMddHHmmss}, {signature}. Keys stay in the
+                    encrypted fields above, never in this text. See docs/payment_module.md.
+                </div>
+                <span asp-validation-for="ApiConfig" class="text-danger small"></span>
+            </div>
+
+            @* Gateway URLs: empty uses the gateway's standard URL for the mode (placeholders set by payment-settings.js) *@
+            <div class="col-12">
+                <details class="border rounded-2 p-2 pay-gateway-urls" data-defaults="@(ViewData["GatewayUrlDefaults"] as string ?? "[]")"
+                         open="@(!string.IsNullOrEmpty(Model.ApiUrl) || !string.IsNullOrEmpty(Model.PaymentPageUrl) || !string.IsNullOrEmpty(Model.StatusApiUrl) || !string.IsNullOrEmpty(Model.ReturnBaseUrl) || !string.IsNullOrEmpty(Model.WebhookBaseUrl))">
+                    <summary class="form-label mb-0">Gateway URLs <span class="text-muted">(leave empty for the gateway's standard URL)</span></summary>
+                    <div class="row g-2 mt-1">
+                        <div class="col-md-6 pay-gw pay-gw-1 pay-gw-2 pay-gw-3">
+                            <label asp-for="ApiUrl" class="form-label small mb-0" data-gw-label-1="Payment API URL" data-gw-label-2="API URL" data-gw-label-3="API URL"></label>
+                            <input asp-for="ApiUrl" class="form-control form-control-sm" maxlength="500" data-default-url="apiUrl" />
+                            <span asp-validation-for="ApiUrl" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 pay-gw pay-gw-1 pay-gw-2">
+                            <label asp-for="PaymentPageUrl" class="form-label small mb-0" data-gw-label-1="Payment page URL" data-gw-label-2="Checkout script URL"></label>
+                            <input asp-for="PaymentPageUrl" class="form-control form-control-sm" maxlength="500" data-default-url="paymentPageUrl" />
+                            <span asp-validation-for="PaymentPageUrl" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 pay-gw pay-gw-1">
+                            <label asp-for="StatusApiUrl" class="form-label small mb-0">Transaction status URL</label>
+                            <input asp-for="StatusApiUrl" class="form-control form-control-sm" maxlength="500" data-default-url="statusApiUrl" />
+                            <span asp-validation-for="StatusApiUrl" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ReturnBaseUrl" class="form-label small mb-0"></label>
+                            <input asp-for="ReturnBaseUrl" class="form-control form-control-sm" maxlength="500" placeholder="The address the payer used" />
+                            <div class="form-text">Where the gateway sends the payer back, e.g. https://sdmis.sikkim.gov.in when the site runs behind a proxy.</div>
+                            <span asp-validation-for="ReturnBaseUrl" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="WebhookBaseUrl" class="form-label small mb-0"></label>
+                            <input asp-for="WebhookBaseUrl" class="form-control form-control-sm" maxlength="500" placeholder="Payment:PublicApiUrl" />
+                            <div class="form-text">Only for the full webhook URL shown in the list, to register with the gateway.</div>
+                            <span asp-validation-for="WebhookBaseUrl" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </details>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check form-switch">
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary-purple">Save account</button>
+    </div>
+</form>

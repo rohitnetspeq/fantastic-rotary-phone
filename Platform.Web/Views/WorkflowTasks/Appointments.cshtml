@@ -1,0 +1,78 @@
+@model List<Platform.Application.DTOs.WorkflowAppointmentDto>
+@{
+    ViewData["Title"] = "My Bookings";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var error = ViewData["Error"] as string;
+    var from = (DateTime)(ViewData["From"] ?? DateTime.Today);
+    var days = (int)(ViewData["Days"] ?? 31);
+}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="mb-0 fw-semibold">My Bookings</h4>
+        <div class="small text-muted">Inspections, visits and hearings booked for you on applications, by day.</div>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
+        <div>
+            <label for="bookingsFrom" class="form-label small mb-0">From</label>
+            <input id="bookingsFrom" type="date" name="from" class="form-control form-control-sm" value="@from.ToString("yyyy-MM-dd")" />
+        </div>
+        <div>
+            <label for="bookingsDays" class="form-label small mb-0">Days</label>
+            <select id="bookingsDays" name="days" class="form-select form-select-sm">
+                @foreach (var option in new[] { 7, 31, 92, 366 })
+                {
+                    <option value="@option" selected="@(option == days)">@option</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-filter me-1"></i>Show</button>
+    </form>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+else if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5 text-muted">
+            <i class="fa fa-calendar fa-2x mb-2"></i>
+            <div>Nothing booked for you from @from.ToString("dd MMM yyyy") for @days days.</div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">What</th>
+                        <th scope="col">Application</th>
+                        <th scope="col">Booked by</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var day in Model.GroupBy(b => b.StartsOn.Date))
+                    {
+                        <tr class="table-group-divider">
+                            <th colspan="4" class="small text-muted">@day.Key.ToString("dddd, dd MMM yyyy")</th>
+                        </tr>
+                        @foreach (var booking in day)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@(booking.WholeDay ? "All day" : $"{booking.StartsOn:HH:mm}–{booking.EndsOn:HH:mm}")</td>
+                                <td>@booking.Title@(booking.StepName == null ? "" : " · " + booking.StepName)</td>
+                                <td><a href="/WorkflowTasks/Open?subjectId=@Uri.EscapeDataString(booking.SubjectId)">@(booking.SubjectNumber ?? "Open")</a></td>
+                                <td class="small text-muted">@booking.BookedByName, @booking.BookedOn.ToLocalTime().ToString("dd MMM yyyy")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

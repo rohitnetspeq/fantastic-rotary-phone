@@ -1,0 +1,42 @@
+﻿@model Platform.Domain.Entities.utblMstDesignation
+@{
+    ViewData["Title"] = "Add";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<form method="post" action="/designation/add">
+    <div class="card card-top-border">
+        <div class="card-body">
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true)
+            <div class="form-group">
+                <div class="row">
+                    <div class="col-4">
+                        <label>
+                            Designation Name <i class="text-danger"> *</i>
+                        </label>
+                    </div>
+                    <div class="col-8">
+                        @Html.TextBoxFor(m => m.DesignationName, new { @class = "form-control", autocomplete = "off" })
+                        <span asp-validation-for="DesignationName"></span>
+                    </div>
+                </div>
+            </div>
+            <p>
+                <i> Note: Fields marked <i class="text-danger"> *</i> are mandatory</i>
+            </p>
+        </div>
+
+        <div class="card-footer">
+            <a href="/designation" class="btn btn-sm btn-secondary">Back To List</a>
+            <button class="btn btn-success btn-sm float-right" id="submitBtn"><i aria-hidden="true" class="fa fa-floppy"></i> Save</button>
+        </div>
+    </div>
+</form>
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>
+@section Scripts{
+    <partial name="_ValidationScriptsPartial" />
+}

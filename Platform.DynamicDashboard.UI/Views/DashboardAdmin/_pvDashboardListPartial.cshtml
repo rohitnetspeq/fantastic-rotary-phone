@@ -1,0 +1,93 @@
+﻿@model Platform.DynamicDashboard.Contracts.Response.PaginatedResult<Platform.DynamicDashboard.Contracts.ViewModels.Dashboard.DashboardViewModel>
+
+@{
+    var serialNumber = (Model.Page - 1) * Model.PageSize;
+}
+
+<div id="DataGrid" class="card shadow-sm border-0">
+
+    @if (Model?.Items?.Any() == true)
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" style="width: 65px;">#</th>
+                        <th>NAME</th>
+                        <th>DISPLAY NAME</th>
+                        <th>DESCRIPTION</th>
+                        <th>STATUS</th>
+                        <th>ROLES</th>
+                        <th class="text-end pe-3">ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="ps-3">@(++serialNumber)</td>
+                            <td class="">@item.DashboardName</td>
+                            <td>@item.DisplayName</td>
+                            <td class="">@(string.IsNullOrWhiteSpace(item.Description)? "—": item.Description)</td>
+
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2">Inactive</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (item.Roles?.Any() == true)
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var role in item.Roles)
+                                        {
+                                            <span class="badge text-bg-light border text-dark fw-normal">@role</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+
+                            <td class="text-end pe-3 text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-edit-dashboard" data-id="@item.DashboardID">Edit</button>
+
+                                <a asp-controller="DashboardAdmin" asp-action="Manage" asp-route-id="@item.DashboardID" class="btn btn-sm btn-outline-secondary">Manage</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <h6>No dashboards found</h6>
+            <p class="text-muted mb-0">
+                Try changing your search or create a new dashboard.
+            </p>
+        </div>
+    }
+
+    <div class="tdd-pagination-container"
+         data-tdd-page="@Model.Page"
+         data-tdd-page-size="@Model.PageSize"
+         data-tdd-total-count="@Model.TotalCount"
+         data-tdd-url="@Url.Action("Index", "DashboardAdmin")"
+         data-tdd-page-param="pageNo"
+         data-tdd-page-size-param="pageSize">
+    </div>
+
+</div>

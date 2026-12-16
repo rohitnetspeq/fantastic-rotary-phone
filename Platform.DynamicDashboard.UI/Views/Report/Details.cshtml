@@ -1,0 +1,200 @@
+﻿@using System.Text.Json
+@using Platform.DynamicDashboard.Contracts.ViewModels.Report
+@model ReportViewModel
+
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["PageTitle"] = Model.Name;
+    var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+}
+
+<div id="reportViewer" class="container-fluid py-3" data-report-id="@Model.ReportID" data-report-name="@Model.Name"
+     data-report-description="@Model.Description" data-excel-export-url="@Url.Action("ExportExcel", "Report")"
+     data-dataset-key="@Model.DataProviderUrl" data-provider-url="@Model.DataProviderUrl"
+     data-matrix-execute-url="@Url.Action("Execute", "Report", new { id = Model.ReportID })"
+     data-data-providers-url="@Url.Action("GetDataProviders", "DataProviders")"
+     data-dataset-filter-options-url="@Url.Action("GetFilterOptions", "DatasetAdmin")" data-provider-method="POST">
+
+    <section class="dashboard-widget report-viewer-heading mb-4">
+        <div class="dashboard-widget-header d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div>
+                <h2 class="report-viewer-title mb-1">@Model.Name</h2>
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="text-muted mb-0">@Model.Description</p>
+                }
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-success widget-table-export d-none"
+                        id="btnExportExcel">
+                    <i class="fas fa-file-excel me-1"></i> Export Excel
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm report-refresh-button"
+                        id="btnRefreshReport">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section id="reportSummaryContainer" class="mb-4" aria-live="polite"></section>
+
+    <div id="reportTableContainer" aria-live="polite">
+        <div class="widget-message widget-message-info">Loading report data...</div>
+    </div>
+
+    <!-- Drill-Through Detail Modal -->
+    <div class="modal fade" id="reportDrillThroughModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header dashboard-widget-header py-2 px-3">
+                    <div>
+                        <h6 class="modal-title mb-0" id="drillThroughModalTitle">Drill-Through Records</h6>
+                        <small class="text-muted" id="drillThroughModalSubtitle"></small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="table-responsive border rounded" style="max-height: 62vh;">
+                        <table class="table table-sm table-striped table-hover align-middle mb-0"
+                               id="drillThroughTable">
+                            <thead class="sticky-top"></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="application/json"
+            id="reportTableConfiguration">@Html.Raw(JsonSerializer.Serialize(Model.TableConfiguration, jsonOptions))</script>
+    <script type="application/json"
+            id="reportAggregationConfiguration">@Html.Raw(JsonSerializer.Serialize(Model.AggregationConfiguration, jsonOptions))</script>
+    <script type="application/json"
+            id="reportSummaryConfiguration">@Html.Raw(JsonSerializer.Serialize(Model.SummaryConfiguration, jsonOptions))</script>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/_content/Platform.DynamicDashboard.UI/css/dashboard.css" />
+    <link rel="stylesheet" href="~/_content/Platform.DynamicDashboard.UI/css/dashboard-pagination.css" />
+    <style>
+        #reportViewer .dashboard-widget-header {
+            cursor: default;
+        }
+
+        /* Match WidgetRenderer table container & typography */
+        .matrix-table-wrapper {
+            max-height: 70vh;
+            overflow: auto;
+            border: 1px solid var(--bs-border-color, #dee2e6);
+            border-radius: var(--bs-border-radius, 0.375rem);
+            background-color: var(--bs-body-bg, #fff);
+        }
+
+        .matrix-report-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: var(--dd-table-font-size, 0.875rem);
+            color: var(--dd-table-color, var(--bs-body-color, #212529));
+        }
+
+        .matrix-report-table th,
+        .matrix-report-table td {
+            white-space: nowrap;
+            padding: var(--dd-table-cell-padding, 0.5rem 0.75rem);
+            vertical-align: middle;
+            border-bottom: 1px solid var(--dd-table-border-color, var(--bs-border-color, #dee2e6));
+            border-right: 1px solid var(--dd-table-border-color, var(--bs-border-color, #dee2e6));
+        }
+
+        .matrix-report-table th:last-child,
+        .matrix-report-table td:last-child {
+            border-right: 0;
+        }
+
+        .matrix-report-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        /* Header styling matching WidgetRenderer thead */
+        .matrix-report-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: var(--dd-table-header-padding, var(--dd-table-cell-padding, 0.5rem 0.75rem));
+            background-color: var(--dd-table-header-bg, var(--bs-tertiary-bg, #f8f9fa));
+            color: var(--dd-table-header-color, var(--bs-secondary-color, #6c757d));
+            font-size: var(--dd-table-header-font-size, 0.75rem);
+            font-weight: var(--dd-table-header-font-weight, 600);
+            text-transform: var(--dd-table-header-text-transform, uppercase);
+            letter-spacing: var(--dd-table-header-letter-spacing, 0.025em);
+            border-bottom: 1px solid var(--dd-table-header-border-color, var(--bs-border-color, #dee2e6));
+        }
+
+        .matrix-report-table thead tr:nth-child(2) th {
+            top: 36px;
+        }
+
+        .matrix-report-table thead tr:nth-child(3) th {
+            top: 72px;
+        }
+
+        /* Sticky Y-axis row dimension columns */
+        .matrix-report-table .matrix-sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background-color: var(--dd-table-bg, var(--bs-body-bg, #fff));
+            text-align: left;
+            font-weight: var(--dd-table-dimension-font-weight, 500);
+        }
+
+        .matrix-report-table tbody tr:hover .matrix-sticky-col {
+            background-color: var(--dd-table-hover-bg, var(--bs-table-hover-bg, #f8f9fa));
+        }
+
+        .matrix-report-table thead .matrix-sticky-col {
+            z-index: 3;
+            background-color: var(--dd-table-header-bg, var(--bs-tertiary-bg, #f8f9fa));
+        }
+
+        /* Sub-total and Grand Total accents */
+        .matrix-cell-subtotal {
+            background-color: rgba(var(--bs-secondary-rgb, 108, 117, 125), 0.06) !important;
+            font-weight: 600;
+        }
+
+        .matrix-cell-grandtotal {
+            background-color: rgba(var(--bs-primary-rgb, 13, 110, 253), 0.06) !important;
+            font-weight: 600;
+        }
+
+        /* Footer Grand Total row */
+        .matrix-report-table tfoot td {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            background-color: var(--dd-table-header-bg, var(--bs-tertiary-bg, #f8f9fa));
+            border-top: 2px solid var(--dd-table-header-border-color, var(--bs-border-color, #dee2e6));
+            border-bottom: 0;
+            font-weight: 600;
+        }
+
+        .matrix-report-table tfoot .matrix-sticky-col {
+            z-index: 3;
+            background-color: var(--dd-table-header-bg, var(--bs-tertiary-bg, #f8f9fa));
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/chart.js"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/dashboard-pagination.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/widget-filter-manager.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/dashboard.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/widget-renderer.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/xlsx.full.min.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/report-viewer.js" asp-append-version="true"></script>
+}

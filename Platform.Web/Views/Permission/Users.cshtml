@@ -1,0 +1,183 @@
+﻿@model IEnumerable<Platform.Application.DTOs.UserViewDto>
+@{
+    ViewData["Title"] = "Users";
+    ViewData["PageTitle"] = "Users Permission";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+
+    var roles = Model
+        .Select(u => u.Role)
+        .Where(r => !string.IsNullOrWhiteSpace(r))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(r => r)
+        .ToList();
+}
+
+@functions {
+    public string GetRoleBadgeClass(string? role) => (role?.ToLower().Trim()) switch
+    {
+        "administrator" or "admin" => "role-admin",
+        "hq official" or "hq" => "role-hq",
+        "social welfare officer" or "swo" => "role-swo",
+        "inspector" => "role-inspector",
+        _ => "bg-light text-secondary"
+    };
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/permission.css" />
+}
+
+<div class="custom-card p-4">
+
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <small class="text-secondary">Configure access rights for each user: permission groups and individual permissions</small>
+        </div>
+        <a href="/permission" class="btn btn-sm btn-back px-3 rounded-2">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+    </div>
+
+    @if (Model.Any())
+    {
+        <!-- Search and filter -->
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+            <div class="input-group input-group-sm" style="max-width: 380px;">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text"
+                       id="userSearch"
+                       class="form-control"
+                       placeholder="Search by username, email or role"
+                       autocomplete="off" />
+            </div>
+
+            <select id="roleFilter" class="form-select form-select-sm" style="max-width: 220px;">
+                <option value="">All roles</option>
+                @foreach (var role in roles)
+                {
+                    <option value="@role!.ToLower().Trim()">@role</option>
+                }
+            </select>
+
+            <button type="button" id="clearFilters" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i> Clear
+            </button>
+
+            <small id="userCount" class="text-secondary ms-auto"></small>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table custom-table align-middle mb-0" id="usersTable">
+                <thead>
+                    <tr>
+                        <th scope="col" style="width: 30%;">USER NAME</th>
+                        <th scope="col" style="width: 40%;">EMAIL</th>
+                        <th scope="col" style="width: 15%;">ROLE</th>
+                        <th scope="col" class="text-end pe-3" style="width: 15%;">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr class="user-row"
+                            data-username="@((item.UserName ?? "").ToLower())"
+                            data-email="@((item.Email ?? "").ToLower())"
+                            data-role="@((item.Role ?? "").ToLower().Trim())">
+                            <td class="fw-medium text-dark font-monospace small">
+                                @item.UserName
+                            </td>
+                            <td class="text-secondary">
+                                @item.Email
+                            </td>
+                            <td>
+                                <span class="role-badge @GetRoleBadgeClass(item.Role)">
+                                    @item.Role
+                                </span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/permission/manageuserpermission?id=@item.UserId"
+                                   class="action-manage"
+                                   title="Manage groups and individual permissions">
+                                    <i class="bi bi-shield-lock"></i>
+                                    Manage Permissions
+                                </a>
+                            </td>
+                        </tr>
+                    }
+
+                    <tr id="noUserResults" style="display: none;">
+                        <td colspan="4" class="text-center text-muted py-4">
+                            No users match your search.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <img src="~/img/no_record.png" alt="No Records" style="max-width: 120px; opacity: 0.7;" class="mb-3" /><br />
+            <span class="text-muted small">No records available..</span>
+        </div>
+    }
+</div>
+
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>
+
+@section Scripts
+{
+    <script>
+        (function () {
+            var $search = $("#userSearch");
+            var $role = $("#roleFilter");
+            var $rows = $(".user-row");
+            var $empty = $("#noUserResults");
+            var $count = $("#userCount");
+
+            function applyFilters() {
+                var term = $.trim($search.val()).toLowerCase();
+                var role = $role.val();
+                var visible = 0;
+
+                $rows.each(function () {
+                    var $row = $(this);
+                    var username = $row.data("username") || "";
+                    var email = $row.data("email") || "";
+                    var rowRole = $row.data("role") || "";
+
+                    var matchesText = !term
+                        || username.indexOf(term) > -1
+                        || email.indexOf(term) > -1
+                        || rowRole.indexOf(term) > -1;
+
+                    var matchesRole = !role || rowRole === role;
+
+                    var show = matchesText && matchesRole;
+                    $row.toggle(show);
+                    if (show) visible++;
+                });
+
+                $empty.toggle(visible === 0);
+                $count.text("Showing " + visible + " of " + $rows.length + " users");
+            }
+
+            $search.on("input", applyFilters);
+            $role.on("change", applyFilters);
+
+            $("#clearFilters").on("click", function () {
+                $search.val("");
+                $role.val("");
+                applyFilters();
+                $search.focus();
+            });
+
+            applyFilters();
+        })();
+    </script>
+}

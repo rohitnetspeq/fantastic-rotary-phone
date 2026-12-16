@@ -1,0 +1,3 @@
+@model Platform.Application.DTOs.ApplicationStatusDisplayDto
+@* Status master badge (name and colour); styles in ~/css/status-badges.css *@
+<span class="app-status app-status-@(string.IsNullOrEmpty(Model.Color) ? "secondary" : Model.Color)">@Model.Name</span>

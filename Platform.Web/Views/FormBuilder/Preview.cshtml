@@ -1,0 +1,53 @@
+﻿@{
+    ViewData["Title"] = "Form Designer - Form List";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section Styles {
+    @* <link href="https://unpkg.com/survey-core@2.5.6/survey-core.min.css" rel="stylesheet" /> *@
+    <link href="~/css/surveycss/survey-core.min.css" rel="stylesheet" />
+    <link href="~/lib/cropper/cropper.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/formbuilder/image-cropper.css" asp-append-version="true" />
+    <link href="~/css/formbuilder/formbuilderpreview.css" rel="stylesheet" asp-append-version="true" />
+}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h2 class="mb-1">
+                    <i class="fa-solid fa-eye me-2"></i>Form Preview
+                </h2>
+                <p class="text-muted mb-0">Preview how your form will look to end users</p>
+            </div>
+            <div>
+                <a href="/FormBuilder/Index" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Back to Forms
+                </a>
+            </div>
+        </div>
+        <hr />
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-semibold" id="formTitle">Loading...</h5>
+    </div>
+    <div class="card-body p-0">
+        <div id="surveyPreview"></div>
+    </div>
+</div>
+@section Scripts {
+    <!-- SurveyJS 2.5.6 -->
+    <script src="~/js/surveyjs/survey.core.min.js"></script>
+    <script src="~/js/surveyjs/survey-js-ui.min.js"></script>
+    <script src="~/js/shared/master-lazy-choices.js" asp-append-version="true"></script>
+    <script src="~/js/surveyjs/index.min.js"></script>
+    <script src="~/lib/cropper/cropper.js"></script>
+    <script src="~/js/shared/device-capture.js" asp-append-version="true"></script>
+    <script src="~/js/shared/image-cropper.js" asp-append-version="true"></script>
+    <script>
+        window.formId = '@ViewBag.FormId';
+    </script>
+    <!-- Updated preview module -->
+    <script src="~/js/formbuilder/FormPreview.js" asp-append-version="true"></script>
+}

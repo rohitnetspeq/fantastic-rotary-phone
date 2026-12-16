@@ -1,0 +1,377 @@
+﻿@model Platform.DynamicDashboard.Contracts.ViewModels.Dashboard.DashboardManageViewModel
+
+@{
+    ViewData["Title"] = "Dashboard Management";
+}
+
+<div class="container-fluid p-0">
+
+    @if (Model != null)
+    {
+        <form id="dashboardAntiForgeryForm">
+            @Html.AntiForgeryToken()
+        </form>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 p-2 p-md-0">
+            <div>
+                <h4 class="mb-1">@Model.DisplayName</h4>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <div class="text-muted">@Model.Description</div>
+                }
+            </div>
+
+            <div class="dashboard-actions d-flex flex-wrap align-items-center gap-2">
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back
+                </a>
+
+                <button type="button" class="btn btn-outline-primary" id="btnConfigureFilters">
+                    <i class="bi bi-funnel me-1"></i>
+                    Configure Filters
+                </button>
+
+                <button type="button" class="btn btn-primary" id="btnAddWidget">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Add Widget
+                </button>
+
+                <button type="button" class="btn btn-success" id="btnSaveLayout">
+                    <i class="bi bi-save me-1"></i>
+                    Save Layout
+                </button>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-none p-2 rounded" style="background: transparent;">
+
+            <div class="d-flex flex-column align-items-start gap-1 p-2 rounded-2">
+                <span class="fw-semibold">Dashboard Layout</span>
+
+                <small class="text-muted">
+                    Drag and resize widgets to arrange the dashboard.
+                </small>
+            </div>
+
+            <div class="card-body p-0 pt-2 p-md-3">
+                <div id="dashboardFilters" class="dashboard-filters d-none"></div>
+                <div id="dashboardGrid"
+                     class="grid-stack"
+                     data-dashboard-id="@Model.DashboardID"
+                     data-filter-config="@Model.FilterConfig"
+                     data-save-filter-config-url="@Url.Action("SaveDashboardFilterConfig", "DashboardAdmin")"
+                     data-widgets="@System.Text.Json.JsonSerializer.Serialize(Model.Widgets)"
+                     data-data-providers-url="@Url.Action("GetDataProviders", "DataProviders")"
+                     data-save-layout-url="@Url.Action("SaveLayout", "DashboardAdmin")"
+                     data-widgets-url="@Url.Action("GetAvailableWidgets", "DashboardAdmin")"
+                     data-add-widget-url="@Url.Action("AddWidget", "DashboardAdmin")"
+                     data-remove-widget-url="@Url.Action("RemoveWidget", "DashboardAdmin")"
+                     data-save-widget-config-url="@Url.Action("SaveDashboardWidgetConfiguration", "DashboardAdmin")"
+                     data-drilldown-url="@Url.Action("ResolveDrillDown", "DashboardAdmin")"
+                     data-drilldown-widgets-url="@Url.Action("GetDrillDownWidgets", "WidgetAdmin")"
+                     data-drilldown-dashboards-url="@Url.Action("GetDrillDownDashboards", "DashboardAdmin")">
+
+                    @foreach (var widget in Model.Widgets)
+                    {
+                        <div class="grid-stack-item"
+                             gs-id="@widget.DashboardWidgetID"
+                             gs-x="@widget.GridX"
+                             gs-y="@widget.GridY"
+                             gs-w="@widget.GridWidth"
+                             gs-h="@widget.GridHeight">
+
+                            <div class="grid-stack-item-content">
+
+                                <div class="dashboard-widget">
+
+                                    <div class="dashboard-widget-header">
+
+                                        <div class="dropdown flex-shrink-0">
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-light widget-menu-button"
+                                                    data-bs-toggle="dropdown"
+                                                    aria-expanded="false"
+                                                    title="Widget options">
+
+                                                <i class="fa-solid fa-ellipsis-vertical"></i>
+
+                                            </button>
+
+                                            <ul class="dropdown-menu dropdown-menu-end">
+
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item btn-configure-widget"
+                                                            data-dashboard-widget-id="@widget.DashboardWidgetID">
+
+                                                        <i class="fa-solid fa-gear me-2 widget-configure-icon"></i>
+                                                        Configure
+
+                                                    </button>
+                                                </li>
+
+                                                <li>
+                                                    <hr class="dropdown-divider">
+                                                </li>
+
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item btn-remove-widget"
+                                                            data-dashboard-widget-id="@widget.DashboardWidgetID">
+
+                                                        <i class="fa-solid fa-trash me-2 widget-remove-icon"></i>
+                                                        Remove
+
+                                                    </button>
+                                                </li>
+
+                                            </ul>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="dashboard-widget-body widget-content"
+                                         container-dashboard-widget-id="@widget.DashboardWidgetID"
+                                         data-dashboard-widget-id="@widget.DashboardWidgetID">
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+
+                @if (!Model.Widgets.Any())
+                {
+                    <div id="emptyDashboard"
+                         class="dashboard-actions text-center text-muted py-5">
+
+                        <i class="bi bi-grid-3x3-gap fs-1"></i>
+
+                        <h5 class="mt-3">
+                            No widgets added
+                        </h5>
+
+                        <p class="mb-3">
+                            Add widgets to start building this dashboard.
+                        </p>
+
+                        <button type="button"
+                                class="btn btn-primary"
+                                id="btnAddWidgetEmpty">
+
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Add Widget
+
+                        </button>
+
+                    </div>
+                }
+
+            </div>
+        </div>
+
+        <!-- Configure Dashboard Filters -->
+        <div class="modal fade"
+             id="dashboardFilterConfigModal"
+             tabindex="-1"
+             aria-labelledby="dashboardFilterConfigModalTitle"
+             aria-hidden="true"
+             data-bs-backdrop="static">
+
+            <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="dashboardFilterConfigModalTitle">
+                            Configure Dashboard Filters
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div id="dashboardFilterConfigContainer"></div>
+                        <div id="dashboardFilterConfigError"
+                             class="alert alert-danger d-none mt-3"></div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+                        <button type="button" class="btn btn-primary"
+                                id="btnSaveDashboardFilters">
+                            <i class="bi bi-save me-1"></i>
+                            Save Configuration
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Add Widget Modal -->
+        <div class="modal fade"
+             id="addWidgetModal"
+             tabindex="-1"
+             aria-labelledby="addWidgetModalTitle"
+             aria-hidden="true">
+
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+
+                <div class="modal-content">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title" id="addWidgetModalTitle">
+                            Add Widget
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body"
+                         id="availableWidgetsContainer">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Dashboard Widget Configuration Modal -->
+        <div class="modal fade"
+             id="widgetConfigModal"
+             tabindex="-1"
+             aria-labelledby="widgetConfigModalTitle"
+             aria-hidden="true"
+             data-bs-backdrop="static"
+             data-bs-keyboard="false">
+
+            <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
+                <div class="modal-content">
+
+                    <div class="modal-header">
+
+                        <div>
+                            <h5 class="modal-title" id="widgetConfigModalTitle">
+                                Configure Widget
+                            </h5>
+
+                            <small class="text-muted"
+                                   id="widgetConfigWidgetName">
+                            </small>
+                        </div>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div id="dashboardWidgetConfigContainer">
+                            <div class="widget-loading-content widget-modal-loader" role="status">
+                                <div class="spinner-border" aria-hidden="true"></div>
+                                Loading configuration...
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                id="btnResetWidgetConfig">
+
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Reset to Default
+
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+
+                            Cancel
+
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-primary"
+                                id="btnSaveWidgetConfig">
+
+                            <i class="bi bi-save me-1"></i>
+                            Save Configuration
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning" role="alert">
+            <strong>Unable to load dashboard</strong>
+            <p>The dashboard could not be loaded. Please try again later.</p>
+        </div>
+    }
+
+</div>
+
+@section Styles {
+
+    <link rel="stylesheet" href="~/_content/Platform.DynamicDashboard.UI/css/gridstack.css" />
+    <link rel="stylesheet" href="~/_content/Platform.DynamicDashboard.UI/css/dashboard-pagination.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/_content/Platform.DynamicDashboard.UI/css/dashboard.css" asp-append-version="true" />
+
+    <style>
+        #widgetConfigModal .modal-body {
+            min-height: 250px;
+        }
+
+        #widgetConfigModal .modal-xl {
+            max-width: 1140px;
+        }
+    </style>
+
+}
+
+@section Scripts {
+
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/chart.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/gridstack.js" asp-append-version="true"></script>
+
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/dashboard-pagination.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/dashboard-filter-runtime.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/dashboard.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/widget-renderer.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/widget-drilldown-editor.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/widget-config-editor.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/dashboard-filter-editor.js" asp-append-version="true"></script>
+    <script src="~/_content/Platform.DynamicDashboard.UI/js/dashboard-admin.js" asp-append-version="true"></script>
+
+}

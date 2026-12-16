@@ -1,0 +1,150 @@
+@model Platform.Application.DTOs.WorkflowFeeAssessmentDto
+@*
+    A fee assessment in the workflow panel. Editable for the officer of a step that assesses the fee (workflow-panel.js
+    adds rows and saves it); read-only for the other officers once the fee is assessed (ReadOnly), in any service.
+*@
+@{
+    var fee = Model;
+    var locked = fee.ReadOnly || fee.LockedReason != null;
+    var exemptColumn = fee.CanExempt || fee.Items.Any(i => i.Exempt);
+}
+<div class="wf-fee-assessment border rounded-2 p-2 mt-3 small" data-subject-id="@fee.SubjectId" data-purpose="@fee.Purpose"
+     data-can-change="@(fee.CanChangeAmounts ? "true" : "false")" data-can-exempt="@(fee.CanExempt ? "true" : "false")">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="fw-semibold me-auto">
+            <i class="fa fa-calculator me-1"></i>@fee.Label
+            @if (fee.ReadOnly && fee.Purpose != "payment")
+            {
+                <code class="ms-1 fw-normal">@fee.Purpose</code>
+            }
+        </div>
+        @if (fee.ReadOnly)
+        {
+            <span class="badge bg-light text-dark border">Read-only</span>
+        }
+        <span class="badge @(fee.IsAssessed ? "bg-success" : "bg-secondary")">@(fee.IsAssessed ? "Assessed" : "Worked out from the fee lines, not assessed yet")</span>
+    </div>
+    @if (fee.LockedReason != null)
+    {
+        <div class="text-muted mb-2"><i class="fa fa-lock me-1"></i>@fee.LockedReason</div>
+    }
+    @if (!string.IsNullOrEmpty(fee.CalculationError))
+    {
+        <div class="text-warning mb-2"><i class="fa fa-triangle-exclamation me-1"></i>The fee lines could not be worked out: @fee.CalculationError</div>
+    }
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-2 wf-fee-items">
+            <thead>
+                <tr>
+                    <th>Charge</th>
+                    <th class="text-end" style="width: 9rem">Amount (₹)</th>
+                    @if (exemptColumn)
+                    {
+                        <th>Exempt</th>
+                    }
+                    @if (!fee.ReadOnly)
+                    {
+                        <th style="width: 2.5rem"></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in fee.Items)
+                {
+                    if (fee.ReadOnly)
+                    {
+                        <tr>
+                            <td>
+                                <span class="@(item.Exempt ? "text-decoration-line-through text-muted" : "")">@item.Label</span>
+                                @if (!string.IsNullOrEmpty(item.Note))
+                                {
+                                    <div class="text-muted">@item.Note</div>
+                                }
+                            </td>
+                            <td class="text-end">@item.Amount.ToString("N2")</td>
+                            @if (exemptColumn)
+                            {
+                                <td>@(item.Exempt ? "Exempt: " + item.ExemptReason : "")</td>
+                            }
+                        </tr>
+                        continue;
+                    }
+                    <tr class="wf-fee-item" data-key="@item.Key">
+                        <td>
+                            <input type="text" class="form-control form-control-sm wf-fee-label" maxlength="200" value="@item.Label"
+                                   disabled="@(locked || item.FromFeeLine || !fee.CanChangeAmounts)" />
+                            @if (!string.IsNullOrEmpty(item.Note))
+                            {
+                                <div class="text-muted wf-fee-note" data-note="@item.Note">@item.Note</div>
+                            }
+                        </td>
+                        <td><input type="number" class="form-control form-control-sm text-end wf-fee-amount" min="0" step="0.01" value="@item.Amount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                   disabled="@(locked || !fee.CanChangeAmounts)" /></td>
+                        @if (exemptColumn)
+                        {
+                            <td>
+                                <div class="form-check mb-1"><input type="checkbox" class="form-check-input wf-fee-exempt" checked="@item.Exempt" disabled="@(locked || !fee.CanExempt)" /></div>
+                                <input type="text" class="form-control form-control-sm wf-fee-reason @(item.Exempt ? "" : "d-none")" maxlength="500" placeholder="Order / reason"
+                                       value="@item.ExemptReason" disabled="@(locked || !fee.CanExempt)" />
+                            </td>
+                        }
+                        <td class="text-end">
+                            @if (!locked && fee.CanRemoveItems)
+                            {
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 wf-fee-remove" title="Remove"><i class="fa fa-trash"></i></button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-semibold">
+                    <td>Total</td>
+                    <td class="text-end wf-fee-total">@fee.Total.ToString("N2")</td>
+                    <td colspan="@((exemptColumn ? 1 : 0) + (fee.ReadOnly ? 0 : 1))"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    @if (!locked)
+    {
+        if (fee.CanAddItems)
+        {
+            <datalist id="wfFeeSuggestions">
+                @foreach (var suggestion in fee.SuggestedItems)
+                {
+                    <option value="@suggestion"></option>
+                }
+            </datalist>
+            <button type="button" class="btn btn-sm btn-outline-primary mb-2 wf-fee-add"><i class="fa fa-plus me-1"></i>Add charge</button>
+        }
+        <textarea class="form-control form-control-sm mb-2 wf-fee-remarks" rows="2" maxlength="1000" placeholder="Remarks on the assessment (optional)"></textarea>
+        @* In the panel's dialog these are pressed by its footer buttons (hidden here by workflow.css) *@
+        <div class="d-flex flex-wrap gap-2 wf-fee-actions">
+            <button type="button" class="btn btn-sm btn-primary-purple wf-fee-save"><i class="fa fa-floppy-disk me-1"></i>Save assessment</button>
+            @if (fee.CanRecalculate)
+            {
+                <button type="button" class="btn btn-sm btn-outline-secondary wf-fee-recalculate"><i class="fa fa-rotate-left me-1"></i>Back to the fee lines</button>
+            }
+        </div>
+    }
+    @if (fee.History.Count > 0)
+    {
+        <details class="mt-2" open="@fee.ReadOnly">
+            <summary class="text-muted">Assessments (@fee.History.Count)</summary>
+            <ul class="list-unstyled mb-0 mt-1">
+                @foreach (var h in fee.History)
+                {
+                    <li class="mb-1">
+                        <span class="fw-semibold">@(h.Recalculated ? "Back to the fee lines" : "₹" + h.Total.ToString("N2"))</span>
+                        · @h.AssessedOn.ToLocalTime().ToString("dd MMM yyyy HH:mm")@(h.AssessedBy == null ? "" : " · " + h.AssessedBy)@(h.StepName == null ? "" : " · " + h.StepName)
+                        @if (!string.IsNullOrEmpty(h.Remarks))
+                        {
+                            <div class="fst-italic">“@h.Remarks”</div>
+                        }
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+</div>

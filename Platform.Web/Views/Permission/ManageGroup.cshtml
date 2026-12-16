@@ -1,0 +1,228 @@
+﻿@model Platform.Application.DTOs.PermissionMatrix.PermissionGroupManageWebDto
+
+@{
+    ViewData["Title"] = "Manage Permission Group";
+    ViewData["PageTitle"] = "Manage Permission Group";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/permission.css" />
+}
+
+<div class="custom-card p-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <small class="text-secondary">
+            Create a permission group and select the features it can access
+        </small>
+
+        <a asp-action="Groups"
+           class="btn btn-sm btn-back px-3 rounded-2">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+    </div>
+
+    <form asp-action="ManageGroup" method="post">
+        @Html.AntiForgeryToken()
+
+        @Html.HiddenFor(m => m.Group.GroupID)
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <!-- GROUP DETAILS -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label asp-for="Group.GroupName"
+                       class="form-label fw-semibold">
+                    Group Name
+                </label>
+
+                <input asp-for="Group.GroupName"
+                       class="form-control"
+                       placeholder="e.g. Application Processing Team" />
+
+                <span asp-validation-for="Group.GroupName"
+                      class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Group.Description"
+                       class="form-label fw-semibold">
+                    Description
+                </label>
+
+                <input asp-for="Group.Description"
+                       class="form-control"
+                       placeholder="Describe the purpose of this group" />
+
+                <span asp-validation-for="Group.Description"
+                      class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="Group.IsActive"
+                   class="form-check-input" />
+
+            <label asp-for="Group.IsActive"
+                   class="form-check-label">
+                Active
+            </label>
+        </div>
+
+        <hr />
+
+        <!-- PERMISSION FEATURES -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 class="fw-semibold mb-1">Select Features</h5>
+
+                <small class="text-secondary">
+                    Select the features that members of this group can access.
+                </small>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        id="selectAllPermissions">
+                    Select All
+                </button>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        id="clearAllPermissions">
+                    Clear All
+                </button>
+            </div>
+        </div>
+
+        @if (Model.Permissions != null && Model.Permissions.Any())
+        {
+            @foreach (var module in Model.Permissions
+                    .Select((permission, index) => new { permission, index })
+                    .GroupBy(x => x.permission.ModuleName))
+            {
+                <div class="border rounded-3 mb-3">
+
+                    <div class="bg-light px-3 py-2 fw-semibold">
+                        @module.Key
+                    </div>
+
+                    <div class="p-3">
+                        <div class="row">
+
+                            @foreach (var entry in module)
+                            {
+                                var item = entry.permission;
+                                var index = entry.index;
+
+                                <div class="col-md-6 col-lg-4 mb-3">
+
+                                    <div class="form-check border rounded-3 p-3 ps-5 h-100">
+
+                                        <input type="hidden"
+                                               name="Permissions[@index].PermissionCatalogID"
+                                               value="@item.PermissionCatalogID" />
+
+                                        <input type="hidden"
+                                               name="Permissions[@index].PermissionKey"
+                                               value="@item.PermissionKey" />
+
+                                        <input type="hidden"
+                                               name="Permissions[@index].ModuleName"
+                                               value="@item.ModuleName" />
+
+                                        <input type="hidden"
+                                               name="Permissions[@index].DisplayName"
+                                               value="@item.DisplayName" />
+
+                                        <input type="hidden"
+                                               name="Permissions[@index].BusinessDescription"
+                                               value="@item.BusinessDescription" />
+
+                                        <input type="hidden"
+                                               name="Permissions[@index].SortOrder"
+                                               value="@item.SortOrder" />
+
+                                        <input type="checkbox"
+                                               class="form-check-input permission-checkbox"
+                                               name="Permissions[@index].UserHasPermission"
+                                               value="true"
+                                               @(item.UserHasPermission ? "checked" : "") />
+
+                                        <input type="hidden"
+                                               name="Permissions[@index].UserHasPermission"
+                                               value="false" />
+
+                                        <label class="form-check-label fw-semibold">
+                                            @item.DisplayName
+                                        </label>
+
+                                        @if (!string.IsNullOrWhiteSpace(item.BusinessDescription))
+                                        {
+                                            <div class="small text-secondary mt-2">
+                                                @item.BusinessDescription
+                                            </div>
+                                        }
+
+                                        <div class="small text-muted mt-2">
+                                            @item.PermissionKey
+                                        </div>
+
+                                    </div>
+                                </div>
+                            }
+
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="alert alert-warning">
+                No features are available in the Permission Catalog.
+                Please add features to the catalog first.
+            </div>
+        }
+
+        <!-- SAVE -->
+        <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="submit"
+                    class="btn btn-sm btn-primary-purple px-4 py-2 rounded-2">
+                <i class="bi bi-check2 me-1"></i>
+                Save Group
+            </button>
+        </div>
+
+    </form>
+</div>
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>
+
+@section Scripts
+{
+    <script>
+        document.getElementById("selectAllPermissions")
+            ?.addEventListener("click", function () {
+                document.querySelectorAll(".permission-checkbox")
+                    .forEach(function (checkbox) {
+                        checkbox.checked = true;
+                    });
+            });
+
+        document.getElementById("clearAllPermissions")
+            ?.addEventListener("click", function () {
+                document.querySelectorAll(".permission-checkbox")
+                    .forEach(function (checkbox) {
+                        checkbox.checked = false;
+                    });
+            });
+    </script>
+}

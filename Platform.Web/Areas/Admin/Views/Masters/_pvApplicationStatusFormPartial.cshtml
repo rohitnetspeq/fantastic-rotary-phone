@@ -1,0 +1,74 @@
+@model Platform.Application.DTOs.ApplicationStatusDto
+@{
+    var categories = ViewData["Categories"] as List<Platform.Application.DTOs.ApplicationStatusDto> ?? new();
+    var colors = new[] { "secondary", "primary", "info", "success", "warning", "danger", "dark", "purple" };
+}
+
+<div class="modal-header border-bottom-0 pb-0">
+    <h5 class="modal-title fw-bold text-dark" id="masterModalLabel">@(Model.Id.HasValue ? "Edit Status" : "Add Status")</h5>
+    <button type="button" class="btn" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+</div>
+<form method="post" action="/Admin/Masters/SaveApplicationStatus" id="masterForm">
+    <div class="modal-body official-modal-body py-3">
+        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.Id)
+        @Html.HiddenFor(m => m.IsSystem)
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label small fw-semibold text-muted">Name<span class="required">*</span></label>
+            <input asp-for="Name" class="form-control" maxlength="100" />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Category" class="form-label small fw-semibold text-muted">Built-in status</label>
+            @if (Model.IsSystem)
+            {
+                @Html.HiddenFor(m => m.Category)
+                <div class="form-control-plaintext small">This is a built-in status.</div>
+            }
+            else
+            {
+                <select asp-for="Category" class="form-select">
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.Category">@c.Name</option>
+                    }
+                </select>
+                <div class="form-text">Logic treats the application as this status (e.g. a "Converted" status under Approved).</div>
+            }
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-7">
+                <label asp-for="Color" class="form-label small fw-semibold text-muted">Colour</label>
+                <select asp-for="Color" class="form-select" id="appStatusColor">
+                    @foreach (var color in colors)
+                    {
+                        <option value="@color">@(char.ToUpper(color[0]) + color[1..])</option>
+                    }
+                </select>
+            </div>
+            <div class="col-5">
+                <label asp-for="SortOrder" class="form-label small fw-semibold text-muted">Order</label>
+                <input asp-for="SortOrder" type="number" class="form-control" />
+            </div>
+        </div>
+
+        @if (!Model.IsSystem)
+        {
+            <div class="form-check form-switch mb-3">
+                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                <label asp-for="IsActive" class="form-check-label small">Active (offered in the workflow designer)</label>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" name="IsActive" value="true" />
+        }
+
+        <button type="submit" class="btn btn-primary-purple">Save</button>
+    </div>
+</form>

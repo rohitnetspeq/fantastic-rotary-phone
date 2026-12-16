@@ -1,0 +1,48 @@
+@model List<Platform.Application.DTOs.ApplicationStatusDto>
+
+<div class="d-flex flex-column flex-lg-row gap-2 mb-3 align-items-lg-center">
+    <div class="small text-muted">
+        The six built-in statuses drive the application logic: rename or recolour them, but they cannot be removed.
+        Custom statuses belong to a built-in one and can be chosen by workflow steps and actions.
+    </div>
+        <button type="button" class="btn btn-sm btn-primary-purple rounded-2 fw-medium px-4 ms-lg-auto"
+            data-path="/Admin/Masters/ManageApplicationStatus" id="btnAdd" asp-permission="Master.Write">
+            + Add Status
+        </button>
+</div>
+
+<div id="DataGrid">
+    <div class="table-responsive mb-3">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">ORDER</th>
+                    <th scope="col">STATUS</th>
+                    <th scope="col">BUILT-IN STATUS</th>
+                    <th scope="col">TYPE</th>
+                    <th scope="col">ACTIVE</th>
+                    <th scope="col" class="text-end pe-3" asp-permission="Master.Write,Master.Delete"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-muted small">@item.SortOrder</td>
+                        <td><span class="app-status app-status-@item.Color">@item.Name</span></td>
+                        <td class="text-muted small">@item.CategoryName</td>
+                        <td class="text-muted small">@(item.IsSystem ? "Built-in" : "Custom")</td>
+                        <td class="text-muted small">@(item.IsActive ? "Yes" : "No")</td>
+                        <td class="text-end" asp-permission="Master.Write,Master.Delete">
+                            <a role="button" data-path="/Admin/Masters/ManageApplicationStatus?id=@item.Id" class="action-link action-edit" asp-permission="Master.Write">Edit</a>
+                                @if (!item.IsSystem)
+                                {
+                                <a role="button" data-path="/Admin/Masters/DeleteApplicationStatus" data-id="@item.Id" data-name="@item.Name" class="action-link action-delete" asp-permission="Master.Delete">Delete</a>
+                                }
+                            </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

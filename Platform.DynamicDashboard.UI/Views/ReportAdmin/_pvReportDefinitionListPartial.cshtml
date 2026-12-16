@@ -1,0 +1,131 @@
+﻿@model Platform.DynamicDashboard.Contracts.Response.PaginatedResult<Platform.DynamicDashboard.Contracts.ViewModels.Report.ReportDefinitionViewModel>
+
+@{
+    var serialNumber = (Model.Page - 1) * Model.PageSize;
+}
+
+<div id="DataGrid" class="card shadow-sm border-0">
+
+    @if (Model?.Items?.Any() == true)
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" style="width: 65px;">#</th>
+                        <th>NAME</th>
+                        <th>REPORT KEY</th>
+                        <th>DATASET</th>
+                        <th>ACCESS RULES</th>
+                        <th>STATUS</th>
+                        <th class="text-end pe-3">ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="ps-3">@(++serialNumber)</td>
+                            <td>
+                                <div class="fw-medium">@item.Name</div>
+                                @* @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <small class="text-muted">@item.Description</small>
+                                } *@
+                            </td>
+                            <td><code>@item.ReportKey</code></td>
+
+                            <td>@item.DatasetName</td>
+                            <td>
+                                @if (item.AccessRules?.Any() == true)
+                                {
+                                    var accessRules = item.AccessRules!.ToList();
+                                    <div class="report-access-rules" style="min-width: 180px;">
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var rule in accessRules.Take(3))
+                                            {
+                                                <span class="badge text-bg-light border text-dark fw-normal text-break">
+                                                    @rule.AccessType: @rule.SubjectID
+                                                </span>
+                                            }
+                                        </div>
+                                        @if (accessRules.Count > 3)
+                                        {
+                                            var extraRulesId = $"report-access-rules-{item.ReportID}";
+                                            var extraCount = accessRules.Count - 3;
+                                            <div id="@extraRulesId" class="d-flex flex-wrap gap-1 mt-1 d-none">
+                                                @foreach (var rule in accessRules.Skip(3))
+                                                {
+                                                    <span class="badge text-bg-light border text-dark fw-normal text-break">
+                                                        @rule.AccessType: @rule.SubjectID
+                                                    </span>
+                                                }
+                                            </div>
+                                            <button type="button"
+                                                    class="btn btn-link btn-sm px-0 py-1 js-toggle-report-access-rules"
+                                                    data-target="@extraRulesId"
+                                                    data-extra-count="@extraCount"
+                                                    aria-controls="@extraRulesId"
+                                                    aria-expanded="false">
+                                                Show @extraCount more
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a asp-action="Editor" asp-controller="ReportAdmin" asp-route-id="@item.ReportID" class="btn btn-sm btn-outline-primary js-open-report-editor">
+                                    Edit
+                                </a>
+
+                                <a class="btn btn-sm btn-primary" asp-area="" asp-controller="Report" asp-action="Details" asp-route-id="@item.ReportID" target="_blank">
+                                    Preview
+                                </a>
+
+                                @* <button type="button"
+                                        class="btn btn-sm @(item.IsActive ? "btn-outline-danger" : "btn-outline-success") btn-toggle-report"
+                                        data-id="@item.ReportID"
+                                        data-active="@item.IsActive">
+                                    @(item.IsActive ? "Deactivate" : "Activate")
+                                </button> *@
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <h6>No reports found</h6>
+            <p class="text-muted mb-0">
+                Try changing your search or create a new report.
+            </p>
+        </div>
+    }
+
+    <div class="tdd-pagination-container"
+         data-tdd-page="@Model.Page"
+         data-tdd-page-size="@Model.PageSize"
+         data-tdd-total-count="@Model.TotalCount"
+         data-tdd-url="@Url.Action("Index", "ReportAdmin")"
+         data-tdd-page-param="pageNo"
+         data-tdd-page-size-param="pageSize">
+    </div>
+</div>

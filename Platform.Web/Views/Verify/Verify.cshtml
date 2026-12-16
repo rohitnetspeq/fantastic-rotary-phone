@@ -1,0 +1,76 @@
+@model Platform.Web.Controllers.VerifyPageModel
+@*
+    Public verification page (no sign-in): the QR code of a licence / certificate opens Verify/Licence?number=…, of a
+    payment receipt or challan Verify/Payment?reference=…. Shows only what the document shows, names masked.
+*@
+@{
+    ViewData["Title"] = "Verify a document";
+    Layout = "~/Views/Shared/_BlankLayout.cshtml";
+    var isLicence = Model.Type == "licence";
+}
+<div class="container py-4" style="max-width: 720px;">
+    <h1 class="h4 fw-semibold mb-1">Verify a document</h1>
+    <p class="text-muted small mb-3">Check a licence, certificate, payment receipt or challan by its number (or scan its QR code).</p>
+
+    <form method="get" action="@Url.Action("Index", "Verify")" class="card border-0 shadow-sm mb-3">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label small" for="verifyType">Document</label>
+                <select class="form-select" id="verifyType" name="type">
+                    <option value="licence" selected="@(isLicence)">Licence / certificate</option>
+                    <option value="payment" selected="@(!isLicence)">Payment receipt / challan / bank receipt</option>
+                </select>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small" for="verifyReference">Number</label>
+                <input class="form-control" id="verifyReference" name="reference" maxlength="100" value="@Model.Reference" required />
+            </div>
+            <div class="col-sm-2 d-grid">
+                <button type="submit" class="btn btn-primary">Verify</button>
+            </div>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Reference))
+    {
+        if (!Model.Found)
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="fa fa-circle-xmark me-1"></i>@(Model.Message ?? "Not found. The document may not be genuine.")
+            </div>
+        }
+        else
+        {
+            var valid = Model.Flag("isValid");
+            <div class="card border-2 @(valid ? "border-success" : "border-warning")">
+                <div class="card-body">
+                    <h2 class="h5 fw-semibold @(valid ? "text-success" : "text-warning")">
+                        <i class="fa @(valid ? "fa-circle-check" : "fa-triangle-exclamation") me-1"></i>@Model.Text("state")
+                    </h2>
+                    <dl class="row mb-0 small">
+                        @if (isLicence)
+                        {
+                            <dt class="col-sm-4">Document</dt><dd class="col-sm-8">@Model.Text("name")</dd>
+                            <dt class="col-sm-4">Number</dt><dd class="col-sm-8">@Model.Text("licenceNumber")@(Model.Text("version") is "1" or null ? "" : " (version " + Model.Text("version") + ")")</dd>
+                            <dt class="col-sm-4">Holder</dt><dd class="col-sm-8">@(Model.Text("holder") ?? "—")</dd>
+                            <dt class="col-sm-4">Issued on</dt><dd class="col-sm-8">@Model.Day("issuedOn")</dd>
+                            <dt class="col-sm-4">Valid</dt><dd class="col-sm-8">@Model.Day("validFrom") – @(Model.Text("validTo") == null ? "no expiry" : Model.Day("validTo"))</dd>
+                        }
+                        else
+                        {
+                            <dt class="col-sm-4">@(Model.Text("kind") == "challan" ? "Challan" : "Payment")</dt><dd class="col-sm-8">@Model.Text("reference")</dd>
+                            <dt class="col-sm-4">Application</dt><dd class="col-sm-8">@(Model.Text("subjectNumber") ?? "—")</dd>
+                            <dt class="col-sm-4">Payer</dt><dd class="col-sm-8">@Model.Text("payerName")</dd>
+                            <dt class="col-sm-4">Amount</dt><dd class="col-sm-8">₹@Model.Text("amount")</dd>
+                            <dt class="col-sm-4">Date</dt><dd class="col-sm-8">@Model.Day("on")</dd>
+                            @if (Model.Text("mode") is { } mode)
+                            {
+                                <dt class="col-sm-4">Paid</dt><dd class="col-sm-8">@mode</dd>
+                            }
+                        }
+                    </dl>
+                </div>
+            </div>
+        }
+    }
+</div>

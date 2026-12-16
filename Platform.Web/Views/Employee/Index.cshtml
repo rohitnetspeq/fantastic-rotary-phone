@@ -1,0 +1,32 @@
+﻿@model Platform.Shared.Models.PaginatedResult<Platform.Application.DTOs.EmployeeListItemDto>
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+<link href="~/lib/file-viewer/fileviewer.css" rel="stylesheet" />
+<div class="card">
+    <div class="card-header bg-gradient-warning">
+        <div class="row">
+            <div class="col-md">
+                <div id="searchContainer">
+                    <form class="input-group" id="search" asp-controller="employee" asp-action="index" asp-area="" data-search="true" data-sks-ajax="true" data-sks-target="#DataGrid" method="get">
+                        <span class="input-group-addon searchIcon"><label for="searchRole"></label></span>
+                        <input class="form-control" autofocus="" name="SearchTerm" type="search" placeholder="Search using Employee Name...">
+                    </form>
+                </div>
+                <div class="text-info text-right font-italic">
+                    <a class="btn-sm btn-block d-none" href="/employee" id="show-all"> <i class="fa fa-format-clear"></i> Show All</a>
+                </div>
+            </div>
+            <div class="col-auto">
+                <a class="btn btn-success" href="/employee/add"><i aria-hidden="true" class="fa fa-plus"></i><span class="hidden-sm-down"> New Employee</span></a>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <partial name="_pvEmployee" model="@Model" />
+    </div>
+</div>
+@section Scripts{
+    <script type="module" src="~/lib/file-viewer/fileviewer.js"></script>
+}

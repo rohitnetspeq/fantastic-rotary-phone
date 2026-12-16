@@ -1,0 +1,148 @@
+﻿@model Platform.Application.DTOs.PermissionMatrix.PermissionGroupManageWebDto
+
+@{
+    ViewData["Title"] = "Manage Group Permissions";
+    ViewData["PageTitle"] = "Manage Group Permissions";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+
+    int i = 0;
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/permission.css" />
+}
+
+<div class="custom-card p-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <small class="text-secondary">
+                Assign permissions to this group
+            </small>
+        </div>
+
+        <a asp-action="Groups"
+           class="btn btn-sm btn-back px-3 rounded-2">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+    </div>
+
+    <div class="user-meta-box d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <span class="text-secondary small">Group:</span>
+
+            <span class="fw-semibold text-dark">
+                @Model.Group.GroupName
+            </span>
+        </div>
+
+        <div>
+            <span class="text-secondary small">Status:</span>
+
+            @if (Model.Group.IsActive)
+            {
+                <span class="badge bg-success-subtle text-success">
+                    Active
+                </span>
+            }
+            else
+            {
+                <span class="badge bg-danger-subtle text-danger">
+                    Inactive
+                </span>
+            }
+        </div>
+    </div>
+
+    @if (Model.Permissions != null && Model.Permissions.Any())
+    {
+        <form asp-action="ManageGroupPermissions" method="post">
+            @Html.AntiForgeryToken()
+
+            @Html.HiddenFor(m => m.Group.GroupID)
+            @Html.HiddenFor(m => m.Group.GroupName)
+            @Html.HiddenFor(m => m.Group.Description)
+            @Html.HiddenFor(m => m.Group.IsActive)
+
+            <div class="table-responsive">
+                <table class="table custom-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 8%;">
+                                ASSIGN
+                            </th>
+
+                            <th style="width: 30%;">
+                                PERMISSION
+                            </th>
+
+                            <th style="width: 62%;">
+                                DESCRIPTION
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model.Permissions)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    @Html.CheckBoxFor(
+                                    m => Model.Permissions[i].UserHasPermission,
+                                                        new { @class = "form-check-input" })
+                        </td>
+
+                        <td>
+                            @Html.HiddenFor(
+                                                        m => Model.Permissions[i].PermissionKey)
+
+                            <div class="d-flex flex-column gap-1">
+                                <span class="fw-semibold text-dark">
+                                    @(string.IsNullOrWhiteSpace(item.DisplayName)
+                                                                        ? item.PermissionKey
+                                                                        : item.DisplayName)
+                                                                                       </span>
+
+                                <small class="text-muted">
+                                    @item.ModuleName
+                                </small>
+                            </div>
+                        </td>
+
+                        <td class="text-secondary">
+                            @(string.IsNullOrWhiteSpace(item.BusinessDescription)
+                                                        ? "No description available."
+                                                        : item.BusinessDescription)
+                        </td>
+                    </tr>
+
+                                        i++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                <button type="submit"
+                        class="btn btn-sm btn-primary-purple px-4 py-2 rounded-2">
+                    <i class="bi bi-check2 me-1"></i>
+                    Save Permissions
+                </button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <span class="text-muted small">
+                No active permissions available.
+            </span>
+        </div>
+    }
+</div>
+
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>

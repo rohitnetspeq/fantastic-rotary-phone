@@ -1,0 +1,301 @@
+﻿@model Platform.Application.DTOs.PermissionMatrix.UserAppPermissionManageWebDto
+
+@{
+    ViewData["Title"] = "Manage User Permission";
+    ViewData["PageTitle"] = "Manage User Permission";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+@functions {
+    public string GetRoleBadgeClass(string? role) => (role?.ToLower().Trim()) switch
+    {
+        "administrator" or "admin" => "role-admin",
+        "hq official" or "hq" => "role-hq",
+        "social welfare officer" or "swo" => "role-swo",
+        "inspector" => "role-inspector",
+        _ => "bg-light text-secondary"
+    };
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/permission.css" />
+}
+
+<div class="custom-card p-4">
+
+    <!-- Top Bar -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <small class="text-secondary">
+                Assign permission groups and individual access rights for this official
+            </small>
+        </div>
+
+        <a href="/permission/users"
+           class="btn btn-sm btn-back px-3 rounded-2">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+    </div>
+
+    <!-- User Meta Banner -->
+    <div class="user-meta-box d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-secondary small">Official:</span>
+            <span class="fw-semibold text-dark font-monospace small">
+                @Model.UserDetails!.UserName
+            </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-secondary small">Assigned Role:</span>
+            <span class="role-badge @GetRoleBadgeClass(Model.UserDetails!.Role)">
+                @Model.UserDetails!.Role
+            </span>
+        </div>
+    </div>
+
+    <form id="userAccessForm" method="post" action="/permission/manageuserpermission">
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true)
+        @Html.HiddenFor(m => m.UserDetails!.UserId)
+
+        <!-- ============ PERMISSION GROUPS ============ -->
+        <div class="mb-4">
+            <h6 class="fw-semibold mb-1">Permission Groups</h6>
+            <small class="text-secondary d-block mb-3">
+                Ticking a group selects all the features in that group below.
+            </small>
+
+            @if (Model.Groups != null && Model.Groups.Any())
+            {
+                <div class="row">
+                    @for (var g = 0; g < Model.Groups.Count; g++)
+                    {
+                        var group = Model.Groups[g];
+
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="form-check border rounded-3 p-3 ps-5 h-100">
+
+                                <input type="hidden" asp-for="Groups[g].GroupID" />
+
+                                <input type="checkbox"
+                                       asp-for="Groups[g].UserHasGroup"
+                                       class="form-check-input group-checkbox"
+                                       data-name="@group.GroupName"
+                                       data-keys="@string.Join("|", group.PermissionKeys)"
+                                       data-roles="@string.Join(", ", group.ViaRoles)" />
+
+                                <label asp-for="Groups[g].UserHasGroup"
+                                       class="form-check-label fw-semibold">
+                                    @group.GroupName
+                                </label>
+
+                                @if (!string.IsNullOrWhiteSpace(group.Description))
+                                {
+                                    <div class="small text-secondary mt-2">
+                                        @group.Description
+                                    </div>
+                                }
+
+                                <div class="small text-muted mt-2">
+                                    @group.PermissionKeys.Count feature(s)
+                                </div>
+
+                                @if (group.ViaRoles.Any())
+                                {
+                                    <div class="small text-success mt-1">
+                                        <i class="bi bi-person-badge me-1"></i>
+                                        Included automatically via role: @string.Join(", ", group.ViaRoles)
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-light border small mb-0">
+                    No active permission groups yet.
+                    <a href="/permission/groups">Create one</a>.
+                </div>
+            }
+        </div>
+
+        <hr />
+
+        <!-- ============ INDIVIDUAL PERMISSIONS ============ -->
+        <div class="mb-3">
+            <h6 class="fw-semibold mb-1">Individual Permissions</h6>
+            <small class="text-secondary">
+                Features granted by a selected group are ticked and locked. Tick any others to grant them directly.
+            </small>
+        </div>
+
+        @if (Model.Permissions != null && Model.Permissions.Any())
+        {
+            <div class="table-responsive">
+                <table class="table custom-table align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th scope="col" class="text-center" style="width: 8%;">
+                                ASSIGN
+                            </th>
+
+                            <th scope="col" style="width: 32%;">
+                                PERMISSION
+                            </th>
+
+                            <th scope="col" style="width: 60%;">
+                                DESCRIPTION
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (var i = 0; i < Model.Permissions.Count; i++)
+                        {
+                            var item = Model.Permissions[i];
+
+                            <tr class="perm-row" data-key="@item.PermissionKey">
+                                <!-- Assign Checkbox -->
+                                <td class="text-center">
+                                    <div class="form-check d-flex justify-content-center m-0">
+                                        <input type="checkbox"
+                                               asp-for="Permissions[i].UserHasPermission"
+                                               class="form-check-input perm-checkbox" />
+                                    </div>
+                                </td>
+
+                                <!-- Permission Name -->
+                                <td>
+                                    <input type="hidden" asp-for="Permissions[i].PermissionKey" />
+
+                                    <div class="d-flex flex-column gap-1">
+                                        <span class="fw-semibold text-dark">
+                                            @(string.IsNullOrWhiteSpace(item.DisplayName)
+                                                                                ? item.PermissionKey
+                                                                                : item.DisplayName)
+                                                                                               </span>
+
+                                        <span class="small text-muted">@item.PermissionKey</span>
+
+                                        <span class="small text-success via-groups d-none"></span>
+                                    </div>
+                                </td>
+
+                                <!-- Business Description -->
+                                <td class="text-secondary">
+                                    @(string.IsNullOrWhiteSpace(item.BusinessDescription)
+                                                                ? "No description available."
+                                                                : item.BusinessDescription)
+                        </td>
+                    </tr>
+                                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center">
+                <img src="~/images/no-thumb.png" /><br />
+                <span class="text-muted pt-2">No permissions available..</span>
+            </div>
+        }
+
+        <!-- Bottom Action Footer -->
+        <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="submit"
+                    class="btn btn-sm btn-primary-purple px-4 py-2 rounded-2">
+                <i class="bi bi-check2 me-1"></i>
+                Save Access
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>
+
+@section Scripts
+{
+    <script>
+        (function () {
+            var groupBoxes = document.querySelectorAll(".group-checkbox");
+            var rows = document.querySelectorAll(".perm-row");
+
+            // Remember what the admin chose for each feature on its own (the direct grant),
+            // separate from what a group is currently forcing on.
+            rows.forEach(function (row) {
+                var cb = row.querySelector(".perm-checkbox");
+                cb.dataset.manual = cb.checked ? "1" : "0";
+
+                cb.addEventListener("change", function () {
+                    if (!cb.disabled) {
+                        cb.dataset.manual = cb.checked ? "1" : "0";
+                    }
+                });
+            });
+
+            function applyGroups() {
+                // permission key (lower case) -> names of the ticked groups that include it
+                var via = {};
+
+                groupBoxes.forEach(function (gb) {
+                    // a group counts when it is ticked OR it arrives automatically through a role
+                    var viaRole = gb.dataset.roles || "";
+                    if (!gb.checked && !viaRole) return;
+
+                    var label = gb.checked ? gb.dataset.name : gb.dataset.name + " (role " + viaRole + ")";
+
+                    (gb.dataset.keys || "").split("|").forEach(function (key) {
+                        if (!key) return;
+                        var k = key.toLowerCase();
+                        (via[k] = via[k] || []).push(label);
+                    });
+                });
+
+                rows.forEach(function (row) {
+                    var cb = row.querySelector(".perm-checkbox");
+                    var badge = row.querySelector(".via-groups");
+                    var names = via[(row.dataset.key || "").toLowerCase()];
+
+                    if (names) {
+                        cb.checked = true;
+                        cb.disabled = true;
+                        badge.textContent = "Granted via group: " + names.join(", ");
+                        badge.classList.remove("d-none");
+                    } else {
+                        cb.disabled = false;
+                        cb.checked = cb.dataset.manual === "1";
+                        badge.textContent = "";
+                        badge.classList.add("d-none");
+                    }
+                });
+            }
+
+            groupBoxes.forEach(function (gb) {
+                gb.addEventListener("change", applyGroups);
+            });
+
+            // Before posting, put every box back to the admin's own choice so that
+            // group-granted features are not also saved as direct permissions
+            // (and so disabled boxes are actually submitted).
+            document.getElementById("userAccessForm").addEventListener("submit", function () {
+                rows.forEach(function (row) {
+                    var cb = row.querySelector(".perm-checkbox");
+                    cb.disabled = false;
+                    cb.checked = cb.dataset.manual === "1";
+                });
+            });
+
+            applyGroups();
+        })();
+    </script>
+}

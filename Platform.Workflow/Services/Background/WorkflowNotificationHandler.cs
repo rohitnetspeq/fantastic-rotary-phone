@@ -1,0 +1,268 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Platform.Workflow.Data;
+using Platform.Workflow.Interfaces;
+using Platform.Workflow.Interfaces.Adapters;
+using Platform.Workflow.Models.Constants;
+using Platform.Workflow.Models.Dtos.Adapters;
+using Platform.Workflow.Models.Dtos.Notifications;
+using Platform.Workflow.Models.Enums;
+
+using Platform.Workflow.Services.Directory;
+
+namespace Platform.Workflow.Services.Background
+{
+    /// <summary>
+    /// Built-in event handler: decides who should hear about a workflow event and what to tell them,
+    /// then hands the message to the host's IWorkflowNotifier (does nothing when the host has none).
+    /// </summary>
+    public class WorkflowNotificationHandler : IWorkflowEventHandler
+    {
+        private static readonly string[] HandledEvents =
+            { OutboxEvents.TaskCreated, OutboxEvents.TaskOverdue, OutboxEvents.StatusChanged, OutboxEvents.Notify, OutboxEvents.Message };
+
+        private readonly WorkflowDbContext _db;
+        private readonly PostingAwareDirectory _directory;
+        private readonly IWorkflowNotifier? _notifier;
+        private readonly WorkflowWorkerOptions _options;
+
+        public WorkflowNotificationHandler(
+            WorkflowDbContext db,
+            PostingAwareDirectory directory,
+            IEnumerable<IWorkflowNotifier> notifiers,
+            IOptions<WorkflowWorkerOptions> options)
+        {
+            _db = db;
+            _directory = directory;
+            _notifier = notifiers.LastOrDefault();
+            _options = options.Value;
+        }
+
+        public bool Handles(string eventType) => _notifier != null && HandledEvents.Contains(eventType);
+
+        public async Task HandleAsync(WorkflowOutboxEvent workflowEvent, CancellationToken cancellationToken = default)
+        {
+            var notification = workflowEvent.EventType switch
+            {
+                OutboxEvents.TaskCreated or OutboxEvents.TaskOverdue => await ForTaskAsync(workflowEvent, cancellationToken),
+                OutboxEvents.StatusChanged => await ForStatusAsync(workflowEvent, cancellationToken),
+                OutboxEvents.Notify => await ForNotifyStepAsync(workflowEvent, cancellationToken),
+                OutboxEvents.Message => await ForMessageAsync(workflowEvent, cancellationToken),
+                _ => null
+            };
+
+            if (notification == null || notification.Recipients.Count == 0)
+                return;
+
+            notification.EventId = workflowEvent.Id;
+            notification.EventType = workflowEvent.EventType;
+            await _notifier!.SendAsync(notification, cancellationToken);
+        }
+
+        // ------------------------------------------------------------------ builders
+
+        private async Task<WorkflowNotification?> ForTaskAsync(WorkflowOutboxEvent workflowEvent, CancellationToken cancellationToken)
+        {
+            var payload = WorkflowJson.Deserialize<TaskEventPayload>(workflowEvent.PayloadJson);
+            if (payload == null)
+                return null;
+
+            // The task may have been completed or picked up since the event was queued
+            var task = await _db.utblWfTasks.AsNoTracking()
+                .Where(t => t.Id == payload.TaskId)
+                .Select(t => new { t.Status, t.AssignedToId, t.ClaimedById, t.Remarks })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (task == null || task.Status is not (WfTaskStatus.Pending or WfTaskStatus.Claimed))
+                return null;
+
+            var overdue = workflowEvent.EventType == OutboxEvents.TaskOverdue;
+            var number = Number(payload.SubjectNumber);
+            var step = payload.NodeName ?? "the current step";
+            var due = payload.DueOn?.ToString("dd MMM yyyy HH:mm") + " UTC";
+            var notification = await NewAsync(payload.InstanceId, payload.SubjectId, payload.SubjectNumber, cancellationToken);
+            notification.TaskId = payload.TaskId;
+            notification.StepName = payload.NodeName;
+
+            switch (payload.TaskType)
+            {
+                case WfTaskType.Applicant or WfTaskType.External:
+                    // New applicant tasks are announced by the status change; only remind when overdue
+                    if (!overdue)
+                        return null;
+                    notification.ToApplicant = true;
+                    notification.Title = $"Reminder: action needed on application {number}";
+                    notification.Message = payload.TaskType == WfTaskType.External
+                        ? $"Application {number} is waiting for you: {step} (due {due})."
+                        : $"Application {number} is waiting for your correction (due {due}).";
+                    notification.Recipients = await UsersAsync(new[] { task.AssignedToId }, cancellationToken);
+                    return notification;
+
+                case WfTaskType.Consult:
+                    notification.Title = overdue
+                        ? $"Overdue: remarks requested on application {number}"
+                        : $"Application {number} has been marked to you for remarks";
+                    notification.Message = overdue
+                        ? $"Your remarks on application {number} were due on {due}."
+                        : $"Your remarks are requested on application {number} at {step}." + RemarksLine(task.Remarks);
+                    notification.Recipients = await UsersAsync(new[] { task.AssignedToId }, cancellationToken);
+                    return notification;
+
+                default:
+                    notification.Title = overdue
+                        ? $"Overdue: application {number} at {step}"
+                        : $"Application {number} is waiting at {step}";
+                    notification.Message = overdue
+                        ? $"Application {number} has been waiting at {step} since its due date ({due})."
+                        : $"Application {number} is waiting for action at {step}.";
+                    notification.Recipients = await OfficersAsync(task.AssignedToId ?? task.ClaimedById, payload, cancellationToken);
+                    return notification;
+            }
+        }
+
+        private async Task<WorkflowNotification?> ForStatusAsync(WorkflowOutboxEvent workflowEvent, CancellationToken cancellationToken)
+        {
+            var change = WorkflowJson.Deserialize<WorkflowStatusChange>(workflowEvent.PayloadJson);
+            if (change == null)
+                return null;
+
+            var notification = await NewAsync(change.InstanceId, change.SubjectId, null, cancellationToken);
+            var number = Number(notification.SubjectNumber);
+            notification.StepName = change.StageName;
+            notification.ToApplicant = true;
+
+            (notification.Title, notification.Message) = change.Status switch
+            {
+                WfStatus.ReturnedToApplicant => ($"Application {number} returned for correction",
+                    $"Application {number} has been returned to you for correction." + RemarksLine(change.Remarks)),
+                WfStatus.OnHold => ($"Application {number} put on hold",
+                    $"Application {number} has been put on hold. Please make the requested changes and resubmit it." + RemarksLine(change.Remarks)),
+                WfStatus.PendingWithApplicant => ($"Application {number} needs your action",
+                    $"Application {number} is waiting for you at \"{change.StageName}\". Please complete this step." + RemarksLine(change.Remarks)),
+                WfStatus.ApprovedPaymentPending => ($"Application {number} approved – payment required",
+                    $"Application {number} has been approved. Payment is required to continue."),
+                WfStatus.Approved or WfStatus.Completed => ($"Application {number} approved",
+                    $"Application {number} has been approved." + RemarksLine(change.Remarks)),
+                WfStatus.Rejected => ($"Application {number} rejected",
+                    $"Application {number} has been rejected." + RemarksLine(change.Remarks)),
+                _ => (string.Empty, string.Empty)
+            };
+            if (notification.Title.Length == 0)
+                return null;
+
+            var applicantId = await _db.utblWfInstances.AsNoTracking()
+                .Where(i => i.Id == change.InstanceId)
+                .Select(i => i.ApplicantUserId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            // People are not told about their own actions
+            if (applicantId == change.ActorId)
+                return null;
+
+            notification.Recipients = await UsersAsync(new[] { applicantId }, cancellationToken);
+            return notification;
+        }
+
+        private async Task<WorkflowNotification?> ForNotifyStepAsync(WorkflowOutboxEvent workflowEvent, CancellationToken cancellationToken)
+        {
+            var payload = WorkflowJson.Deserialize<NotifyEventPayload>(workflowEvent.PayloadJson);
+            if (payload == null)
+                return null;
+
+            var notification = await NewAsync(payload.Id, payload.SubjectId, payload.SubjectNumber, cancellationToken);
+            var number = Number(payload.SubjectNumber);
+            notification.Title = Fill(string.IsNullOrWhiteSpace(payload.Subject) ? "Update on application {number}" : payload.Subject, number);
+            notification.Message = Fill(payload.Message, number);
+
+            if (payload.Recipients == "role")
+            {
+                var users = await _directory.FindEligibleUsersAsync(new AssignmentRule { Roles = payload.Roles }, new ZoneRef(), cancellationToken);
+                notification.Recipients = users.Take(_options.MaxPoolRecipients).ToList();
+            }
+            else
+            {
+                notification.ToApplicant = true;
+                notification.Recipients = await UsersAsync(new[] { payload.ApplicantUserId }, cancellationToken);
+            }
+            return notification;
+        }
+
+        /// <summary>A message to named users (e.g. a transfer awaiting their approval).</summary>
+        private async Task<WorkflowNotification?> ForMessageAsync(WorkflowOutboxEvent workflowEvent, CancellationToken cancellationToken)
+        {
+            var payload = WorkflowJson.Deserialize<MessageEventPayload>(workflowEvent.PayloadJson);
+            if (payload == null)
+                return null;
+
+            var notification = await NewAsync(payload.InstanceId, payload.SubjectId, payload.SubjectNumber, cancellationToken);
+            notification.Title = payload.Title;
+            notification.Message = payload.Message;
+            notification.ToApplicant = payload.ToApplicant;
+            notification.Recipients = await UsersAsync(payload.UserIds, cancellationToken);
+            return notification;
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private async Task<WorkflowNotification> NewAsync(Guid? instanceId, string? subjectId, string? subjectNumber, CancellationToken cancellationToken)
+        {
+            var instance = instanceId == null ? null : await _db.utblWfInstances.AsNoTracking()
+                .Where(i => i.Id == instanceId)
+                .Select(i => new { i.SubjectId, i.SubjectNumber, ServiceName = i.Service.Name })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return new WorkflowNotification
+            {
+                InstanceId = instanceId,
+                SubjectId = subjectId ?? instance?.SubjectId,
+                SubjectNumber = subjectNumber ?? instance?.SubjectNumber,
+                ServiceName = instance?.ServiceName
+            };
+        }
+
+        /// <summary>The officer holding the task, otherwise everyone eligible for the pool (capped).</summary>
+        private async Task<List<WorkflowUser>> OfficersAsync(string? holderId, TaskEventPayload payload, CancellationToken cancellationToken)
+        {
+            if (!string.IsNullOrEmpty(holderId))
+                return await UsersAsync(new[] { holderId }, cancellationToken);
+
+            var rule = new AssignmentRule
+            {
+                Roles = payload.Roles,
+                PermissionKey = string.IsNullOrWhiteSpace(payload.Permission) ? null : payload.Permission,
+                ZoneLevel = payload.ZoneLevel,
+                JurisdictionLevelId = payload.JurisdictionLevelId,
+                OrgUnitIds = payload.OrgUnitIds,
+                DesignationIds = payload.DesignationIds
+            };
+            var zone = new ZoneRef
+            {
+                DistrictID = payload.DistrictID, BlockID = payload.BlockID, GPUID = payload.GPUID,
+                Values = payload.JurisdictionLevelId is > 0 && payload.JurisdictionValueId != null
+                    ? new Dictionary<int, long> { [payload.JurisdictionLevelId.Value] = payload.JurisdictionValueId.Value }
+                    : new Dictionary<int, long>()
+            };
+            var users = await _directory.FindEligibleUsersAsync(rule, zone, cancellationToken);
+            return users.Take(Math.Max(1, _options.MaxPoolRecipients)).ToList();
+        }
+
+        private async Task<List<WorkflowUser>> UsersAsync(IEnumerable<string?> userIds, CancellationToken cancellationToken)
+        {
+            var users = new List<WorkflowUser>();
+            foreach (var id in userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct())
+            {
+                var user = await _directory.GetUserAsync(id!, cancellationToken);
+                if (user != null)
+                    users.Add(user);
+            }
+            return users;
+        }
+
+        private static string Number(string? subjectNumber) => string.IsNullOrEmpty(subjectNumber) ? "(no number)" : subjectNumber;
+
+        private static string RemarksLine(string? remarks) =>
+            string.IsNullOrWhiteSpace(remarks) ? string.Empty : $" Remarks: {remarks.Trim()}";
+
+        private static string Fill(string template, string number) =>
+            template.Replace("{number}", number, StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -1,0 +1,23 @@
+@model Platform.Application.DTOs.WorkflowActionFormDto
+@*
+    Workflow action dialog (WorkflowTasks/ActionForm), loaded into _WorkflowActionModal by workflow-actions.js. Posts to
+    WorkflowTasks/SubmitAction, or to the action's own submit address when a developer set one in the designer.
+*@
+@{
+    var submitUrl = string.IsNullOrWhiteSpace(Model.Custom?.SubmitUrl)
+        ? Url.Action("SubmitAction", "WorkflowTasks", new { area = "" })
+        : Url.Content("~" + Model.Custom.SubmitUrl);
+}
+<form method="post" action="@submitUrl" id="wfActionForm" enctype="multipart/form-data">
+    <div class="modal-header">
+        <h5 class="modal-title" id="wfActionModalTitle">@Model.Title</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <partial name="_pvWorkflowActionFields" model="Model" />
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary-purple" id="wfActionSubmit">Confirm</button>
+    </div>
+</form>

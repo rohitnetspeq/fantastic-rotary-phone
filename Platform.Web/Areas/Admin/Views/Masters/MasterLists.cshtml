@@ -1,0 +1,123 @@
+@*
+    Master lists tab (Masters page): lists, each optionally under a parent list (e.g. Forest Division › Range › Beat) or a
+    fixed master (District, Block, GPU, …), who keeps each list besides administrators (Masters → My lists), and their
+    items (the shared items grid: search, Under filters, paging, import, export). Form questions take their choices from a
+    list (/Admin/Masters/GetListItemsJson?list=…&parent={…}) and the workflow's jurisdiction levels can be lists. Wired by
+    ~/js/masters/master-lists.js and ~/js/masters/master-items-grid.js.
+*@
+<div id="mlPage" class="row g-3">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white d-flex align-items-center gap-2">
+                <span class="fw-semibold">Lists</span>
+                <button type="button" class="btn btn-sm btn-primary-purple ms-auto" id="mlAddList"><i class="fa fa-plus me-1"></i>Add list</button>
+            </div>
+            <div class="px-3 pt-2">
+                <input type="search" class="form-control form-control-sm" id="mlListSearch" placeholder="Find a list" aria-label="Find a list" />
+            </div>
+            <div class="list-group list-group-flush mt-2" id="mlLists" role="listbox" aria-label="Master lists"></div>
+            <div class="card-footer bg-white small text-muted">
+                Built-in masters (District › Block › GPU, disability types, …) keep their own tables: deactivate their items, they are not deleted.
+                Processing offices and location codes are the lists "processing-office" (under District) and "processing-location" (under it).
+                <i class="fa fa-user-gear"></i> sets who else keeps a list (Masters → My lists).
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <partial name="_MasterItemsGrid" />
+    </div>
+</div>
+
+@* ---- list *@
+<div class="modal fade" id="mlListModal" tabindex="-1" aria-labelledby="mlListModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="mlListForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="mlListModalLabel">List</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label fw-semibold" for="mlListName">Name</label>
+                    <input class="form-control" id="mlListName" maxlength="100" required placeholder="Forest range" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-semibold" for="mlListCode">Code</label>
+                    <input class="form-control font-monospace" id="mlListCode" maxlength="50" required placeholder="forest-range" />
+                    <div class="form-text">Lowercase; forms and the workflow use it. Fixed once the list has items.</div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-semibold" for="mlListParent">Sits under</label>
+                    <select class="form-select" id="mlListParent"></select>
+                    <div class="form-text">A fixed master (District, Block, GPU, …) or another list. Each item is then under one of its items (e.g. a Range under its District or Division). Fixed once the list has items.</div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label" for="mlListOrder">Order</label>
+                        <input class="form-control" id="mlListOrder" type="number" min="0" value="0" />
+                    </div>
+                    <div class="col-6 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="mlListActive" checked />
+                            <label class="form-check-label" for="mlListActive">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-danger small py-2 mt-3 d-none" id="mlListError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-danger me-auto d-none" id="mlListDelete">Delete</button>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary-purple">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---- managers: who keeps a list besides administrators *@
+<div class="modal fade" id="mlManagersModal" tabindex="-1" aria-labelledby="mlManagersModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="mlManagersModalLabel">Who keeps this list</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">
+                    Administrators always can. The roles and people below see the list on <strong>My lists</strong>, where they add, edit,
+                    deactivate, import and export its items. They do not delete items or change the list itself.
+                </p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="mlMgrRoleSearch">Roles</label>
+                        <input type="search" class="form-control form-control-sm mb-2" id="mlMgrRoleSearch" placeholder="Find a role" />
+                        <div class="list-group small ml-mgr-list" id="mlMgrRoles" role="group" aria-label="Roles"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="mlMgrUserSearch">People</label>
+                        <div class="mig-chips mb-2" id="mlMgrUserChips" aria-live="polite"></div>
+                        <input type="search" class="form-control form-control-sm mb-2" id="mlMgrUserSearch" placeholder="Type part of a name, e-mail or mobile" autocomplete="off" />
+                        <div class="list-group small ml-mgr-list" id="mlMgrUsers" role="group" aria-label="People found"></div>
+                    </div>
+                </div>
+                <div class="border rounded p-3 mt-3">
+                    <div class="form-check form-switch mb-1">
+                        <input class="form-check-input" type="checkbox" role="switch" id="mlMgrByJurisdiction" />
+                        <label class="form-check-label fw-semibold" for="mlMgrByJurisdiction">Only the items in each manager's jurisdiction</label>
+                    </div>
+                    <div class="small text-muted" id="mlMgrJurisdictionHelp"></div>
+                </div>
+                <div class="alert alert-danger small py-2 mt-3 d-none" id="mlMgrError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <span class="small text-muted me-auto" id="mlMgrSummary"></span>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary-purple" id="mlMgrSave">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (window.MasterLists) { window.MasterLists.init(); }
+</script>

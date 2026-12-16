@@ -1,0 +1,78 @@
+﻿@model Platform.DynamicDashboard.Contracts.ViewModels.Dashboard.DashboardViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    var rolesList = (ViewBag.AvailableRoles as IEnumerable<string>) ?? Enumerable.Empty<string>();
+    var selectedRoles = Model.Roles ?? new List<string>();
+
+    var availableRoles = rolesList.Select(role => new SelectListItem
+    {
+        Text = role,
+        Value = role,
+        Selected = selectedRoles.Contains(role)
+    }).ToList();
+}
+
+
+<form method="post" id="dashboardForm" action="@Url.Action("Save", "DashboardAdmin")">
+
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+
+    <input asp-for="DashboardID" id="DashboardID" type="hidden" />
+
+    <div class="mb-3">
+        <label asp-for="DashboardName"  class="form-label">
+            Dashboard Name
+            <span class="small">(Unique)</span>
+            <span class="text-danger">*</span>
+        </label>
+
+        <input asp-for="DashboardName" id="DashboardName" class="form-control" maxlength="200" />
+
+        <span asp-validation-for="DashboardName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="DisplayName" class="form-label">
+            Display Name <span class="text-danger">*</span>
+        </label>
+
+        <input asp-for="DisplayName" id="DisplayName" class="form-control" maxlength="200" />
+
+        <span asp-validation-for="DisplayName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label">Description</label>
+
+        <textarea asp-for="Description" id="Description" class="form-control" rows="3" maxlength="1000"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Roles" class="form-label">Assigned Roles <span class="text-danger">*</span></label>
+
+        <select asp-for="Roles" class="form-select" id="RoleIDs" multiple>
+
+            @foreach (var role in availableRoles)
+            {
+                <option value="@role.Value" selected="@selectedRoles.Contains(role.Value ?? string.Empty)">@role.Text</option>
+            }
+        </select>
+
+        <span asp-validation-for="Roles" class="text-danger"></span>
+    </div>
+
+    <div class="form-check mb-3">
+        <input asp-for="IsActive" id="IsActive" class="form-check-input" />
+
+        <label asp-for="IsActive" class="form-check-label">Active</label>
+    </div>
+
+    <div class="text-end">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+
+        <button type="submit" class="btn btn-primary" id="btnSaveDashboard">Save</button>
+    </div>
+</form>
