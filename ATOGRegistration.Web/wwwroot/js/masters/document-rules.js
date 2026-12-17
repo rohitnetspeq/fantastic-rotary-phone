@@ -106,13 +106,15 @@
         }
 
         function remove(r) {
-            if (!window.confirm('Delete this rule? Forms stop asking for its documents.')) {
-                return;
-            }
-            call('POST', 'DeleteDocumentRule', {}, { id: r.id }).then(function () {
-                toast('success', 'Rule deleted.');
-                load();
-            }).catch(function (m) { toast('error', m); });
+            AppDialog.confirm({ title: 'Delete rule', message: 'Forms stop asking for its documents.', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                call('POST', 'DeleteDocumentRule', {}, { id: r.id }).then(function () {
+                    toast('success', 'Rule deleted.');
+                    load();
+                }).catch(function (m) { toast('error', m); });
+            });
         }
 
         $('#drKind').on('change', toggleKind);

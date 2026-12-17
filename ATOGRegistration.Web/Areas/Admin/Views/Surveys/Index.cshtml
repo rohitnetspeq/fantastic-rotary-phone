@@ -1,4 +1,5 @@
 @model ATOGRegistration.Shared.Models.PaginatedResult<ATOGRegistration.Application.DTOs.SurveyListItemDto>
+@inject ATOGRegistration.Web.Services.Permission.IUserPermissions Permissions
 
 @{
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
@@ -19,7 +20,7 @@
 
         <button type="submit" class="btn btn-primary-purple">Search</button>
     </form>
-    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+    @if (await Permissions.HasAsync("Survey.Save"))
     {
         <button type="button"
                 class="btn btn-sm btn-primary-purple rounded-2 fw-medium px-4 ms-lg-auto"

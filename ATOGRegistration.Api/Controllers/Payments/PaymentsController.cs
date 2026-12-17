@@ -24,17 +24,22 @@ namespace ATOGRegistration.Api.Controllers.Payments
         private readonly IPaymentGateService _gate;
         private readonly IBankReceiptDeskService _desk;
         private readonly IFeeAssessmentDeskService _assessments;
+        private readonly IAuthorizationService _authorization;
 
-        public PaymentsController(IPaymentService payments, IPaymentGateService gate, IBankReceiptDeskService desk, IFeeAssessmentDeskService assessments)
+        public PaymentsController(IPaymentService payments, IPaymentGateService gate, IBankReceiptDeskService desk, IFeeAssessmentDeskService assessments,
+            IAuthorizationService authorization)
         {
             _payments = payments;
             _gate = gate;
             _desk = desk;
             _assessments = assessments;
+            _authorization = authorization;
         }
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        private bool IsAdmin => User.IsInRole(AppRoles.SuperAdmin) || User.IsInRole("ATOGRegistration Admin");
+        /// <summary>Sees any payment, not only their own: holders of Payment.Manage (the roles in Sso:SuperAdminRoles pass).</summary>
+        private async Task<bool> IsAdminAsync() =>
+            (await _authorization.AuthorizeAsync(User, ATOGRegistration.Infrastructure.Permissions.PaymentPermissionKeys.Manage)).Succeeded;
 
         [HttpGet("quote/{subjectId}")]
         public async Task<IActionResult> Quote(string subjectId, [FromQuery] string? purpose, [FromQuery] string? serviceCode, [FromQuery] string? stage, CancellationToken cancellationToken) =>
@@ -70,17 +75,17 @@ namespace ATOGRegistration.Api.Controllers.Payments
         /// <summary>A challan to print (the payer's own, or any for administrators).</summary>
         [HttpGet("challans/{id:guid}")]
         public async Task<IActionResult> GetChallan(Guid id, CancellationToken cancellationToken) =>
-            ToResponse(await _payments.GetChallanAsync(id, UserId, IsAdmin, cancellationToken));
+            ToResponse(await _payments.GetChallanAsync(id, UserId, await IsAdminAsync(), cancellationToken));
 
         [HttpGet("transactions/{id:guid}")]
         public async Task<IActionResult> Transaction(Guid id, CancellationToken cancellationToken) =>
-            ToResponse(await _payments.GetTransactionAsync(id, UserId, IsAdmin, cancellationToken));
+            ToResponse(await _payments.GetTransactionAsync(id, UserId, await IsAdminAsync(), cancellationToken));
 
         /// <summary>Asks the gateway again (the payer's own payment, or any for administrators).</summary>
         [HttpPost("transactions/{id:guid}/refresh")]
         public async Task<IActionResult> Refresh(Guid id, CancellationToken cancellationToken)
         {
-            var visible = await _payments.GetTransactionAsync(id, UserId, IsAdmin, cancellationToken);
+            var visible = await _payments.GetTransactionAsync(id, UserId, await IsAdminAsync(), cancellationToken);
             return visible.Success
                 ? ToResponse(await _payments.RefreshStatusAsync(id, cancellationToken))
                 : ToResponse(visible);

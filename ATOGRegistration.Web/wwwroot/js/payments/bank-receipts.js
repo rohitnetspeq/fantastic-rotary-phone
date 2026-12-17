@@ -44,9 +44,14 @@
 
     document.querySelectorAll('.receipt-accept').forEach(function (button) {
         button.addEventListener('click', function () {
-            if (!window.confirm('Accept the bank receipt of ' + button.getAttribute('data-label') + '? The fee is then paid and the application moves on.'))
-                return;
-            verify(button.getAttribute('data-id'), true, null, button);
+            AppDialog.confirm({
+                title: 'Accept bank receipt',
+                message: 'Accept the bank receipt of ' + button.getAttribute('data-label') + '? The fee is then paid and the application moves on.',
+                confirmText: 'Accept'
+            }).then(function (ok) {
+                if (ok)
+                    verify(button.getAttribute('data-id'), true, null, button);
+            });
         });
     });
 

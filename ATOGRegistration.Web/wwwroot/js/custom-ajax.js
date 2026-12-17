@@ -163,8 +163,9 @@
             $(target).replaceWith(data);
             $('#show-all').removeClass('d-none');
         }).fail(function (err) {
-            if (err === 401) {
-                alert('session expired. Please close browser and login again');
+            if (err && err.status === 401) {
+                toastr.error('Your session has expired. Sign in again.');
+                return;
             }
             $('#toastr-type').attr('data-msg-code', 'error');
             $('#toastr-message').attr('data-msg','Something went wrong. Please try again ');

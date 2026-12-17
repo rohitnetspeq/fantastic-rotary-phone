@@ -336,6 +336,18 @@ namespace ATOGRegistration.Infrastructure.Services.Permission
 
             return Result.Succeed("User permissions revoked");
         }
+        public async Task<bool> HoldsAsync(string? userId, IEnumerable<string>? roles, string permissionKey)
+        {
+            var roleList = roles?.ToList() ?? new List<string>();
+            if (roleList.Contains(ATOGRegistration.Application.Helpers.AppRoles.SuperAdmin, StringComparer.OrdinalIgnoreCase))
+                return true;
+            if (string.IsNullOrEmpty(userId))
+                return false;
+
+            var keys = await GetUserPermissionsAsync(userId, roleList);
+            return keys.IsSuccess && keys.Data?.Contains(permissionKey, StringComparer.OrdinalIgnoreCase) == true;
+        }
+
         public async Task<Result> HasPermissionAsync(string userId, string permissionSlug)
         {
             // Check direct permissions

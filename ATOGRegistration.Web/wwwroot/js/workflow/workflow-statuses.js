@@ -105,13 +105,15 @@
         $('#wfStatusRows').on('click', '.wf-status-delete', function () {
             const id = $(this).data('id');
             const status = statuses.filter(function (s) { return s.id === id; })[0];
-            if (!window.confirm('Delete status "' + status.name + '"?')) {
-                return;
-            }
-            Api.deleteStatus(id).then(function (res) {
-                toast('success', res.message || 'Status deleted.');
-                load();
-            }).catch(function (message) { toast('error', message); });
+            AppDialog.confirm({ title: 'Delete status "' + status.name + '"', message: 'The status is deleted.', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                Api.deleteStatus(id).then(function (res) {
+                    toast('success', res.message || 'Status deleted.');
+                    load();
+                }).catch(function (message) { toast('error', message); });
+            });
         });
 
         loadServices().finally(load);

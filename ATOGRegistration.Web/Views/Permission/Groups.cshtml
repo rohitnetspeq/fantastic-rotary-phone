@@ -101,7 +101,9 @@
                                               asp-route-id="@item.GroupID"
                                               method="post"
                                               class="d-inline-flex m-0"
-                                              onsubmit="return confirm('Are you sure you want to deactivate this group?');">
+                                              data-confirm-title="Deactivate group"
+                                              data-confirm="Its members lose the permissions it gives."
+                                              data-confirm-button="Deactivate">
 
                                             <button type="submit"
                                                     class="action-manage d-inline-flex align-items-center border-0 bg-transparent text-danger"

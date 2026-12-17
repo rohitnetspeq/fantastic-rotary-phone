@@ -366,14 +366,23 @@
             if (!state.report || !state.report.canExecute) {
                 return;
             }
-            if (!state.run) {
-                if (!window.confirm('Move ' + state.report.toMigrate + ' application(s) onto the workflow? This cannot be undone from this page.')) {
+            if (state.run) {
+                state.run.paused = false;
+                runBatches();
+                return;
+            }
+            AppDialog.confirm({
+                title: 'Move applications',
+                message: 'Move ' + state.report.toMigrate + ' application(s) onto the workflow? This cannot be undone from this page.',
+                confirmText: 'Move',
+                variant: 'danger'
+            }).then(function (ok) {
+                if (!ok || state.run) {
                     return;
                 }
                 state.run = { after: null, migrated: 0, failed: 0, already: 0, other: 0, errors: [], paused: false, done: false };
-            }
-            state.run.paused = false;
-            runBatches();
+                runBatches();
+            });
         });
 
         $('#btnPause').on('click', function () {

@@ -26,10 +26,12 @@ namespace ATOGRegistration.Api.Controllers.Licensing
         private readonly ATOGRegistration.Infrastructure.Services.Licensing.LicenceSnapshotBuilder _snapshots;
         private readonly IDocumentIssuingService _issued;
         private readonly ATOGRegistration.Infrastructure.Services.Licensing.LicenceDocumentIssuer _issuer;
+        private readonly IAuthorizationService _authorization;
 
         public LicencesController(ILicensingService licensing, ILicenceRenewalService renewals,
             ATOGRegistration.Infrastructure.Services.Licensing.LicenceDocumentService documents, ATOGRegistration.Infrastructure.Services.Licensing.LicenceSnapshotBuilder snapshots,
-            IDocumentIssuingService issued, ATOGRegistration.Infrastructure.Services.Licensing.LicenceDocumentIssuer issuer)
+            IDocumentIssuingService issued, ATOGRegistration.Infrastructure.Services.Licensing.LicenceDocumentIssuer issuer,
+            IAuthorizationService authorization)
         {
             _licensing = licensing;
             _renewals = renewals;
@@ -37,10 +39,13 @@ namespace ATOGRegistration.Api.Controllers.Licensing
             _snapshots = snapshots;
             _issued = issued;
             _issuer = issuer;
+            _authorization = authorization;
         }
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        private bool IsAdmin => User.IsInRole(AppRoles.SuperAdmin) || User.IsInRole("ATOGRegistration Admin");
+        /// <summary>Sees any licence document: holders of Licensing.Manage (the roles in Sso:SuperAdminRoles pass).</summary>
+        private async Task<bool> IsAdminAsync() =>
+            (await _authorization.AuthorizeAsync(User, ATOGRegistration.Infrastructure.Permissions.LicensingPermissionKeys.Manage)).Succeeded;
 
         // ------------------------------------------------------------------ rules (Licensing.Manage)
 
@@ -100,7 +105,7 @@ namespace ATOGRegistration.Api.Controllers.Licensing
         [HttpGet("{id:guid}/document")]
         public async Task<IActionResult> Document(Guid id, CancellationToken cancellationToken)
         {
-            var result = await _documents.GetAsync(id, UserId, IsAdmin, cancellationToken);
+            var result = await _documents.GetAsync(id, UserId, await IsAdminAsync(), cancellationToken);
             return result.IsSuccess
                 ? Ok(ApiResponseDto<LicenceDocumentDto>.Ok(result.Data))
                 : NotFound(ApiResponseDto<LicenceDocumentDto>.Error(result.Message ?? "The licence was not found."));
@@ -146,7 +151,7 @@ namespace ATOGRegistration.Api.Controllers.Licensing
         [HttpGet("documents/{id:guid}/document")]
         public async Task<IActionResult> IssuedDocument(Guid id, CancellationToken cancellationToken)
         {
-            var result = await _documents.GetIssuedAsync(id, UserId, IsAdmin, cancellationToken);
+            var result = await _documents.GetIssuedAsync(id, UserId, await IsAdminAsync(), cancellationToken);
             return result.IsSuccess
                 ? Ok(ApiResponseDto<LicenceDocumentDto>.Ok(result.Data))
                 : NotFound(ApiResponseDto<LicenceDocumentDto>.Error(result.Message ?? "The document was not found."));
@@ -156,8 +161,9 @@ namespace ATOGRegistration.Api.Controllers.Licensing
         [HttpGet("subject/{subjectId}/documents")]
         public async Task<IActionResult> SubjectDocuments(string subjectId, CancellationToken cancellationToken)
         {
+            var isAdmin = await IsAdminAsync();
             var documents = (await _issued.ListForSubjectsAsync(new[] { subjectId }, cancellationToken))
-                .Where(d => IsAdmin || d.HolderUserId != UserId || d.ApplicantCanDownload)
+                .Where(d => isAdmin || d.HolderUserId != UserId || d.ApplicantCanDownload)
                 .ToList();
             return Ok(ApiResponseDto<IReadOnlyList<IssuedDocumentDto>>.Ok(documents));
         }

@@ -158,10 +158,11 @@ const FormBuilderIndex = (function() {
 
     // Publish form
     function publishForm(formId) {
-        if (!confirm('Are you sure you want to publish this form? Published forms will be available for use.')) {
-            return;
-        }
+        AppDialog.confirm({ title: 'Publish form', message: 'Published forms will be available for use.', confirmText: 'Publish' })
+            .then(function (ok) { if (ok) { publishFormConfirmed(formId); } });
+    }
 
+    function publishFormConfirmed(formId) {
         $.ajax({
             url: `/FormBuilder/Publish/${formId}`,
             type: 'POST',
@@ -182,10 +183,11 @@ const FormBuilderIndex = (function() {
 
     // Delete form
     function deleteForm(formId) {
-        if (!confirm('Are you sure you want to delete this form? This action cannot be undone.')) {
-            return;
-        }
+        AppDialog.confirm({ title: 'Delete form', message: 'Delete this form? This cannot be undone.', confirmText: 'Delete', variant: 'danger' })
+            .then(function (ok) { if (ok) { deleteFormConfirmed(formId); } });
+    }
 
+    function deleteFormConfirmed(formId) {
         $.ajax({
             url: `/FormBuilder/Delete/${formId}`,
             type: 'POST',

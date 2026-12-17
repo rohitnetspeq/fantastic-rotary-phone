@@ -250,22 +250,25 @@ function viewAnalytics(formId) {
 }
 
 function deleteForm(formId) {
-    if (confirm('Are you sure you want to delete this form?')) {
-        $.ajax({
-            url: '/FormBuilder/Delete/' + formId,
-            method: 'POST',
-            success: function (response) {
-                if (response && response.success) {
-                    toastr.success('Form deleted successfully');
-                    loadForms();
-                } else {
-                    toastr.error(response?.message || 'Failed to delete form');
-                }
-            },
-            error: function (xhr) {
-                console.error('Error deleting form:', xhr);
-                toastr.error('Failed to delete form');
+    AppDialog.confirm({ title: 'Delete form', message: 'Delete this form? This cannot be undone.', confirmText: 'Delete', variant: 'danger' })
+        .then(function (ok) { if (ok) { deleteFormConfirmed(formId); } });
+}
+
+function deleteFormConfirmed(formId) {
+    $.ajax({
+        url: '/FormBuilder/Delete/' + formId,
+        method: 'POST',
+        success: function (response) {
+            if (response && response.success) {
+                toastr.success('Form deleted successfully');
+                loadForms();
+            } else {
+                toastr.error(response?.message || 'Failed to delete form');
             }
-        });
-    }
+        },
+        error: function (xhr) {
+            console.error('Error deleting form:', xhr);
+            toastr.error('Failed to delete form');
+        }
+    });
 }

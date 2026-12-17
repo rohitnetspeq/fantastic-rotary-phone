@@ -1017,7 +1017,7 @@
                     xhr
                 );
 
-                alert(
+                toastr.error(
                     "Error updating form"
                 );
 

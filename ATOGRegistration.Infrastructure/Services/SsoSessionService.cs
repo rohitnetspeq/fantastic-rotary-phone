@@ -68,9 +68,10 @@ namespace ATOGRegistration.Infrastructure.Services
         /// <summary>
         /// Sikkim GO roles (any names) that make a person this application's super administrator: always accepted,
         /// independent of the directory, and given the built-in role <see cref="ATOGRegistration.Application.Helpers.AppRoles.SuperAdmin"/>
-        /// that passes every permission check. Default "Super Admin".
+        /// that passes every permission check. None listed = "Super Admin". (Empty by default on purpose: configuration
+        /// binding adds to a list's defaults, so a default here could never be replaced.)
         /// </summary>
-        public List<string> SuperAdminRoles { get; set; } = new() { AppRoles.SuperAdmin };
+        public List<string> SuperAdminRoles { get; set; } = new();
 
         /// <summary>Roles accepted by prefix, e.g. "ATOGRegistration " (ATOGRegistration Admin, ATOGRegistration DC ...).</summary>
         public List<string> RolePrefixes { get; set; } = new();
@@ -96,9 +97,15 @@ namespace ATOGRegistration.Infrastructure.Services
             && (ClientIds.Any(c => !string.IsNullOrWhiteSpace(c)) || RequiredScopes.Any(s => !string.IsNullOrWhiteSpace(s)));
 
         /// <summary>A Sikkim GO role listed in <see cref="SuperAdminRoles"/>.</summary>
-        public bool IsSuperAdminRole(string role) =>
-            !string.IsNullOrWhiteSpace(role)
-            && SuperAdminRoles.Any(r => !string.IsNullOrWhiteSpace(r) && string.Equals(r.Trim(), role.Trim(), StringComparison.OrdinalIgnoreCase));
+        public bool IsSuperAdminRole(string role)
+        {
+            if (string.IsNullOrWhiteSpace(role))
+                return false;
+            var names = SuperAdminRoles.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).ToList();
+            if (names.Count == 0)
+                names.Add(AppRoles.SuperAdmin);
+            return names.Contains(role.Trim(), StringComparer.OrdinalIgnoreCase);
+        }
 
         /// <summary>A public role (<see cref="ClaimRoles"/>), which the directory never holds.</summary>
         public bool IsPublicRole(string role) =>
@@ -194,6 +201,10 @@ namespace ATOGRegistration.Infrastructure.Services
                 .Select(r => r.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            // The built-in Super Admin comes only from Sso:SuperAdminRoles: a Sikkim GO role that merely has its name (when
+            // another name is configured) is not it
+            if (isSuperAdminRole != null)
+                roles.RemoveAll(r => string.Equals(r, AppRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase) && !isSuperAdminRole(r));
             // Sikkim GO's super administrator role (configurable name) is this application's built-in Super Admin
             if (isSuperAdminRole != null && roles.Any(isSuperAdminRole) && !roles.Contains(AppRoles.SuperAdmin, StringComparer.OrdinalIgnoreCase))
                 roles.Add(AppRoles.SuperAdmin);

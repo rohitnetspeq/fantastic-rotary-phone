@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Shared.Models;
+using ATOGRegistration.Web.Services.Permission;
 using System.Text.Json;
 
 namespace ATOGRegistration.Web.Areas.Admin.Controllers
@@ -16,8 +17,8 @@ namespace ATOGRegistration.Web.Areas.Admin.Controllers
     {
         public IActionResult GetMasterLists() => PartialView("MasterLists");
 
-        /// <summary>Developer guide (Super Admin only): the endpoints for a list's items, cascading and paging.</summary>
-        [Authorize(Roles = AppRoles.SuperAdmin)]
+        /// <summary>Developer guide (who may change lists): the endpoints for a list's items, cascading and paging.</summary>
+        [RequirePermission(PlatformPermissions.ManageMasterLists)]
         public IActionResult GetMastersGuide() => PartialView("MastersGuide");
 
         [HttpGet]

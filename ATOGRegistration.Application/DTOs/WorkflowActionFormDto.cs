@@ -48,6 +48,9 @@ namespace ATOGRegistration.Application.DTOs
         [Display(Name = "When")]
         public string? AppointmentOn { get; set; }
 
+        /// <summary>Generation: the number is given automatically (licence rules), so the officer enters none.</summary>
+        public bool NumberedAutomatically { get; set; }
+
         [Display(Name = "Certificate / licence number")]
         [StringLength(200, ErrorMessage = "At most 200 characters.")]
         public string? Reference { get; set; }

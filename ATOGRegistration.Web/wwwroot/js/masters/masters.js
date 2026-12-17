@@ -47,11 +47,11 @@ $(document).ready(function () {
                     window.location.reload();
                 } else {
                     console.warn('Action failed:', data.message);
-                    window.alert('Action failed: ' + (data.message || 'unknown error'));
+                    toastr.error('Action failed: ' + (data.message || 'unknown error'));
                 }
             },
             error: function (xhr, status, error) {
-                window.alert('Action failed:', error);
+                toastr.error('Action failed: ' + (error || 'unknown error'));
             }
         });
     }
@@ -67,9 +67,11 @@ $(document).ready(function () {
             const path = $(this).data('path');
             const id = $(this).data('id');
 
-            const confirm = window.confirm(`Are you sure you want to delete ${name}?`);
-            if (confirm)
-                deleteMaster(path, id);
+            AppDialog.confirm({ title: `Delete ${name}`, message: `Delete ${name}? This cannot be undone.`, confirmText: 'Delete', variant: 'danger' })
+                .then(function (ok) {
+                    if (ok)
+                        deleteMaster(path, id);
+                });
 
         });
     };
@@ -99,7 +101,7 @@ $(document).ready(function () {
                             window.location.reload();
                         } else {
                             console.warn('Action failed:', data.message);
-                            window.alert('Action failed: ' + (data.message || 'unknown error'));
+                            toastr.error('Action failed: ' + (data.message || 'unknown error'));
                         }
                     } else {
                         $formContainer.html(response);

@@ -187,18 +187,23 @@
         });
 
         $('#mlListDelete').off().on('click', function () {
-            if (!editingList || !window.confirm('Delete the list "' + editingList.name + '"?')) {
+            if (!editingList) {
                 return;
             }
-            call('POST', 'DeleteMasterList', {}, { id: editingList.listID }).then(function () {
-                listModal.hide();
-                if (list && list.listID === editingList.listID) {
-                    list = null;
-                    grid.setList(null);
+            AppDialog.confirm({ title: 'Delete the list "' + editingList.name + '"', message: 'The list and its items are deleted.', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
                 }
-                toast('success', 'List deleted.');
-                return loadLists();
-            }).catch(function (m) { $('#mlListError').removeClass('d-none').text(m); });
+                call('POST', 'DeleteMasterList', {}, { id: editingList.listID }).then(function () {
+                    listModal.hide();
+                    if (list && list.listID === editingList.listID) {
+                        list = null;
+                        grid.setList(null);
+                    }
+                    toast('success', 'List deleted.');
+                    return loadLists();
+                }).catch(function (m) { $('#mlListError').removeClass('d-none').text(m); });
+            });
         });
 
         // ---------------------------------------------------------------- managers

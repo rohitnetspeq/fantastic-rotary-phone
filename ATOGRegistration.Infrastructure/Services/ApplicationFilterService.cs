@@ -3,7 +3,9 @@ using Microsoft.Extensions.Options;
 using ATOGRegistration.Infrastructure.Data;
 using ATOGRegistration.Application.DTOs.Dashboard;
 using ATOGRegistration.Application.DTOs.DynamicDashboard;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
+using ATOGRegistration.Application.Interfaces.Permission;
 using ATOGRegistration.Domain.Entities;
 using ATOGRegistration.Domain.Enums;
 using System.Text.Json;
@@ -15,20 +17,23 @@ namespace ATOGRegistration.Infrastructure.Services
         private readonly ApplicationDbContext _context;
         private readonly ICurrentUserService _currentUserService;
         private readonly ApplicationVisibilityOptions _visibility;
+        private readonly IPermissionService _permissions;
 
         private static readonly JsonSerializerOptions _jsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
         };
 
-        public ApplicationFilterService(ApplicationDbContext context, ICurrentUserService currentUser, IOptions<ApplicationVisibilityOptions> visibility)
+        public ApplicationFilterService(ApplicationDbContext context, ICurrentUserService currentUser, IOptions<ApplicationVisibilityOptions> visibility,
+            IPermissionService permissions)
         {
             _context = context;
             _currentUserService = currentUser;
             _visibility = visibility.Value;
+            _permissions = permissions;
         }
 
-        public Task<IQueryable<ApplicationQueryItem>> GetApplicationQueryAsync()
+        public async Task<IQueryable<ApplicationQueryItem>> GetApplicationQueryAsync()
         {
             var query =
                 from application in _context.utblFormBuilderApplications
@@ -52,9 +57,9 @@ namespace ATOGRegistration.Infrastructure.Services
             query = query.Where(x => (x.Application.Status != ApplicationStatus.Draft && x.Application.Status != ApplicationStatus.PaymentPending)
                 || x.Application.CreatedById == currentUserId);
 
-            // Roles that see every application; everyone else sees what their jurisdiction covers
-            if (_currentUserService.Roles.Any(_visibility.AllApplicationsRoles.Contains))
-                return Task.FromResult(query);
+            // Holders of Applications.ViewAll see every application; everyone else sees what their jurisdiction covers
+            if (await _permissions.HoldsAsync(currentUserId, _currentUserService.Roles, PlatformPermissions.ViewAllApplications))
+                return query;
 
             // Their workflow work, narrowed by their jurisdiction and postings: see dbo.udfApplicationsInUserJurisdiction
             // in Data/Scripts/20261204_ApplicationVisibilityByWork.sql
@@ -63,7 +68,7 @@ namespace ATOGRegistration.Infrastructure.Services
             var withoutWorkflow = _visibility.ApplicationsWithoutWorkflow;
             var covered = _context.Database.SqlQuery<string>(
                 $"SELECT ApplicationId AS [Value] FROM dbo.udfApplicationsInUserJurisdiction({currentUserId}, {roles}, {area}, {withoutWorkflow})");
-            return Task.FromResult(query.Where(x => x.Application.CreatedById == currentUserId || covered.Contains(x.Application.Id)));
+            return query.Where(x => x.Application.CreatedById == currentUserId || covered.Contains(x.Application.Id));
         }
 
 

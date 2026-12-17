@@ -18,6 +18,12 @@ namespace ATOGRegistration.Application.Interfaces.Permission
         Task<Result> RevokePermissionsFromUserAsync(string userId, List<string> permissionKeys);
         Task<Result> HasPermissionAsync(string userId, string permissionKey);
 
+        /// <summary>
+        /// Whether the person holds the key (their own keys + their roles' default groups), as the API's permission check
+        /// decides: the Super Admin role (given to the roles in Sso:SuperAdminRoles) holds every key.
+        /// </summary>
+        Task<bool> HoldsAsync(string? userId, IEnumerable<string>? roles, string permissionKey);
+
 
         #region Business-Friendly Permission Catalog
 

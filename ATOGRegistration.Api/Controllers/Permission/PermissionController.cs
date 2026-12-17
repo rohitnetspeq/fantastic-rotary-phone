@@ -9,7 +9,7 @@ namespace ATOGRegistration.Api.Controllers.Permission
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = AppRoles.SuperAdmin)]
+    // Every action needs Permission.Manage (PlatformPermissionKeys), even though the controller is in IgnoreControllers
     public class PermissionController : ControllerBase
     {
         private readonly IPermissionService _permissionService;

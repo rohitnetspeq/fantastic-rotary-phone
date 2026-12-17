@@ -1,5 +1,7 @@
 (function ($) {
 	'use strict';
+	// Messages as toasts (toastr), the browser's alert only where a host page has no toastr
+	const notify = (message, type) => (window.toastr ? window.toastr[type || 'error'](message) : window.alert(message));
 
 	const $editor = $('#datasetEditor');
 	if (!$editor.length) return;
@@ -100,12 +102,12 @@
 
 		$(document).on('click', '.js-cancel-editor', function (e) {
 			e.preventDefault();
-			if (isDirty) {
-				const ok = confirm('You have unsaved changes. Are you sure you want to cancel and close this tab?');
+			const confirmed = !isDirty ? Promise.resolve(true) : (window.AppDialog ? window.AppDialog.confirm({ title: 'Unsaved changes', message: 'You have unsaved changes. Cancel and close this tab?', confirmText: 'Discard and close', cancelText: 'Keep editing', variant: 'danger' }) : Promise.resolve(window.confirm('You have unsaved changes. Are you sure you want to cancel and close this tab?')));
+			confirmed.then(function (ok) {
 				if (!ok) return;
-			}
-			isSubmitting = true;
-			closeEditorTab();
+				isSubmitting = true;
+				closeEditorTab();
+			});
 		});
 
 		$(window).on('beforeunload', function (e) {
@@ -182,7 +184,7 @@
 		// =========================================================================
 		$('#btnAddJoin').on('click', function () {
 			if (!currentCatalogFields.length) {
-				alert('Select a Domain Root Entity first.');
+				notify('Select a Domain Root Entity first.', 'warning');
 				return;
 			}
 			datasetJoins.push({
@@ -334,7 +336,7 @@
 			const join = datasetJoins[idx];
 			const targetFields = (rootFieldsCache[join.targetEntityKey] || []).filter(f => !f.isComputed);
 			if (!targetFields.length) {
-				alert('Select a Target Entity for this join first.');
+				notify('Select a Target Entity for this join first.', 'warning');
 				return;
 			}
 			join.filters.push({
@@ -402,7 +404,7 @@
 			}
 
 			if (!checkSlotCapacity(roleName)) {
-				alert(`Maximum slot capacity reached for ${roleName} fields.`);
+				notify(`Maximum slot capacity reached for ${roleName} fields.`, 'warning');
 				return;
 			}
 
@@ -587,7 +589,7 @@
 
 			selectedFields[idx].role = newRole;
 			if (!checkSlotCapacity(newRole, true)) {
-				alert(`Maximum slot capacity reached for ${newRole} fields.`);
+				notify(`Maximum slot capacity reached for ${newRole} fields.`, 'warning');
 				selectedFields[idx].role = oldRole;
 				$(this).val(oldRole);
 				return;
@@ -598,7 +600,7 @@
 		$('#btnAddBaseFilter').on('click', function () {
 			const allFields = getMergedCatalogFields().filter(f => !f.isComputed);
 			if (!allFields.length) {
-				alert('Select a Domain Root Entity first.');
+				notify('Select a Domain Root Entity first.', 'warning');
 				return;
 			}
 			baseFilters.push({
@@ -642,7 +644,7 @@
 	// =========================================================================
 	function openFormulaModal(editIndex) {
 		if (!selectedFields.length) {
-			alert('Add at least one base or joined field to Selected Dataset Columns before creating a calculated field.');
+			notify('Add at least one base or joined field to Selected Dataset Columns before creating a calculated field.', 'warning');
 			return;
 		}
 
@@ -1205,7 +1207,7 @@
 		const mergedFields = getMergedCatalogFields();
 
 		if (!mergedFields.length) {
-			alert('Please select a Domain Root Entity first.');
+			notify('Please select a Domain Root Entity first.', 'warning');
 			return;
 		}
 
@@ -1221,7 +1223,7 @@
 		);
 
 		if (!stringColumns.length) {
-			alert('No string/JSON columns are available on the selected Domain Root or joined entities.');
+			notify('No string/JSON columns are available on the selected Domain Root or joined entities.', 'warning');
 			return;
 		}
 
@@ -1405,7 +1407,7 @@
 	function addDiscoveredJsonFields() {
 		const sourcePath = ($('#jfSourceColumn').val() || '').trim();
 		if (!sourcePath) {
-			alert('Select the dataset Source JSON Column above before adding discovered fields.');
+			notify('Select the dataset Source JSON Column above before adding discovered fields.', 'warning');
 			return;
 		}
 
@@ -1460,15 +1462,15 @@
 		const lookupDisplayProperty = useLookup ? ($('#jfLookupDisplayProp').val() || null) : null;
 
 		if (!sourcePath) {
-			alert('Source JSON column is required.');
+			notify('Source JSON column is required.', 'warning');
 			return;
 		}
 		if (!normalizedPath || normalizedPath === '$.') {
-			alert('Please enter a valid JSON path (e.g., $.gender).');
+			notify('Please enter a valid JSON path (e.g., $.gender).', 'warning');
 			return;
 		}
 		if (useLookup && (!lookupEntityKey || !lookupKeyProperty || !lookupDisplayProperty)) {
-			alert('Please select the Lookup Entity, Key Property, and Display Property.');
+			notify('Please select the Lookup Entity, Key Property, and Display Property.', 'warning');
 			return;
 		}
 
@@ -1478,7 +1480,7 @@
 			(f.jsonPath || '').toLowerCase() === normalizedPath.toLowerCase()
 		);
 		if (duplicatePath) {
-			alert(`A field for '${sourcePath}' -> '${normalizedPath}' has already been added.`);
+			notify(`A field for '${sourcePath}' -> '${normalizedPath}' has already been added.`, 'warning');
 			return;
 		}
 
@@ -1489,7 +1491,7 @@
 
 			if (!checkSlotCapacity(roleName, true)) {
 				existing.role = previousRole;
-				alert(`Maximum slot capacity reached for ${roleName} fields.`);
+				notify(`Maximum slot capacity reached for ${roleName} fields.`, 'warning');
 				return;
 			}
 
@@ -1502,7 +1504,7 @@
 			existing.lookupDisplayProperty = lookupDisplayProperty;
 		} else {
 			if (!checkSlotCapacity(roleName)) {
-				alert(`Maximum slot capacity reached for ${roleName} fields.`);
+				notify(`Maximum slot capacity reached for ${roleName} fields.`, 'warning');
 				return;
 			}
 
@@ -1601,7 +1603,7 @@
 	function loadDatasetForEdit(id) {
 		$.get(cfg.urls.getById, { id: id }, function (res) {
 			if (!res || !res.success || !res.data) {
-				alert(res?.message || 'Unable to load dataset.');
+				notify(res?.message || 'Unable to load dataset.', 'error');
 				return;
 			}
 
@@ -1925,29 +1927,29 @@
 			const j = datasetJoins[i];
 			const alias = (j.alias || '').trim();
 			if (!alias) {
-				alert(`Join #${i + 1}: Alias is required.`);
+				notify(`Join #${i + 1}: Alias is required.`, 'warning');
 				return false;
 			}
 			if (seenAliases.has(alias.toLowerCase())) {
-				alert(`Duplicate join alias '${alias}'.`);
+				notify(`Duplicate join alias '${alias}'.`, 'warning');
 				return false;
 			}
 			seenAliases.add(alias.toLowerCase());
 
 			if (!j.targetEntityKey) {
-				alert(`Join '${alias}': Target Entity is required.`);
+				notify(`Join '${alias}': Target Entity is required.`, 'warning');
 				return false;
 			}
 			if (!j.localKeyPath) {
-				alert(`Join '${alias}': Local Key is required.`);
+				notify(`Join '${alias}': Local Key is required.`, 'warning');
 				return false;
 			}
 			if (!j.foreignKeyPath) {
-				alert(`Join '${alias}': Foreign Key is required.`);
+				notify(`Join '${alias}': Foreign Key is required.`, 'warning');
 				return false;
 			}
 			if (j.joinType === 'LeftLatest' && !j.orderByPath) {
-				alert(`Join '${alias}' (Left Latest): Order By column is required.`);
+				notify(`Join '${alias}' (Left Latest): Order By column is required.`, 'warning');
 				return false;
 			}
 		}
@@ -2010,28 +2012,28 @@
 
 		const payload = buildPayload();
 		if (!payload.displayName) {
-			alert('Display Name is required.');
+			notify('Display Name is required.', 'warning');
 			$('#DatasetDisplayName').focus();
 			return null;
 		}
 		if (!payload.datasetKey) {
-			alert('Dataset Key is required.');
+			notify('Dataset Key is required.', 'warning');
 			$('#DatasetKey').focus();
 			return null;
 		}
 		if (!payload.domainRootKey) {
-			alert('Domain Root Entity is required.');
+			notify('Domain Root Entity is required.', 'warning');
 			return null;
 		}
 		if (!payload.fields.length) {
-			alert('Select at least one field for this dataset.');
+			notify('Select at least one field for this dataset.', 'warning');
 			return null;
 		}
 
 		for (let i = 0; i < payload.fields.length; i++) {
 			const f = payload.fields[i];
 			if (!f.key || !f.label) {
-				alert(`Field #${i + 1}: Field Key and Header Label are required.`);
+				notify(`Field #${i + 1}: Field Key and Header Label are required.`, 'warning');
 				return null;
 			}
 		}
@@ -2068,14 +2070,14 @@
 			success: function (res) {
 				$btn.prop('disabled', false).html('<i class="fa fa-circle-play me-1"></i> Preview Top 10 Rows');
 				if (!res || !res.success) {
-					alert(res?.message || 'Preview failed.');
+					notify(res?.message || 'Preview failed.', 'error');
 					return;
 				}
 				renderPreviewTable(res.data || []);
 			},
 			error: function (xhr) {
 				$btn.prop('disabled', false).html('<i class="fa fa-circle-play me-1"></i> Preview Top 10 Rows');
-				alert(extractAjaxErrorMessage(xhr, 'Error executing preview query.'));
+				notify(extractAjaxErrorMessage(xhr, 'Error executing preview query.'), 'error');
 			}
 		});
 	}
@@ -2138,7 +2140,7 @@
 			success: function (res) {
 				$btn.prop('disabled', false);
 				if (!res || !res.success) {
-					alert(res?.message || 'Save failed.');
+					notify(res?.message || 'Save failed.', 'error');
 					return;
 				}
 				isDirty = false;
@@ -2147,7 +2149,7 @@
 			},
 			error: function (xhr) {
 				$btn.prop('disabled', false);
-				alert(extractAjaxErrorMessage(xhr, 'Error saving dataset.'));
+				notify(extractAjaxErrorMessage(xhr, 'Error saving dataset.'), 'error');
 			}
 		});
 	}

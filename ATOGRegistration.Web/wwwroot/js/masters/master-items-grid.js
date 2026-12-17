@@ -473,18 +473,39 @@
         });
 
         function removeItem(i, done) {
-            if (!urls.remove || !window.confirm('Delete "' + i.name + '"? Answers already given keep it; deactivate it instead to stop offering it.')) {
+            if (!urls.remove) {
                 return;
             }
-            call('POST', urls.remove, {}, { id: i.itemID, listId: list.listID })
-                .then(function () { toast('success', 'Deleted.'); if (done) { done(); } return changed(); })
-                .catch(function (m) { toast('error', m); });
+            AppDialog.confirm({
+                title: 'Delete "' + i.name + '"',
+                message: 'Answers already given keep it; deactivate it instead to stop offering it.',
+                confirmText: 'Delete',
+                variant: 'danger'
+            }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                call('POST', urls.remove, {}, { id: i.itemID, listId: list.listID })
+                    .then(function () { toast('success', 'Deleted.'); if (done) { done(); } return changed(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         }
 
         function toggleActive(i) {
-            if (i.isActive && !window.confirm('Deactivate "' + i.name + '"? It will no longer be offered in forms; answers already given keep it.')) {
-                return;
-            }
+            const confirmed = !i.isActive ? Promise.resolve(true) : AppDialog.confirm({
+                title: 'Deactivate "' + i.name + '"',
+                message: 'It will no longer be offered in forms; answers already given keep it.',
+                confirmText: 'Deactivate',
+                variant: 'danger'
+            });
+            confirmed.then(function (ok) {
+                if (ok) {
+                    toggleActiveConfirmed(i);
+                }
+            });
+        }
+
+        function toggleActiveConfirmed(i) {
             saveItem(itemBody(i, { isActive: !i.isActive }))
                 .then(function () { toast('success', i.isActive ? 'Deactivated.' : 'Activated.'); return changed(); })
                 .catch(function (m) { toast('error', m); });

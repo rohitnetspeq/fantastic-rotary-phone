@@ -1,5 +1,7 @@
 ﻿(function ($) {
 	'use strict';
+	// Messages as toasts (toastr), the browser's alert only where a host page has no toastr
+	const notify = (message, type) => (window.toastr ? window.toastr[type || 'error'](message) : window.alert(message));
 
 	const $page = $('#datasetAdmin');
 	if (!$page.length) return;
@@ -50,21 +52,22 @@
 	function toggleActive(id, isActive) {
 		$.post(cfg.urls.setActive, { id: id, isActive: isActive }, function (res) {
 			if (!res || !res.success) {
-				alert(res?.message || 'Failed to update status.');
+				notify(res?.message || 'Failed to update status.', 'error');
 				reloadDatasetList();
 			}
 		});
 	}
 
 	function deleteDataset(id, name) {
-		if (!confirm(`Delete dataset "${name}"? This cannot be undone.`)) return;
-
-		$.post(cfg.urls.deleteUrl, { id: id }, function (res) {
-			if (!res || !res.success) {
-				alert(res?.message || 'Failed to delete dataset.');
-				return;
-			}
-			reloadDatasetList();
+		(window.AppDialog ? window.AppDialog.confirm({ title: `Delete dataset "${name}"`, message: 'This cannot be undone.', confirmText: 'Delete', variant: 'danger' }) : Promise.resolve(window.confirm(`Delete dataset "${name}"? This cannot be undone.`))).then(function (ok) {
+			if (!ok) return;
+			$.post(cfg.urls.deleteUrl, { id: id }, function (res) {
+				if (!res || !res.success) {
+					notify(res?.message || 'Failed to delete dataset.', 'error');
+					return;
+				}
+				reloadDatasetList();
+			});
 		});
 	}
 

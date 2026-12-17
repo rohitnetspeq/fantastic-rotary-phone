@@ -68,13 +68,23 @@
             e.preventDefault();
             const $button = $(this);
             const lateDays = Number($button.data('late-days')) || 0;
-            const question = 'Start the renewal of ' + $button.data('licence-number') + '?\n\n'
-                + 'A new application is created with the details of this one; check them and submit it.'
-                + (lateDays > 0 ? '\n\nThe licence expired ' + lateDays + ' day(s) ago: a late fee may apply.' : '');
-            if (!$button.data('continue') && !window.confirm(question)) {
+            if ($button.data('continue')) {
+                renew($button);
                 return;
             }
+            AppDialog.confirm({
+                title: 'Renew ' + $button.data('licence-number'),
+                message: 'A new application is created with the details of this one; check them and submit it.'
+                    + (lateDays > 0 ? '\n\nThe licence expired ' + lateDays + ' day(s) ago: a late fee may apply.' : ''),
+                confirmText: 'Start renewal'
+            }).then(function (ok) {
+                if (ok) {
+                    renew($button);
+                }
+            });
+        });
 
+        function renew($button) {
             $button.prop('disabled', true);
             $.ajax({
                 url: '/Applications/Renew',
@@ -92,16 +102,25 @@
                 notify('error', 'The renewal could not be started.');
                 $button.prop('disabled', false);
             });
-        });
+        }
 
         // Request change of a licence: a change request prefilled from it (only some details may change)
         $container.on('click', '.btn-amend-licence', function (e) {
             e.preventDefault();
             const $button = $(this);
-            if (!window.confirm('Ask to change ' + $button.data('licence-number') + '?\n\nA change request is created with the details of this licence; '
-                + 'change what you may change and submit it. The licence keeps its number and validity.')) {
-                return;
-            }
+            AppDialog.confirm({
+                title: 'Request change of ' + $button.data('licence-number'),
+                message: 'A change request is created with the details of this licence; change what you may change and submit it. '
+                    + 'The licence keeps its number and validity.',
+                confirmText: 'Request change'
+            }).then(function (ok) {
+                if (ok) {
+                    amend($button);
+                }
+            });
+        });
+
+        function amend($button) {
             $button.prop('disabled', true);
             $.ajax({
                 url: '/Applications/Amend',
@@ -119,17 +138,26 @@
                 notify('error', 'The change could not be started.');
                 $button.prop('disabled', false);
             });
-        });
+        }
 
         // Request extension of a licence: an extension request prefilled from it (say until when)
         $container.on('click', '.btn-extend-licence', function (e) {
             e.preventDefault();
             const $button = $(this);
-            if (!window.confirm('Ask to extend ' + $button.data('licence-number') + ' (valid up to ' + $button.data('valid-to') + ')?\n\n'
-                + 'An extension request is created with the details of this licence; say until when and submit it. '
-                + 'Approved, the licence keeps its number and is valid until the new date.')) {
-                return;
-            }
+            AppDialog.confirm({
+                title: 'Request extension of ' + $button.data('licence-number'),
+                message: 'Valid up to ' + $button.data('valid-to') + '.\n\n'
+                    + 'An extension request is created with the details of this licence; say until when and submit it. '
+                    + 'Approved, the licence keeps its number and is valid until the new date.',
+                confirmText: 'Request extension'
+            }).then(function (ok) {
+                if (ok) {
+                    extend($button);
+                }
+            });
+        });
+
+        function extend($button) {
             $button.prop('disabled', true);
             $.ajax({
                 url: '/Applications/Extend',
@@ -147,7 +175,7 @@
                 notify('error', 'The extension could not be started.');
                 $button.prop('disabled', false);
             });
-        });
+        }
 
         load();
     });

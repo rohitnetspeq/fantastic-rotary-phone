@@ -149,17 +149,22 @@
         });
 
         $('#btnJurLevelDelete').on('click', function () {
-            if (!editingLevel || !window.confirm('Delete the level "' + editingLevel.name + '"?')) {
+            if (!editingLevel) {
                 return;
             }
-            Api.deleteJurisdictionLevel(editingLevel.id).then(function () {
-                levelModal.hide();
-                if (level && level.id === editingLevel.id) {
-                    level = null;
+            AppDialog.confirm({ title: 'Delete the level "' + editingLevel.name + '"', message: 'The level is deleted.', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
                 }
-                toast('success', 'Level deleted.');
-                return loadLevels();
-            }).catch(function (m) { $('#wfJurLevelError').removeClass('d-none').text(m); });
+                Api.deleteJurisdictionLevel(editingLevel.id).then(function () {
+                    levelModal.hide();
+                    if (level && level.id === editingLevel.id) {
+                        level = null;
+                    }
+                    toast('success', 'Level deleted.');
+                    return loadLevels();
+                }).catch(function (m) { $('#wfJurLevelError').removeClass('d-none').text(m); });
+            });
         });
 
         // ---------------------------------------------------------------- values
@@ -245,9 +250,15 @@
 
         $('#btnJurSync').on('click', function () { sync(false); });
         $('#btnJurCopyOfficers').on('click', function () {
-            if (window.confirm('Copy the processing-location mappings and the workflow directory\'s officer zones? Existing mappings are kept.')) {
-                sync(true);
-            }
+            AppDialog.confirm({
+                title: 'Copy officer mappings',
+                message: 'Copy the processing-location mappings and the workflow directory\'s officer zones? Existing mappings are kept.',
+                confirmText: 'Copy'
+            }).then(function (ok) {
+                if (ok) {
+                    sync(true);
+                }
+            });
         });
 
         // ---------------------------------------------------------------- officers
@@ -280,12 +291,14 @@
         }
 
         function unmap(mappingId, who, where) {
-            if (!window.confirm('Remove ' + who + ' from ' + where + '?')) {
-                return;
-            }
-            Api.unmapJurisdictionOfficer(mappingId)
-                .then(function () { toast('success', 'Removed.'); return loadOfficers().then(loadValues); })
-                .catch(function (msg) { toast('error', msg); });
+            AppDialog.confirm({ title: 'Remove officer', message: 'Remove ' + who + ' from ' + where + '?', confirmText: 'Remove', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                Api.unmapJurisdictionOfficer(mappingId)
+                    .then(function () { toast('success', 'Removed.'); return loadOfficers().then(loadValues); })
+                    .catch(function (msg) { toast('error', msg); });
+            });
         }
 
         function chip(text, title, onRemove) {
@@ -627,23 +640,25 @@
         $('#btnJurMapSave').on('click', function () {
             const state = $('#wfJurMapState').is(':checked');
             const valueIds = state ? [] : Object.keys(pickedValues).map(Number);
-            let request;
-            if (mapMode === 'set') {
-                const userId = Object.keys(pickedUsers)[0];
-                if (!state && valueIds.length === 0 && !window.confirm('Remove every place of ' + pickedUsers[userId] + '?')) {
+            const userId = Object.keys(pickedUsers)[0];
+            const $button = $(this);
+            const confirmed = !(mapMode === 'set' && !state && valueIds.length === 0) ? Promise.resolve(true)
+                : AppDialog.confirm({ title: 'Remove every place', message: 'Remove every place of ' + pickedUsers[userId] + '?', confirmText: 'Remove', variant: 'danger' });
+            confirmed.then(function (ok) {
+                if (!ok) {
                     return;
                 }
-                request = Api.setJurisdictionOfficer({ userId: userId, valueIds: valueIds, wholeState: state });
-            } else {
-                request = Api.mapJurisdictionOfficers({ valueIds: valueIds, userIds: Object.keys(pickedUsers) });
-            }
-            const $button = $(this).prop('disabled', true);
-            request.then(function (res) {
-                mapModal.hide();
-                toast('success', res.message || 'Saved.');
-                return loadOfficers().then(loadValues);
-            }).catch(function (m) { toast('error', m); })
-                .then(function () { $button.prop('disabled', false); });
+                const request = mapMode === 'set'
+                    ? Api.setJurisdictionOfficer({ userId: userId, valueIds: valueIds, wholeState: state })
+                    : Api.mapJurisdictionOfficers({ valueIds: valueIds, userIds: Object.keys(pickedUsers) });
+                $button.prop('disabled', true);
+                request.then(function (res) {
+                    mapModal.hide();
+                    toast('success', res.message || 'Saved.');
+                    return loadOfficers().then(loadValues);
+                }).catch(function (m) { toast('error', m); })
+                    .then(function () { $button.prop('disabled', false); });
+            });
         });
 
         loadLevels();

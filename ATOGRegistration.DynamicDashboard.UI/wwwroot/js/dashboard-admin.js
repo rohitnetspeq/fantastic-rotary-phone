@@ -901,16 +901,15 @@
                 });
         }
 
-        resetWidgetConfiguration() {
+        async resetWidgetConfiguration() {
             const dashboardWidgetId = this.currentConfigDashboardWidgetId;
 
             if (!dashboardWidgetId) {
                 return;
             }
 
-            if (!window.confirm(
-                'Reset this widget to the master configuration?'
-            )) {
+            const confirmed = await (window.AppDialog ? window.AppDialog.confirm({ title: 'Reset widget', message: 'Reset this widget to the master configuration?', confirmText: 'Reset', variant: 'danger' }) : Promise.resolve(window.confirm('Reset this widget to the master configuration?')));
+            if (!confirmed) {
                 return;
             }
 
@@ -1021,16 +1020,15 @@
         /**
          * Remove the dashboard-specific override and return to master config.
          */
-        resetWidgetConfiguration() {
+        async resetWidgetConfiguration() {
             const dashboardWidgetId = this.currentConfigDashboardWidgetId;
 
             if (!dashboardWidgetId) {
                 return;
             }
 
-            if (!window.confirm(
-                'Reset this widget to the master configuration?'
-            )) {
+            const confirmed = await (window.AppDialog ? window.AppDialog.confirm({ title: 'Reset widget', message: 'Reset this widget to the master configuration?', confirmText: 'Reset', variant: 'danger' }) : Promise.resolve(window.confirm('Reset this widget to the master configuration?')));
+            if (!confirmed) {
                 return;
             }
 
@@ -1150,11 +1148,11 @@
 
             const dashboardWidgetId = Number($(e.currentTarget).data('dashboard-widget-id'));
 
-            if (!window.confirm('Remove this widget from the dashboard?')) {
-                return;
-            }
-
-            this.removeWidget(dashboardWidgetId);
+(window.AppDialog ? window.AppDialog.confirm({ title: 'Remove widget', message: 'Remove this widget from the dashboard?', confirmText: 'Remove', variant: 'danger' }) : Promise.resolve(window.confirm('Remove this widget from the dashboard?'))).then((ok) => {
+                if (ok) {
+                    this.removeWidget(dashboardWidgetId);
+                }
+            });
         }
 
         /**

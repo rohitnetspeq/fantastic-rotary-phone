@@ -31,7 +31,8 @@ using (var scope = intermediateServiceProvider.CreateScope())
 
     // Load endpoint-to-policy mappings from DB
     // Assuming DB table columns: EndpointKey ("Exams.Approve") and PolicyName ("CanApproveExams")
-    var dbMappings = dbContext.utblAppPermissions.ToDictionary(e => e.RoutePath, e => e.PermissionKey);
+    // Keys without an endpoint (PlatformPermissionKeys.WithoutEndpoint) have no route
+    var dbMappings = dbContext.utblAppPermissions.Where(e => e.RoutePath != null).ToDictionary(e => e.RoutePath!, e => e.PermissionKey);
 
     policyRegistry.SetMappings(dbMappings!);
 }

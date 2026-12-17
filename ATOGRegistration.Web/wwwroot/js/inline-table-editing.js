@@ -111,7 +111,7 @@ $(document).on("click", ".btn-save", function () {
             resetRowActions($row);
         },
         error: function (xhr, status, error) {
-            alert("Failed to save changes. Please try again.");
+            toastr.error("Failed to save changes. Please try again.");
             console.error("Save Error:", error);
 
             // Re-enable inputs if it fails

@@ -63,6 +63,20 @@ namespace ATOGRegistration.Infrastructure.Data.Permission
                 byRoute[routePath] = current;        // later verbs on the same route reuse it
             }
 
+            // Keys code checks without an endpoint (Applications.ViewAll ...): a row without a route each
+            foreach (var (key, name) in PlatformPermissionKeys.WithoutEndpoint)
+            {
+                if (existingPermissions.Any(p => p.RoutePath == null && string.Equals(p.PermissionKey, key, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                dbContext.utblAppPermissions.Add(new utblAppPermission
+                {
+                    PermissionKey = key,
+                    Description = $"{name} (no endpoint: checked in code)",
+                    Category = key.Split('.')[0],
+                    RoutePath = null
+                });
+            }
+
             await dbContext.SaveChangesAsync();
 
             // STEP 2: Seed catalog from the keys that are actually stored in utblAppPermissions
@@ -98,7 +112,8 @@ namespace ATOGRegistration.Infrastructure.Data.Permission
                 //        ?? key.Split('.').Last();
                 //}
 
-                var displayName = group
+                var displayName = PlatformPermissionKeys.DisplayNames.GetValueOrDefault(key)
+                ?? group
                 .Select(r => r.RoutePath != null && routeDisplay.TryGetValue(r.RoutePath, out var d) ? d : null)
                 .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))
                 ?? key.Split('.').Last();

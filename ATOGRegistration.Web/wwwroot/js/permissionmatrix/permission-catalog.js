@@ -37,14 +37,22 @@ function saveCatalog() {
 
     const keyChanged = newKey.toLowerCase() !== originalKey.toLowerCase();
 
-    if (keyChanged) {
-        const ok = confirm(
-            "Change permission key from '" + originalKey + "' to '" + newKey + "'?\n\n" +
+    const confirmed = !keyChanged ? Promise.resolve(true) : AppDialog.confirm({
+        title: 'Change permission key',
+        message: "Change the key from '" + originalKey + "' to '" + newKey + "'?\n\n" +
             "All endpoints, group assignments and user assignments using this key will move to the new key. " +
-            "If the new key already exists they will be merged into it.");
+            "If the new key already exists they will be merged into it.",
+        confirmText: 'Change key',
+        variant: 'danger'
+    });
+    confirmed.then(function (ok) {
+        if (ok) {
+            saveCatalogConfirmed(originalKey, newKey, displayName);
+        }
+    });
+}
 
-        if (!ok) return;
-    }
+function saveCatalogConfirmed(originalKey, newKey, displayName) {
 
     const payload = {
         PermissionCatalogID: parseInt($("#catalogId").val(), 10) || 0,

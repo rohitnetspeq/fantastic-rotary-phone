@@ -141,6 +141,17 @@ namespace ATOGRegistration.Infrastructure.Tests
         }
 
         [Fact]
+        public void A_role_named_like_the_built_in_super_admin_is_not_it_when_another_name_is_configured()
+        {
+            var options = new SsoOptions { ClaimRoles = { "Citizen", "VLE" }, DirectoryRoles = true, SuperAdminRoles = { "ATOGRegistration Super Administrator" } };
+            var directory = new[] { AppRoles.SuperAdmin };
+            var user = new ClaimsPrincipal(SsoPrincipal.Build(CitizenToken, UserInfo(AppRoles.SuperAdmin),
+                r => options.AcceptsRole(r, directory), options.IsSuperAdminRole));
+
+            Assert.False(user.IsInRole(AppRoles.SuperAdmin));
+        }
+
+        [Fact]
         public void Public_roles_are_accepted_without_the_directory()
         {
             var options = new SsoOptions { ClaimRoles = { "Citizen", "VLE" }, DirectoryRoles = true };

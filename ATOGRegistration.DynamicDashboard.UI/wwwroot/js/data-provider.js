@@ -1,4 +1,6 @@
 ﻿(function () {
+	// Messages as toasts (toastr), the browser's alert only where a host page has no toastr
+	const notify = (message, type) => (window.toastr ? window.toastr[type || 'error'](message) : window.alert(message));
 	const $modal = $('#providerModal');
 	const $formContainer = $('#providerFormContainer');
 	const modal = bootstrap.Modal.getOrCreateInstance($modal[0]);
@@ -28,7 +30,7 @@
 					}
 				})
 				.fail(function (xhr, status, error) {
-					window.alert('Error loading form: ' + error);
+					notify('Error loading form: ' + error, 'error');
 				});
 		},
 
@@ -59,10 +61,10 @@
 				})
 				.fail(function (xhr, status, error) {
 					if (xhr.status === 404) {
-						window.alert("Data source not found. Returned 404");
+						notify("Data source not found. Returned 404", 'error');
 						return;
 					}
-					window.alert('Error: ' + error);
+					notify('Error: ' + error, 'error');
 				});
 		},
 
@@ -179,7 +181,7 @@
 							if (window.toastr)
 								toastr.error(`Action failed: ${data.message}`)
 							else
-								window.alert('Action failed:', data.message);
+								notify('Action failed: ' + (data.message || 'unknown error'), 'error');
 						}
 					} else {
 						$formContainer.html(response);

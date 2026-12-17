@@ -1,4 +1,5 @@
 @model ATOGRegistration.Application.DTOs.WorkflowPanelDto
+@inject ATOGRegistration.Web.Services.Permission.IUserPermissions Permissions
 @*
     Workflow panel body (loaded into _WorkflowPanel by ~/js/workflow/workflow-panel.js).
     Buttons carry their action in data-action; the script opens the remarks dialog, or the page of an "open page" action.
@@ -13,7 +14,7 @@
     }
     var generateUrl = ViewData["GenerateUrl"] as string;
     var hasEditLink = !string.IsNullOrEmpty(editUrl);
-    var canViewMap = User.IsInRole("Super Admin") || User.IsInRole("Admin");
+    var canViewMap = await Permissions.HasAsync("Workflow.Manage");
     var documentLabel = string.IsNullOrWhiteSpace(Model.DocumentLabel) ? "document" : Model.DocumentLabel;
     var hasMessage = !string.IsNullOrEmpty(Model.LastRemarks) || !string.IsNullOrEmpty(Model.Instructions)
         || (Model.TaskType == WorkflowHtml.ApplicantTask && Model.EditableFields.Count > 0)

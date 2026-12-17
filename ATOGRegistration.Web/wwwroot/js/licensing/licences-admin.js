@@ -429,12 +429,19 @@
         }
 
         function deleteFee(id) {
-            if (!window.confirm('Delete this renewal fee line? Payments already made keep their amounts.')) {
-                return;
-            }
-            payCall('POST', 'DeleteFee', {}, { id: id })
-                .then(function (res) { toast('success', res.message || 'Deleted.'); loadFees(); })
-                .catch(function (m) { toast('error', m); });
+            AppDialog.confirm({
+                title: 'Delete renewal fee line',
+                message: 'Payments already made keep their amounts.',
+                confirmText: 'Delete',
+                variant: 'danger'
+            }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                payCall('POST', 'DeleteFee', {}, { id: id })
+                    .then(function (res) { toast('success', res.message || 'Deleted.'); loadFees(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         }
 
         $('#licFeesTab').on('shown.bs.tab', function () { fillFeeServices(); loadFees(); });
@@ -551,13 +558,22 @@
         }
 
         function revoke(l) {
-            const reason = window.prompt('Why is licence ' + l.licenceNumber + ' revoked?');
-            if (!reason || !reason.trim()) {
-                return;
-            }
-            call('POST', 'Revoke', { reason: reason.trim() }, { id: l.id })
-                .then(function () { toast('success', 'Licence revoked.'); loadRegister(); })
-                .catch(function (m) { toast('error', m); });
+            AppDialog.prompt({
+                title: 'Revoke licence ' + l.licenceNumber,
+                message: 'The licence is no longer valid once revoked. The holder sees the reason.',
+                label: 'Why is it revoked?',
+                required: true,
+                requiredMessage: 'Give the reason for revoking.',
+                confirmText: 'Revoke',
+                variant: 'danger'
+            }).then(function (reason) {
+                if (!reason) {
+                    return;
+                }
+                call('POST', 'Revoke', { reason: reason }, { id: l.id })
+                    .then(function () { toast('success', 'Licence revoked.'); loadRegister(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         }
 
         function search() {

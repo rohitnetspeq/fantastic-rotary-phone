@@ -763,10 +763,16 @@
                         toast('error', 'Fix the highlighted problems before publishing.');
                         return;
                     }
-                    if (!window.confirm('Publish version ' + state.definition.version + '? New applications will use it. Published versions can no longer be edited.')) {
-                        return;
-                    }
-                    return Api.publish(state.definition.id).then(function (res) {
+                    return AppDialog.confirm({
+                        title: 'Publish version ' + state.definition.version,
+                        message: 'New applications will use it. Published versions can no longer be edited.',
+                        confirmText: 'Publish'
+                    }).then(function (ok) {
+                        return ok ? Api.publish(state.definition.id) : null;
+                    }).then(function (res) {
+                        if (!res) {
+                            return;
+                        }
                         setDirty(false);
                         toast('success', res.message || 'Published.');
                         window.location.href = $root.data('designer-url') + '?id=' + state.definition.id;
@@ -788,9 +794,19 @@
 
         function deleteVersion() {
             const definition = state.definition;
-            if (!window.confirm('Delete version ' + definition.version + ' of "' + definition.name + '"? This cannot be undone.')) {
-                return;
-            }
+            AppDialog.confirm({
+                title: 'Delete version ' + definition.version,
+                message: 'Delete version ' + definition.version + ' of "' + definition.name + '"? This cannot be undone.',
+                confirmText: 'Delete',
+                variant: 'danger'
+            }).then(function (ok) {
+                if (ok) {
+                    deleteVersionConfirmed(definition);
+                }
+            });
+        }
+
+        function deleteVersionConfirmed(definition) {
             Api.deleteVersion(definition.id).then(function (res) {
                 setDirty(false);
                 toast('success', res.message || 'Version deleted.');
@@ -1026,11 +1042,21 @@
         $('#wfIssuesList').on('click', 'li[data-node-id]', function () { openNode($(this).data('node-id')); });
         $('#wfVersions').on('change', function () {
             const id = $(this).val();
-            if (id && id !== state.definition.id && (!state.dirty || window.confirm('Discard unsaved changes?'))) {
-                window.location.href = $root.data('designer-url') + '?id=' + id;
-            } else {
-                $(this).val(state.definition.id);
+            const $select = $(this);
+            if (!id || id === state.definition.id) {
+                $select.val(state.definition.id);
+                return;
             }
+            const confirmed = !state.dirty ? Promise.resolve(true)
+                : AppDialog.confirm({ title: 'Unsaved changes', message: 'Discard unsaved changes?', confirmText: 'Discard', variant: 'danger' });
+            confirmed.then(function (ok) {
+                if (ok) {
+                    setDirty(false);
+                    window.location.href = $root.data('designer-url') + '?id=' + id;
+                } else {
+                    $select.val(state.definition.id);
+                }
+            });
         });
 
         window.addEventListener('beforeunload', function (e) {

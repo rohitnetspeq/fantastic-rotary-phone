@@ -66,13 +66,20 @@
 
         $('#wfListContainer').on('click', '.wf-delete-workflow', function () {
             const $btn = $(this);
-            if (!window.confirm('Delete workflow "' + $btn.data('name') + '" and all its versions? This cannot be undone.')) {
-                return;
-            }
-            Api.deleteWorkflow($btn.data('code')).then(function (res) {
-                toast('success', res.message || 'Workflow deleted.');
-                loadList();
-            }).catch(function (message) { toast('error', message); });
+            AppDialog.confirm({
+                title: 'Delete workflow "' + $btn.data('name') + '"',
+                message: 'The workflow and all its versions are deleted. This cannot be undone.',
+                confirmText: 'Delete',
+                variant: 'danger'
+            }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                Api.deleteWorkflow($btn.data('code')).then(function (res) {
+                    toast('success', res.message || 'Workflow deleted.');
+                    loadList();
+                }).catch(function (message) { toast('error', message); });
+            });
         });
 
         // ------------------------------------------------------------------ application types

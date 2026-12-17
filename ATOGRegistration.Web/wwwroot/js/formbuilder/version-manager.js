@@ -121,11 +121,11 @@ class FormVersionManager {
             if (response.success && response.data) {
                 this.showVersionModal(response.data);
             } else {
-                alert('Error loading version: ' + response.message);
+                toastr.error('Error loading version: ' + response.message);
             }
         } catch (error) {
             console.error('Error viewing version:', error);
-            alert('Error loading version');
+            toastr.error('Error loading version');
         }
     }
 
@@ -160,7 +160,12 @@ class FormVersionManager {
 
     // Restore to a previous version
     async restoreVersion(versionNumber) {
-        if (!confirm(`Are you sure you want to restore to version ${versionNumber}? This will create a new version with the restored schema.`)) {
+        const ok = await AppDialog.confirm({
+            title: `Restore version ${versionNumber}`,
+            message: 'A new version is created with the restored schema.',
+            confirmText: 'Restore'
+        });
+        if (!ok) {
             return;
         }
 
@@ -171,18 +176,18 @@ class FormVersionManager {
             );
             
             if (response.success) {
-                alert(`Successfully restored to version ${versionNumber}`);
+                toastr.success(`Restored to version ${versionNumber}`);
                 await this.loadVersions();
                 // Reload the form designer if it exists
                 if (window.formDesigner && window.formDesigner.loadForm) {
                     await window.formDesigner.loadForm(this.formId);
                 }
             } else {
-                alert('Error restoring version: ' + response.message);
+                toastr.error('Error restoring version: ' + response.message);
             }
         } catch (error) {
             console.error('Error restoring version:', error);
-            alert('Error restoring version');
+            toastr.error('Error restoring version');
         }
     }
 
@@ -196,11 +201,11 @@ class FormVersionManager {
             if (response.success && response.data) {
                 this.showComparisonModal(response.data);
             } else {
-                alert('Error comparing versions: ' + response.message);
+                toastr.error('Error comparing versions: ' + response.message);
             }
         } catch (error) {
             console.error('Error comparing versions:', error);
-            alert('Error comparing versions');
+            toastr.error('Error comparing versions');
         }
     }
 

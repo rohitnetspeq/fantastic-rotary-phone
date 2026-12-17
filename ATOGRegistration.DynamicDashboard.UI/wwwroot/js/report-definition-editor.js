@@ -142,12 +142,12 @@
 					.off('click.reportDefinitionEditor', '.js-cancel-report-editor')
 					.on('click.reportDefinitionEditor', '.js-cancel-report-editor', (event) => {
 						event.preventDefault();
-						if (this.isDirty) {
-							const ok = window.confirm('You have unsaved changes. Are you sure you want to cancel and close this tab?');
+						const confirmed = !this.isDirty ? Promise.resolve(true) : (window.AppDialog ? window.AppDialog.confirm({ title: 'Unsaved changes', message: 'You have unsaved changes. Cancel and close this tab?', confirmText: 'Discard and close', cancelText: 'Keep editing', variant: 'danger' }) : Promise.resolve(window.confirm('You have unsaved changes. Are you sure you want to cancel and close this tab?')));
+						confirmed.then((ok) => {
 							if (!ok) return;
-						}
-						this.isSubmitting = true;
-						this.closeEditorTab();
+							this.isSubmitting = true;
+							this.closeEditorTab();
+						});
 					});
 
 				$(window)

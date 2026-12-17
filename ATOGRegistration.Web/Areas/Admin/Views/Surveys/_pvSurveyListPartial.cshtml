@@ -1,7 +1,9 @@
 @model ATOGRegistration.Shared.Models.PaginatedResult<ATOGRegistration.Application.DTOs.SurveyListItemDto>
+@inject ATOGRegistration.Web.Services.Permission.IUserPermissions Permissions
 
 @{
     var serialNumber = 0;
+    var canSaveSurvey = await Permissions.HasAsync("Survey.Save");
 }
 
 <div id="DataGrid">
@@ -16,7 +18,7 @@
                         <th scope="col">NAME</th>
                         <th scope="col">PERIOD</th>
                         <th scope="col">STATUS</th>
-                        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                        @if (canSaveSurvey)
                         {
                             <th scope="col" class="text-end pe-3"></th>
                         }
@@ -35,7 +37,7 @@
                                     @(item.Status ? "Open" : "Closed")
                                 </span>
                             </td>
-                            @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                            @if (canSaveSurvey)
                             {
                             <td class="text-end ">
                                 <a role="button" data-id="@item.Id" class="action-link action-edit btn-edit-survey">Edit</a>

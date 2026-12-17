@@ -27,6 +27,10 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
         private readonly IWorkflowFormCatalog _forms;
         private readonly IPaymentService _payments;
         private readonly IWorkflowDirectory _directory;
+        private readonly ATOGRegistration.Application.Interfaces.Permission.IPermissionService _permissions;
+        private readonly ICurrentUserService _currentUser;
+        private readonly ATOGRegistration.Licensing.Interfaces.ILicensingService _licensing;
+        private readonly ATOGRegistration.Licensing.Interfaces.IDocumentIssuingService _documentTypes;
         private readonly ILogger<ApplicationWorkflowBridge> _logger;
 
         public ApplicationWorkflowBridge(
@@ -37,9 +41,17 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             IWorkflowFormCatalog forms,
             IPaymentService payments,
             IWorkflowDirectory directory,
+            ATOGRegistration.Application.Interfaces.Permission.IPermissionService permissions,
+            ICurrentUserService currentUser,
+            ATOGRegistration.Licensing.Interfaces.ILicensingService licensing,
+            ATOGRegistration.Licensing.Interfaces.IDocumentIssuingService documentTypes,
             ILogger<ApplicationWorkflowBridge> logger)
         {
             _directory = directory;
+            _permissions = permissions;
+            _currentUser = currentUser;
+            _licensing = licensing;
+            _documentTypes = documentTypes;
             _engine = engine;
             _queries = queries;
             _services = services;
@@ -116,6 +128,20 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             return task.Success && task.Data is { CanAct: true, PaymentOnly: true } detail && detail.Task.TaskType == WfTaskType.Applicant;
         }
 
+        /// <summary>
+        /// The licence / certificate gets its number by itself (Licences → licence rules, or a numbered document type):
+        /// the generation dialog then asks for none. A renewal or change request follows its licence's service.
+        /// </summary>
+        private async Task<bool> NumberedAutomaticallyAsync(string applicationId, string serviceCode)
+        {
+            var licence = await _licensing.GetRenewedByAsync(applicationId) ?? await _licensing.GetAmendedByAsync(applicationId);
+            var code = licence?.ServiceCode ?? serviceCode;
+            if (await _licensing.GetSettingsAsync(code) is { IsActive: true })
+                return true;
+            return (await _documentTypes.ListDocumentTypesAsync(code))
+                .Any(d => d.IsActive && d.Numbering != ATOGRegistration.Licensing.Models.Enums.DocumentNumbering.None);
+        }
+
         public async Task<Result<WorkflowPanelDto?>> GetPanelAsync(string applicationId, string? formId, string userId)
         {
             var instance = await _queries.GetInstanceBySubjectAsync(applicationId);
@@ -155,6 +181,8 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 panel.FormEditable = t.FormAccess == "editable";
                 panel.DocumentLabel = t.DocumentLabel;
                 panel.GenerateCustom = ToCustomDto(t.GenerateCustom);
+                if (t.Task.TaskType == WfTaskType.Generate)
+                    panel.NumberedAutomatically = await NumberedAutomaticallyAsync(applicationId, data.ServiceCode);
                 panel.IsOverdue = t.Task.IsOverdue;
                 panel.LastRemarks = t.LastRemarks;
                 panel.LastRemarksBy = t.LastRemarksBy;
@@ -398,8 +426,12 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 return visible;
             }
 
-            var roles = (await _directory.GetUserAccessAsync(userId)).Roles;
-            var handles = roles.Any(r => r is "Super Admin" or "Admin")
+            // Holders of Applications.ViewAll see them all; the signed-in person's own roles count too (Super Admin is
+            // not a directory role)
+            var roles = (await _directory.GetUserAccessAsync(userId)).Roles.ToList();
+            if (_currentUser.UserID == userId)
+                roles.AddRange(_currentUser.Roles);
+            var handles = await _permissions.HoldsAsync(userId, roles, ATOGRegistration.Application.Helpers.PlatformPermissions.ViewAllApplications)
                 || (myTask is { CanAct: true } && myTask.Task.TaskType != WfTaskType.Applicant)
                 || timeline.Any(e => e.ActorId == userId && e.ActorType == WfActorType.Official);
 

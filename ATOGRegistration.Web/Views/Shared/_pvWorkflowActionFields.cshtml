@@ -176,7 +176,16 @@
     </div>
 }
 
-@if (isGenerate)
+@if (isGenerate && Model.NumberedAutomatically)
+{
+    @* The licence rules number it: shown, not asked for *@
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="referenceAutomatic">Certificate / licence number</label>
+        <input id="referenceAutomatic" class="form-control" value="Generated automatically" readonly tabindex="-1" aria-describedby="referenceAutomaticHelp" />
+        <div id="referenceAutomaticHelp" class="form-text">The number is given by the licence rules when it is generated.</div>
+    </div>
+}
+else if (isGenerate)
 {
     <div class="mb-3">
         <label asp-for="Reference" class="form-label fw-semibold"></label>

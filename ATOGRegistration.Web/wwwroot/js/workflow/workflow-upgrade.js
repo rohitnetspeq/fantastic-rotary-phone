@@ -105,9 +105,21 @@
         }
 
         function run() {
-            if (running || !window.confirm('Move ' + overview.total + ' application(s) to version ' + overview.targetVersion + '?')) {
+            if (running) {
                 return;
             }
+            AppDialog.confirm({
+                title: 'Move to version ' + overview.targetVersion,
+                message: 'Move ' + overview.total + ' application(s) to version ' + overview.targetVersion + '?',
+                confirmText: 'Move'
+            }).then(function (ok) {
+                if (ok && !running) {
+                    runConfirmed();
+                }
+            });
+        }
+
+        function runConfirmed() {
             running = true;
             $('#btnUpgradeRun, #btnUpgradeCheck, .wf-upgrade-target').prop('disabled', true);
             $('#wfUpgradeIssues').empty();

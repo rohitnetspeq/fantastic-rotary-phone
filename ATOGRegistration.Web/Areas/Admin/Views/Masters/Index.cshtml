@@ -1,4 +1,5 @@
-ï»¿@{
+@inject ATOGRegistration.Web.Services.Permission.IUserPermissions Permissions
+@{
     ViewData["PageTitle"] = "Master";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
 }
@@ -107,7 +108,7 @@
                 role="tab"
                 aria-controls="pills-master-lists"
                 aria-selected="false"
-                title="Every list: the built-in masters (District â€º Block â€º GPU, disability types, â€¦) and lists of your own (e.g. Forest Division â€º Range â€º Beat): form questions' choices and workflow jurisdiction levels">
+                title="Every list: the built-in masters (District › Block › GPU, disability types, …) and lists of your own (e.g. Forest Division › Range › Beat): form questions' choices and workflow jurisdiction levels">
             Master Lists
         </button>
     </li>
@@ -126,10 +127,10 @@
             Documents
         </button>
     </li>
-    @if (User.IsInRole("Super Admin"))
+    @if (await Permissions.HasAsync(ATOGRegistration.Application.Helpers.PlatformPermissions.ManageMasterLists))
     {
         <li class="nav-item" role="presentation">
-            @* Super Admin only (the action checks it too): which endpoint a form or a developer uses for a list's items *@
+            @* Who may change lists (MasterLists.SaveList; the action checks it too): which endpoint a form or a developer uses for a list's items *@
             <button class="nav-link custom-pill"
                     id="pills-masters-guide-tab"
                     data-bs-toggle="pill"
@@ -150,7 +151,7 @@
         <a class="nav-link custom-pill" href="@Url.Action("Jurisdictions", "Workflows", new { area = "Admin" })"
            data-permission="Workflow.Manage"
            data-permission-mode="disable"
-           title="Which master lists are jurisdiction levels (District â€º Office â€º Location, Division â€º Range â€º Beat, â€¦) and the officers mapped to their values">
+           title="Which master lists are jurisdiction levels (District › Office › Location, Division › Range › Beat, …) and the officers mapped to their values">
             Jurisdiction Levels
         </a>
     </li>

@@ -98,6 +98,7 @@ namespace ATOGRegistration.Web.Services
                     Label = $"Mark {(string.IsNullOrWhiteSpace(panel.Data.DocumentLabel) ? "certificate" : panel.Data.DocumentLabel)} generated",
                     Custom = panel.Data.GenerateCustom
                 };
+                model.NumberedAutomatically = panel.Data.NumberedAutomatically;
             }
             else
             {
@@ -249,7 +250,8 @@ namespace ATOGRegistration.Web.Services
                 GenerateMode => new
                 {
                     subjectId = model.SubjectId,
-                    reference = string.IsNullOrWhiteSpace(model.Reference) ? null : model.Reference.Trim(),
+                    // Numbered automatically: the licence rules give the number, nothing typed is recorded
+                    reference = model.NumberedAutomatically || string.IsNullOrWhiteSpace(model.Reference) ? null : model.Reference.Trim(),
                     remarks
                 },
                 _ => (object)new

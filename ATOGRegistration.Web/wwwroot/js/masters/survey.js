@@ -72,7 +72,7 @@
                             window.location.reload();
                         } else {
                             console.warn('Action failed:', data.message);
-                            window.alert('Action failed:', data.message);
+                            toastr.error('Action failed: ' + (data.message || 'unknown error'));
                         }
                     } else {
                         $formContainer.html(response);

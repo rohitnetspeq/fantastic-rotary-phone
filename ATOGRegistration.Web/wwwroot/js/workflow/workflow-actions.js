@@ -101,10 +101,12 @@
 
         // Pulling or releasing an application needs no remarks: do it straight away (releasing after a confirmation)
         if (action.kind === 'pull' || action.kind === 'release') {
-            if (action.kind === 'release' && !window.confirm(action.confirmMessage || 'Put this application back in the pool?')) {
+            if (action.kind !== 'release') {
+                pull(options);
                 return;
             }
-            pull(options);
+            AppDialog.confirm({ title: action.label || 'Release', message: action.confirmMessage || 'Put this application back in the pool?', confirmText: action.label || 'Release' })
+                .then(function (ok) { if (ok) { pull(options); } });
             return;
         }
 

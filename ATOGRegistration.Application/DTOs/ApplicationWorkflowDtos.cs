@@ -430,6 +430,9 @@ namespace ATOGRegistration.Application.DTOs
         public bool FormEditable { get; set; }
         public string? DocumentLabel { get; set; }
         public WorkflowCustomHandlingDto? GenerateCustom { get; set; }
+
+        /// <summary>A generation step whose licence / certificate is numbered automatically: no number is asked for.</summary>
+        public bool NumberedAutomatically { get; set; }
         public bool IsOverdue { get; set; }
 
         /// <summary>The latest remarks that led to the user's task (e.g. why it was returned).</summary>

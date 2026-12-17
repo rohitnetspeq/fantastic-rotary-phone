@@ -287,14 +287,16 @@
 
         $('#wfDirRoleRows').on('click', '.wf-role-delete', function () {
             const role = findRole($(this).data('id'));
-            if (!window.confirm('Delete role "' + role.name + '"? Users lose this role.')) {
-                return;
-            }
-            Api.deleteDirectoryRole(role.id).then(function (res) {
-                toast('success', res.message || 'Role deleted.');
-                loadRoles();
-                loadUsers();
-            }).catch(function (message) { toast('error', message); });
+            AppDialog.confirm({ title: 'Delete role "' + role.name + '"', message: 'Users lose this role.', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                Api.deleteDirectoryRole(role.id).then(function (res) {
+                    toast('success', res.message || 'Role deleted.');
+                    loadRoles();
+                    loadUsers();
+                }).catch(function (message) { toast('error', message); });
+            });
         });
 
         // ------------------------------------------------------------------ sync

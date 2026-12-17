@@ -4,10 +4,13 @@ using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Http.Abstractions;
 using ATOGRegistration.Shared.Models;
+using ATOGRegistration.Web.Services.Permission;
 
 namespace ATOGRegistration.Web.Controllers
 {
-    [Authorize(Roles = AppRoles.SuperAdmin)]
+    // The form list key opens the pages; designing, publishing, deleting ... are checked by the API with their own keys
+    [Authorize]
+    [RequirePermission(PlatformPermissions.FormBuilder)]
     public class FormBuilderController : Controller
     {
         private readonly IHttpService _httpService;

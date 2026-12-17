@@ -46,7 +46,9 @@ namespace ATOGRegistration.Infrastructure.Services
                 var controllerName = descriptor.ControllerName;
                 var actionName = descriptor.ActionName;
 
-                var defaultPermission = WorkflowPermissionKeys.For(controllerName, actionName)
+                var platformKey = PlatformPermissionKeys.For(controllerName, actionName);
+                var defaultPermission = platformKey
+                    ?? WorkflowPermissionKeys.For(controllerName, actionName)
                     ?? PaymentPermissionKeys.For(controllerName, actionName)
                     ?? LicensingPermissionKeys.For(controllerName, actionName)
                     ?? MasterPermissionKeys.For(controllerName, actionName)
@@ -73,7 +75,8 @@ namespace ATOGRegistration.Infrastructure.Services
                     controllerName,
                     StringComparer.OrdinalIgnoreCase);
 
-                if (!ignoredCheck)
+                // The ATOGRegistration's configuration screens are listed (their key in the matrix) even in an ignored controller
+                if (!ignoredCheck || platformKey != null)
                 {
                     endpoints.Add(new DiscoveredEndpoint
                     {

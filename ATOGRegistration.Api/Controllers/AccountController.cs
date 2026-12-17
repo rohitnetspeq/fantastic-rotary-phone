@@ -39,8 +39,8 @@ namespace ATOGRegistration.Api.Controllers
                 : BadRequest(ApiResponseDto<SsoSessionDto>.Error(result.Message ?? "Failed."));
         }
 
+        // Permission.Manage (PlatformPermissionKeys): the people the permission screens list
         [HttpGet("users")]
-        [Authorize(Roles = AppRoles.SuperAdmin)]
         public async Task<IActionResult> Users()
         {
             var result = await _accountService.GetUsersAsync();
@@ -50,7 +50,6 @@ namespace ATOGRegistration.Api.Controllers
         }
 
         [HttpGet("userbyid/{id}")]
-        [Authorize(Roles = AppRoles.SuperAdmin)]
         public async Task<IActionResult> UserByID(string id)
         {
             var result = await _accountService.GetUserByIDAsync(id);

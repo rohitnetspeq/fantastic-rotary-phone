@@ -32,8 +32,11 @@ namespace ATOGRegistration.Infrastructure.Permissions
             // Check if the controller is ignored in permission settings
             string[] ignoredControllers = _configuration.GetSection("PermissionSettings:IgnoreControllers").Get<string[]>() ?? Array.Empty<string>();
 
+            // The ATOGRegistration's configuration screens always keep their key, even in an ignored controller
+            string? platformKey = PlatformPermissionKeys.For(controllerName, actionName);
+
             bool ignoredCheck = ignoredControllers.Contains(controllerName, StringComparer.OrdinalIgnoreCase);
-            if (!ignoredCheck)
+            if (!ignoredCheck || platformKey != null)
             {
                 string routePattern = action.GetFullRoutePattern();
 
@@ -42,6 +45,7 @@ namespace ATOGRegistration.Infrastructure.Permissions
 
                 // Fallback: If no policy mapped in DB, default to "Controller.Action" or skip
                 string policyToApply = dbPolicyName
+                    ?? platformKey
                     ?? WorkflowPermissionKeys.For(controllerName, actionName)
                     ?? PaymentPermissionKeys.For(controllerName, actionName)
                     ?? LicensingPermissionKeys.For(controllerName, actionName)

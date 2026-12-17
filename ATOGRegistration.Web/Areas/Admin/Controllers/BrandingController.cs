@@ -5,14 +5,16 @@ using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Http.Abstractions;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Web.Services.Branding;
+using ATOGRegistration.Web.Services.Permission;
 
 namespace ATOGRegistration.Web.Areas.Admin.Controllers
 {
     /// <summary>
     /// Branding: the site's name, department, footer and logo, shown in the sidebar, the browser title, the footer and
-    /// the sign-in pages. Super Admin only.
+    /// the sign-in pages. Holders of Branding.Manage (Super Admin passes).
     /// </summary>
-    [Authorize(Roles = AppRoles.SuperAdmin)]
+    [Authorize]
+    [RequirePermission(PlatformPermissions.ManageBranding)]
     public class BrandingController : AdminBaseController
     {
         private const long MaxLogoBytes = 512 * 1024;

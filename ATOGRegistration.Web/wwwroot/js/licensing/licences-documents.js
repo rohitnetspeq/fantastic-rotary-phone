@@ -412,13 +412,22 @@
         }
 
         function revoke(d) {
-            const reason = window.prompt('Why is ' + d.title + ' ' + (d.number || '') + ' revoked?');
-            if (!reason || !reason.trim()) {
-                return;
-            }
-            call('POST', 'RevokeDocument', { reason: reason.trim() }, { id: d.id })
-                .then(function () { toast('success', 'Revoked.'); loadRegister(); })
-                .catch(function (m) { toast('error', m); });
+            AppDialog.prompt({
+                title: 'Revoke ' + d.title + (d.number ? ' ' + d.number : ''),
+                message: 'The document is no longer valid once revoked.',
+                label: 'Why is it revoked?',
+                required: true,
+                requiredMessage: 'Give the reason for revoking.',
+                confirmText: 'Revoke',
+                variant: 'danger'
+            }).then(function (reason) {
+                if (!reason) {
+                    return;
+                }
+                call('POST', 'RevokeDocument', { reason: reason }, { id: d.id })
+                    .then(function () { toast('success', 'Revoked.'); loadRegister(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         }
 
         $('#docRegRun').on('click', function () { regPage = 1; loadRegister(); });

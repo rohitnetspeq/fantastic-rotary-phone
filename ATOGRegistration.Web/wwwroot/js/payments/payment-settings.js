@@ -202,24 +202,30 @@
                 prepare($form);
                 $form.on('submit', function (e) {
                     e.preventDefault();
-                    const beforeSave = $form.data('beforeSave');
-                    if (!$form.valid() || (beforeSave && !beforeSave())) {
+                    if (!$form.valid()) {
                         return;
                     }
-                    const $button = $form.find('[type="submit"]').prop('disabled', true);
-                    $.post($form.attr('action'), $form.serialize()).done(function (result) {
-                        if (result && result.success === true) {
-                            modal.hide();
-                            toast('success', result.message || 'Saved.');
-                            onSaved();
-                        } else if (result && result.success === false) {
-                            toast('error', result.message);
-                        } else {
-                            show(result);
+                    // beforeSave may answer at once or with a promise (a confirmation dialog)
+                    const beforeSave = $form.data('beforeSave');
+                    Promise.resolve(beforeSave ? beforeSave() : true).then(function (go) {
+                        if (!go) {
+                            return;
                         }
-                    }).fail(function () {
-                        toast('error', 'The form could not be saved.');
-                    }).always(function () { $button.prop('disabled', false); });
+                        const $button = $form.find('[type="submit"]').prop('disabled', true);
+                        $.post($form.attr('action'), $form.serialize()).done(function (result) {
+                            if (result && result.success === true) {
+                                modal.hide();
+                                toast('success', result.message || 'Saved.');
+                                onSaved();
+                            } else if (result && result.success === false) {
+                                toast('error', result.message);
+                            } else {
+                                show(result);
+                            }
+                        }).fail(function () {
+                            toast('error', 'The form could not be saved.');
+                        }).always(function () { $button.prop('disabled', false); });
+                    });
                 });
             }
 
@@ -271,14 +277,18 @@
                 applyServiceFilter($form);
                 $form.find('.pay-api-example').on('click', function () {
                     const $config = $form.find('[name="ApiConfig"]');
-                    if ($config.val().trim() && !window.confirm('Replace the API configuration with the example?')) {
-                        return;
-                    }
-                    $config.val(JSON.stringify(API_EXAMPLE, null, 2));
+                    const confirmed = !$config.val().trim() ? Promise.resolve(true)
+                        : AppDialog.confirm({ title: 'Replace API configuration', message: 'Replace the API configuration with the example?', confirmText: 'Replace' });
+                    confirmed.then(function (ok) {
+                        if (ok) {
+                            $config.val(JSON.stringify(API_EXAMPLE, null, 2));
+                        }
+                    });
                 });
                 $form.find('.pay-gateway-select, [name="Environment"]').on('change', function () { applyGatewayFields($form); });
                 $form.data('beforeSave', function () {
-                    return $form.find('[name="Environment"]').val() !== '1' || window.confirm($form.data('live-confirm'));
+                    return $form.find('[name="Environment"]').val() !== '1'
+                        || AppDialog.confirm({ title: 'Live environment', message: $form.data('live-confirm'), confirmText: 'Save', variant: 'danger' });
                 });
             }, loadMerchants);
         }
@@ -286,12 +296,15 @@
         $('#payNewMerchant').on('click', function () { openMerchant(null); });
         $('#payMerchantTable').on('click', '.pay-edit-merchant', function () { openMerchant($(this).data('id')); });
         $('#payMerchantTable').on('click', '.pay-delete-merchant', function () {
-            if (!window.confirm('Delete this gateway account?')) {
-                return;
-            }
-            post('DeleteMerchant', {}, { id: $(this).data('id') })
-                .then(function (res) { toast('success', res.message || 'Deleted.'); loadMerchants(); })
-                .catch(function (m) { toast('error', m); });
+            const id = $(this).data('id');
+            AppDialog.confirm({ title: 'Delete gateway account', message: 'Delete this gateway account?', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                post('DeleteMerchant', {}, { id: id })
+                    .then(function (res) { toast('success', res.message || 'Deleted.'); loadMerchants(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         });
 
         // ------------------------------------------------------------------ fees
@@ -442,24 +455,30 @@
         $('#payNewStage').on('click', function () { openStage(null); });
         $('#payStageTable').on('click', '.pay-edit-stage', function () { openStage($(this).data('id')); });
         $('#payStageTable').on('click', '.pay-delete-stage', function () {
-            if (!window.confirm('Delete this fee stage? Applicants will no longer be asked to pay at this stage.')) {
-                return;
-            }
-            post('DeleteStage', {}, { id: $(this).data('id') })
-                .then(function (res) { toast('success', res.message || 'Deleted.'); loadStages(); })
-                .catch(function (m) { toast('error', m); });
+            const id = $(this).data('id');
+            AppDialog.confirm({ title: 'Delete fee stage', message: 'Applicants will no longer be asked to pay at this stage.', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                post('DeleteStage', {}, { id: id })
+                    .then(function (res) { toast('success', res.message || 'Deleted.'); loadStages(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         });
 
         $('#payFeeService').on('change', function () { loadFees(); loadStages(); loadPayerFields(); });
         $('#payNewFee').on('click', function () { openFee(null); });
         $('#payFeeTable').on('click', '.pay-edit-fee', function () { openFee($(this).data('id')); });
         $('#payFeeTable').on('click', '.pay-delete-fee', function () {
-            if (!window.confirm('Delete this fee line? Payments already made keep their amounts.')) {
-                return;
-            }
-            post('DeleteFee', {}, { id: $(this).data('id') })
-                .then(function (res) { toast('success', res.message || 'Deleted.'); loadFees(); })
-                .catch(function (m) { toast('error', m); });
+            const id = $(this).data('id');
+            AppDialog.confirm({ title: 'Delete fee line', message: 'Payments already made keep their amounts.', confirmText: 'Delete', variant: 'danger' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                post('DeleteFee', {}, { id: id })
+                    .then(function (res) { toast('success', res.message || 'Deleted.'); loadFees(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         });
 
         $('#payPreviewRun').on('click', function () {
@@ -616,21 +635,34 @@
                 .catch(function (m) { toast('error', m); });
         });
         $('#payTxTable').on('click', '.pay-tx-accept', function () {
-            if (!window.confirm('Accept this bank receipt? The fee is then paid.')) {
-                return;
-            }
-            post('VerifyOffline', { approve: true }, { id: $(this).data('id') })
-                .then(function () { toast('success', 'Bank receipt accepted: the fee is paid.'); loadTransactions(); })
-                .catch(function (m) { toast('error', m); });
+            const id = $(this).data('id');
+            AppDialog.confirm({ title: 'Accept bank receipt', message: 'Accept this bank receipt? The fee is then paid.', confirmText: 'Accept' }).then(function (ok) {
+                if (!ok) {
+                    return;
+                }
+                post('VerifyOffline', { approve: true }, { id: id })
+                    .then(function () { toast('success', 'Bank receipt accepted: the fee is paid.'); loadTransactions(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         });
         $('#payTxTable').on('click', '.pay-tx-reject', function () {
-            const remarks = window.prompt('Why is the bank receipt not accepted? The applicant sees this and can upload another.');
-            if (!remarks || !remarks.trim()) {
-                return;
-            }
-            post('VerifyOffline', { approve: false, remarks: remarks.trim() }, { id: $(this).data('id') })
-                .then(function () { toast('success', 'Bank receipt rejected.'); loadTransactions(); })
-                .catch(function (m) { toast('error', m); });
+            const id = $(this).data('id');
+            AppDialog.prompt({
+                title: 'Reject bank receipt',
+                message: 'The applicant sees the reason and can upload another receipt.',
+                label: 'Why is it not accepted?',
+                required: true,
+                requiredMessage: 'Give the reason.',
+                confirmText: 'Reject',
+                variant: 'danger'
+            }).then(function (remarks) {
+                if (!remarks) {
+                    return;
+                }
+                post('VerifyOffline', { approve: false, remarks: remarks }, { id: id })
+                    .then(function () { toast('success', 'Bank receipt rejected.'); loadTransactions(); })
+                    .catch(function (m) { toast('error', m); });
+            });
         });
         $('#payTxTable').on('click', '.pay-tx-notify', function () {
             post('RetryNotify', {}, { id: $(this).data('id') })

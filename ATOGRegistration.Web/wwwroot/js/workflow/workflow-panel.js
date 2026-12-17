@@ -132,11 +132,11 @@
                 if (res && res.success) {
                     load();
                 } else {
-                    window.alert((res && res.message) || 'The check could not be saved.');
+                    toastr.error((res && res.message) || 'The check could not be saved.');
                     $row.find('select, input').prop('disabled', false);
                 }
             }).fail(function () {
-                window.alert('The check could not be saved.');
+                toastr.error('The check could not be saved.');
                 $row.find('select, input').prop('disabled', false);
             });
         }
@@ -151,16 +151,30 @@
         // A transfer waiting for approval: the approver approves (it is carried out) or rejects it, with remarks
         $panel.on('click', '.wf-transfer-decide', function () {
             const approve = String($(this).data('approve')) === 'true';
-            const remarks = window.prompt(approve ? 'Approve the transfer? Remarks (optional):' : 'Why is the transfer rejected?');
-            if (remarks === null || (!approve && !remarks.trim())) {
-                return;
-            }
+            const requestId = $(this).data('id');
+            AppDialog.prompt({
+                title: approve ? 'Approve the transfer' : 'Reject the transfer',
+                message: approve ? 'The transfer is carried out once approved.' : 'The application stays where it is.',
+                label: approve ? 'Remarks (optional)' : 'Why is it rejected?',
+                required: !approve,
+                requiredMessage: 'Give the reason.',
+                confirmText: approve ? 'Approve' : 'Reject',
+                variant: approve ? 'primary' : 'danger'
+            }).then(function (remarks) {
+                if (remarks === null) {
+                    return;
+                }
+                decideTransfer(requestId, approve, remarks);
+            });
+        });
+
+        function decideTransfer(requestId, approve, remarks) {
             const $buttons = $panel.find('.wf-transfer-decide').prop('disabled', true);
             $.ajax({
                 url: '/WorkflowTasks/DecideTransfer',
                 type: 'POST',
                 contentType: 'application/json',
-                data: JSON.stringify({ requestId: $(this).data('id'), approve: approve, remarks: remarks.trim() || null }),
+                data: JSON.stringify({ requestId: requestId, approve: approve, remarks: remarks || null }),
                 headers: { RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() }
             }).done(function (res) {
                 if (res && res.success) {
@@ -169,14 +183,14 @@
                     }
                     setTimeout(function () { window.location.reload(); }, 700);
                 } else {
-                    window.alert((res && res.message) || 'The transfer could not be decided.');
+                    toastr.error((res && res.message) || 'The transfer could not be decided.');
                     $buttons.prop('disabled', false);
                 }
             }).fail(function () {
-                window.alert('The transfer could not be decided.');
+                toastr.error('The transfer could not be decided.');
                 $buttons.prop('disabled', false);
             });
-        });
+        }
 
         /* Bank receipt (BR) dialog: the receipt's details and the uploaded file (image or PDF) shown in it. A Wait for
            Event step's receipt verifier accepts or rejects it here (as at Bank Receipts); others only view it. */
@@ -256,9 +270,19 @@
                     return;
                 }
                 $remarks.removeClass('is-invalid');
-                if (approve && !window.confirm('Accept the bank receipt? The fee is then paid and the application moves on.')) {
-                    return;
-                }
+                const confirmed = !approve ? Promise.resolve(true) : AppDialog.confirm({
+                    title: 'Accept bank receipt',
+                    message: 'The fee is then paid and the application moves on.',
+                    confirmText: 'Accept'
+                });
+                confirmed.then(function (ok) {
+                    if (ok) {
+                        send(approve, remarks);
+                    }
+                });
+            }
+
+            function send(approve, remarks) {
                 const $buttons = $footer.find('button').prop('disabled', true);
                 $.ajax({
                     url: '/Payments/VerifyReceipt?id=' + encodeURIComponent(receipt.transactionId),
@@ -273,11 +297,11 @@
                         }
                         setTimeout(function () { window.location.reload(); }, 700);
                     } else {
-                        window.alert((res && res.message) || 'The bank receipt could not be verified.');
+                        toastr.error((res && res.message) || 'The bank receipt could not be verified.');
                         $buttons.prop('disabled', false);
                     }
                 }).fail(function () {
-                    window.alert('The bank receipt could not be verified.');
+                    toastr.error('The bank receipt could not be verified.');
                     $buttons.prop('disabled', false);
                 });
             }
@@ -366,12 +390,22 @@
                 });
             });
             if (!recalculate && problem) {
-                window.alert(problem);
+                toastr.warning(problem);
                 return;
             }
-            if (recalculate && !window.confirm('Take the fee back to what the fee lines work out? The assessments stay in the history.')) {
-                return;
-            }
+            const confirmed = !recalculate ? Promise.resolve(true) : AppDialog.confirm({
+                title: 'Back to the fee lines',
+                message: 'Take the fee back to what the fee lines work out? The assessments stay in the history.',
+                confirmText: 'Recalculate'
+            });
+            confirmed.then(function (ok) {
+                if (ok) {
+                    sendFee($box, recalculate, items);
+                }
+            });
+        }
+
+        function sendFee($box, recalculate, items) {
             const $buttons = $box.find('.wf-fee-save, .wf-fee-recalculate').add($box.closest('.modal-content').find('.wf-fee-proxy')).prop('disabled', true);
             $.ajax({
                 url: '/Payments/SaveAssessment',
@@ -392,11 +426,11 @@
                     }
                     setTimeout(function () { window.location.reload(); }, 700);
                 } else {
-                    window.alert((res && res.message) || 'The fee assessment could not be saved.');
+                    toastr.error((res && res.message) || 'The fee assessment could not be saved.');
                     $buttons.prop('disabled', false);
                 }
             }).fail(function () {
-                window.alert('The fee assessment could not be saved.');
+                toastr.error('The fee assessment could not be saved.');
                 $buttons.prop('disabled', false);
             });
         }

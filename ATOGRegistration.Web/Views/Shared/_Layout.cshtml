@@ -1,4 +1,5 @@
 @inject ATOGRegistration.Web.Services.Branding.IBrandingProvider BrandingProvider
+@inject ATOGRegistration.Web.Services.Permission.IUserPermissions Permissions
 @{
     var brand = await BrandingProvider.GetAsync();
 }
@@ -34,7 +35,7 @@
                         </li>
                         @if (User.Identity!.IsAuthenticated)
                         {
-                            if(User.IsInRole("Super Admin"))
+                            if (await Permissions.HasAsync(ATOGRegistration.Application.Helpers.PlatformPermissions.Manage))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-area="" asp-controller="Permission" asp-action="Index">Permissions</a>
@@ -129,6 +130,7 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/custom-ajax.js"></script>
+    <script src="~/js/app-dialog.js" asp-append-version="true"></script>
     <script src="~/lib/toastr/toastr.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

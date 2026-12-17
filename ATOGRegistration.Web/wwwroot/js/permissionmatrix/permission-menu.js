@@ -119,7 +119,11 @@ function saveMenuItem() {
 }
 
 function deleteMenuItem(id, title) {
-    if (!confirm("Delete the menu item '" + title + "'?")) return;
+    AppDialog.confirm({ title: 'Delete menu item', message: "Delete the menu item '" + title + "'?", confirmText: 'Delete', variant: 'danger' })
+        .then(function (ok) { if (ok) { deleteMenuItemConfirmed(id); } });
+}
+
+function deleteMenuItemConfirmed(id) {
 
     $.ajax({
         url: "/permission/deletemenuitem?id=" + id,
