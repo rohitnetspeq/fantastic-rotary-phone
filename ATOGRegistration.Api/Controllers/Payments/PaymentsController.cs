@@ -1,12 +1,7 @@
-using ATOGRegistration.Application.DTOs;
-using ATOGRegistration.Application.Interfaces;
-using ATOGRegistration.Payment.Interfaces;
-using ATOGRegistration.Payment.Models.Dtos;
-using ATOGRegistration.Payment.Models.Enums;
+using ATOGRegistration.Application.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
-using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Payment.Interfaces;
 using ATOGRegistration.Payment.Models.Dtos;
@@ -31,10 +26,12 @@ namespace ATOGRegistration.Api.Controllers.Payments
         private readonly IFeeAssessmentDeskService _assessments;
         private readonly IAuthorizationService _authorization;
         private readonly IFormSubmissionService _submissions;
+        private readonly IVleFeeGate _vleFee;
 
         public PaymentsController(IPaymentService payments, IPaymentGateService gate, IBankReceiptDeskService desk, IFeeAssessmentDeskService assessments,
-            IAuthorizationService authorization, IFormSubmissionService submissions)
+            IAuthorizationService authorization, IFormSubmissionService submissions, IVleFeeGate vleFee)
         {
+            _vleFee = vleFee;
             _payments = payments;
             _gate = gate;
             _desk = desk;
@@ -67,7 +64,8 @@ namespace ATOGRegistration.Api.Controllers.Payments
 
         [HttpPost("initiate")]
         public async Task<IActionResult> Initiate([FromBody] InitiatePaymentRequest request, CancellationToken cancellationToken) =>
-            ToResponse(await _payments.InitiateAsync(request, UserId, cancellationToken));
+            await VleFeeDueAsync(request.SubjectId, cancellationToken) is { } due ? due
+                : ToResponse(await _payments.InitiateAsync(request, UserId, cancellationToken));
 
         /// <summary>
         /// The payer paid offline: records the uploaded bank receipt for an officer to verify. At a "Pay &amp; submit"
@@ -99,7 +97,14 @@ namespace ATOGRegistration.Api.Controllers.Payments
         /// <summary>The challan to pay the fee at the bank (the payer's open one, or a new one).</summary>
         [HttpPost("challan")]
         public async Task<IActionResult> Challan([FromBody] GenerateChallanRequest request, CancellationToken cancellationToken) =>
-            ToResponse(await _payments.GenerateChallanAsync(request, UserId, cancellationToken));
+            await VleFeeDueAsync(request.SubjectId, cancellationToken) is { } due ? due
+                : ToResponse(await _payments.GenerateChallanAsync(request, UserId, cancellationToken));
+
+        /// <summary>A VLE pays the VLE service fee (CSC wallet) before any fee of the department.</summary>
+        private async Task<IActionResult?> VleFeeDueAsync(string? subjectId, CancellationToken cancellationToken) =>
+            await _vleFee.CheckAsync(subjectId, cancellationToken) is { } message
+                ? BadRequest(ApiResponseDto<object>.Error(message))
+                : null;
 
         /// <summary>A challan to print (the payer's own, or any for administrators).</summary>
         [HttpGet("challans/{id:guid}")]

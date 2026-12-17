@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Infrastructure.Data;
+using ATOGRegistration.Infrastructure.Services.SsoServices;
 using ATOGRegistration.Infrastructure.Services.Workflow.Otp;
 using ATOGRegistration.Workflow.Interfaces.Adapters;
 using ATOGRegistration.Workflow.Models.Dtos.Notifications;
@@ -19,6 +20,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
     /// "Workflow:Notifications:Sms:Templates:&lt;event type&gt;" ({ Text, TemplateId }; event types workflow.taskCreated,
     /// workflow.notify, workflow.taskOverdue, workflow.message). The text's {number}, {step}, {service}, {title},
     /// {message} and {name} are filled in; keep the rest exactly as registered.
+    /// Also to the Sikkim GO app and portal when "SsoServices:Notifications:Enabled" is true (ATOGRegistration.SsoServices).
     /// </summary>
     public class WorkflowNotifier : IWorkflowNotifier
     {
@@ -29,21 +31,26 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
         private readonly SmsGateway? _sms;
         private readonly UserProfiles? _profiles;
         private readonly IConfiguration _configuration;
+        private readonly SsoWorkflowNotifications? _sso;
 
         public WorkflowNotifier(IEmailService emailService, IConfiguration configuration, ILogger<WorkflowNotifier> logger,
-            SmsGateway? sms = null, UserProfiles? profiles = null)
+            SmsGateway? sms = null, UserProfiles? profiles = null, SsoWorkflowNotifications? sso = null)
         {
             _emailService = emailService;
             _logger = logger;
             _configuration = configuration;
             _sms = sms;
             _profiles = profiles;
+            _sso = sso;
             _emailEnabled = configuration.GetValue<bool>("Workflow:Notifications:EmailEnabled");
             _webBaseUrl = configuration["Workflow:Notifications:WebBaseUrl"]?.TrimEnd('/');
         }
 
         public async Task SendAsync(WorkflowNotification notification, CancellationToken cancellationToken = default)
         {
+            // Sikkim GO app / portal (queued, never throws; keyed per event, so a retried event adds nothing)
+            if (_sso != null)
+                await _sso.ForwardAsync(notification, cancellationToken);
             await SendSmsAsync(notification, cancellationToken);
             await SendEmailAsync(notification, cancellationToken);
         }

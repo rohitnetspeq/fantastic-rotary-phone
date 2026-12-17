@@ -101,9 +101,14 @@ namespace ATOGRegistration.Workflow.Services
                 : $"Verify every document first ({documents.Count - open.Count} of {documents.Count} verified). Still to verify: {string.Join(", ", open)}.";
         }
 
-        /// <summary>The documents marked with a problem, as remarks lines: "• Age proof: Not clear – blurred".</summary>
+        /// <summary>
+        /// The documents marked with a problem, as remarks lines: "• Age proof: Not clear – blurred"; the "other" status
+        /// with remarks (the panel's "Request re-upload") reads "• Age proof: blurred".
+        /// </summary>
         public static string ProblemLines(IEnumerable<DocumentCheckItemDto> problems) =>
-            string.Join("\n", problems.Select(d => $"• {d.Title}: {d.StatusLabel}{(string.IsNullOrWhiteSpace(d.Remarks) ? string.Empty : " – " + d.Remarks)}"));
+            string.Join("\n", problems.Select(d => string.IsNullOrWhiteSpace(d.Remarks)
+                ? $"• {d.Title}: {d.StatusLabel}"
+                : d.Status == "other" ? $"• {d.Title}: {d.Remarks}" : $"• {d.Title}: {d.StatusLabel} – {d.Remarks}"));
 
         public static string Fingerprint(JsonElement value) =>
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value.GetRawText())))[..32];

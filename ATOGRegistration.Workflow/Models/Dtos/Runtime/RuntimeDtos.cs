@@ -672,6 +672,19 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Runtime
         public string? Remarks { get; set; }
     }
 
+    /// <summary>Hands an application to another applicant (IWorkflowEngine.ChangeApplicantAsync).</summary>
+    public class ChangeApplicantRequest
+    {
+        [Required, StringLength(100)]
+        public string SubjectId { get; set; } = string.Empty;
+
+        [Required, StringLength(450)]
+        public string NewApplicantUserId { get; set; } = string.Empty;
+
+        [StringLength(2000)]
+        public string? Remarks { get; set; }
+    }
+
     /// <summary>An after-end action (reject/cancel) on a finished application.</summary>
     public class EndActionRequest
     {

@@ -17,6 +17,7 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
     /// Fee stages of form applications. The service is the application's workflow service, otherwise its form's
     /// service; the stage is "submit" for a new or draft application, otherwise the workflow step where the applicant
     /// acts now. A stage whose fee is not set up (no gateway account or fee lines) collects nothing.
+    /// A VLE also pays the VLE service fee (IVleFeeGate, CSC wallet) first: before this fee and before submitting.
     /// </summary>
     public class PaymentGateService : IPaymentGateService
     {
@@ -26,6 +27,7 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
         private readonly IPaymentService _payments;
         private readonly IWorkflowQueryService _workflow;
         private readonly IWorkflowServiceCatalog _services;
+        private readonly IVleFeeGate _vleFee;
         private readonly ILogger<PaymentGateService> _logger;
 
         public PaymentGateService(
@@ -33,8 +35,10 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
             IPaymentService payments,
             IWorkflowQueryService workflow,
             IWorkflowServiceCatalog services,
+            IVleFeeGate vleFee,
             ILogger<PaymentGateService> logger)
         {
+            _vleFee = vleFee;
             _dbContext = dbContext;
             _payments = payments;
             _workflow = workflow;
@@ -43,6 +47,19 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
         }
 
         public async Task<Result<PaymentGateDto>> GetGateAsync(string? formDefinitionId, string? applicationId, string? stageKey, string userId)
+        {
+            var result = await DepartmentGateAsync(formDefinitionId, applicationId, stageKey, userId);
+            if (result.IsSuccess && result.Data != null)
+            {
+                var serviceCode = result.Data.ServiceCode
+                    ?? (string.IsNullOrWhiteSpace(formDefinitionId) ? null : (await _services.FindForFormAsync(formDefinitionId))?.Code);
+                result.Data.Csc = await _vleFee.GetAsync(applicationId, serviceCode);
+            }
+            return result;
+        }
+
+        /// <summary>The department's fee of the stage (the fee stages of Admin → Payments).</summary>
+        private async Task<Result<PaymentGateDto>> DepartmentGateAsync(string? formDefinitionId, string? applicationId, string? stageKey, string userId)
         {
             var inactive = new PaymentGateDto { ApplicationId = applicationId };
             applicationId = string.IsNullOrWhiteSpace(applicationId) ? null : applicationId.Trim();
@@ -167,7 +184,11 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
 
         public async Task<string?> CheckCanSubmitAsync(string? formDefinitionId, string? applicationId, string userId)
         {
-            var result = await GetGateAsync(formDefinitionId, applicationId, null, userId);
+            // A VLE pays the VLE service fee first (every submission of theirs; once paid it stays paid)
+            if (await _vleFee.CheckAsync(applicationId) is { } vleFeeDue)
+                return vleFeeDue;
+
+            var result = await DepartmentGateAsync(formDefinitionId, applicationId, null, userId);
             var gate = result.Data;
             // A bank receipt waiting for verification lets the applicant submit: an officer verifies it at their step
             if (!result.IsSuccess || gate is not { Active: true } || gate.Paid || gate.OfflineAwaiting)

@@ -597,6 +597,43 @@ namespace ATOGRegistration.Workflow.Services
                 return await FinishAsync(run, cancellationToken);
             });
 
+        public Task<WorkflowResult<ActionOutcomeDto>> ChangeApplicantAsync(ChangeApplicantRequest request, WorkflowActor actor, CancellationToken cancellationToken = default) =>
+            RunAsync(async () =>
+            {
+                if (string.IsNullOrEmpty(actor.UserId))
+                    throw new WorkflowException(WorkflowErrorCode.Forbidden, "You must be signed in to act on this application.");
+                if (string.IsNullOrWhiteSpace(request.NewApplicantUserId))
+                    throw new WorkflowException(WorkflowErrorCode.Validation, "Name the new applicant.");
+
+                var instance = await LoadActiveInstanceAsync(request.SubjectId, cancellationToken);
+                var run = await LoadRunAsync(instance, actor, cancellationToken);
+                var previous = instance.ApplicantUserId;
+                var next = request.NewApplicantUserId.Trim();
+                if (previous == next)
+                    return await FinishAsync(run, cancellationToken);
+
+                instance.ApplicantUserId = next;
+                // The applicant's open steps (corrections, payments, their own actions) wait for the new applicant
+                var open = await _db.utblWfTasks
+                    .Where(t => t.InstanceId == instance.Id && (t.TaskType == WfTaskType.Applicant || t.TaskType == WfTaskType.External)
+                        && (t.Status == WfTaskStatus.Pending || t.Status == WfTaskStatus.Claimed) && t.AssignedToId == previous)
+                    .ToListAsync(cancellationToken);
+                foreach (var task in open)
+                {
+                    task.AssignedToId = next;
+                    if (task.ClaimedById == previous)
+                        task.ClaimedById = next;
+                }
+
+                var from = (await _directory.GetUserAsync(previous, cancellationToken))?.DisplayName ?? previous;
+                var to = (await _directory.GetUserAsync(next, cancellationToken))?.DisplayName ?? next;
+                var remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
+                run.Remarks = remarks;
+                AddAudit(run, AuditEvents.ApplicantChanged, open.FirstOrDefault(), instance.CurrentNodeId, instance.CurrentNodeId, null,
+                    $"Applicant changed from {from} to {to}", remarks, WfActorType.Applicant);
+                return await FinishAsync(run, cancellationToken);
+            });
+
         public Task<WorkflowResult<ActionOutcomeDto>> TakeBackAsync(TakeBackRequest request, WorkflowActor actor, CancellationToken cancellationToken = default) =>
             RunAsync(async () =>
             {

@@ -782,11 +782,9 @@
         // Fees: what the button does to bank receipts waiting at this step, and whether it needs the fees settled
         if (ctx.node.type === 'review' && ctx.node.params && ctx.node.params.verifiesOfflinePayments
             && kind !== 'openPage' && kind !== 'pull' && kind !== 'release') {
-            const defaultOutcome = kind === 'applicant' || kind === 'hold'
-                ? 'reject them'
-                : kind === 'wired' ? 'accept them (reject when it leads to a Rejected / Cancelled end)' : 'leave them waiting';
+            // Receipts are verified with "Verify BR"; a button decides them only when set here
             $body.append(group('Bank receipts awaiting verification', selectInput([
-                { value: '', text: 'Default: ' + (action.applicantMayChange === 'payment' ? 'reject them' : defaultOutcome) },
+                { value: '', text: 'Default: leave them waiting (the officer uses Verify BR)' },
                 { value: 'accept', text: 'Accept them (the fee is paid)' },
                 { value: 'reject', text: 'Reject them (the applicant uploads another)' },
                 { value: 'leave', text: 'Leave them waiting' }

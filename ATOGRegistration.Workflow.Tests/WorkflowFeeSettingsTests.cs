@@ -91,12 +91,12 @@ namespace ATOGRegistration.Workflow.Tests
         }
 
         [Fact]
-        public async Task A_return_for_the_payment_only_keeps_the_form_and_rejects_the_receipt()
+        public async Task A_return_for_the_payment_only_keeps_the_form_and_leaves_the_receipt_to_verify_BR()
         {
             await StartAsync();
             var returned = await ActAsync(Inspector1, "forPay", "The bank receipt is not readable.");
             Assert.True(returned.Success, returned.Message);
-            Assert.Equal(ReceiptOutcomes.Reject, (await LastActionTakenAsync()).ReceiptOutcome);
+            Assert.Null((await LastActionTakenAsync()).ReceiptOutcome);
 
             var applicant = (await DetailAsync(Applicant))!;
             Assert.Equal((true, WfTaskType.Applicant), (applicant.PaymentOnly, applicant.Task.TaskType));
@@ -118,7 +118,7 @@ namespace ATOGRegistration.Workflow.Tests
             Assert.Equal(ReceiptOutcomes.Leave, (await LastActionTakenAsync()).ReceiptOutcome);
             Assert.False((await DetailAsync(Applicant))!.PaymentOnly);
 
-            // Buttons that say nothing leave it to the default for their kind
+            // Buttons that say nothing leave it waiting (verified with "Verify BR")
             Assert.True((await ActAsync(Applicant, ActionKinds.Resubmit)).Success);
             Assert.True((await ActAsync(Inspector1, "fwd")).Success);
             Assert.Null((await LastActionTakenAsync()).ReceiptOutcome);

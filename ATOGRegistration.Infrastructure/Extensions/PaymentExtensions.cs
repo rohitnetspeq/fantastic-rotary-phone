@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ATOGRegistration.Application.Interfaces;
+using ATOGRegistration.Csc;
 using ATOGRegistration.Infrastructure.Data;
+using ATOGRegistration.Infrastructure.Services.Csc;
 using ATOGRegistration.Infrastructure.Services.Payment;
 using ATOGRegistration.Payment;
 using ATOGRegistration.Payment.Interfaces.Adapters;
@@ -37,6 +39,13 @@ public static class PaymentExtensions
         services.AddScoped<IPaymentGateService, PaymentGateService>();
         services.AddScoped<IBankReceiptDeskService, BankReceiptDeskService>();
         services.AddScoped<IFeeAssessmentDeskService, FeeAssessmentDeskService>();
+
+        // VLE service fee from the CSC wallet before a VLE submits (section "Csc"; off by default)
+        services.AddCsc(configuration);
+        services.AddCscSubjectSource<ApplicationCscSubjectSource>();
+        services.AddScoped<VleFeeGate>();
+        services.AddScoped<IVleFeeGate>(sp => sp.GetRequiredService<VleFeeGate>());
+        services.AddScoped<VleFeeDesk>();
         return services;
     }
 }

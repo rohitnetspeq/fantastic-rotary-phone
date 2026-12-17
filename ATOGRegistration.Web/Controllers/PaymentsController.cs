@@ -1,5 +1,3 @@
-using ATOGRegistration.Application.DTOs;
-using ATOGRegistration.Http.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;

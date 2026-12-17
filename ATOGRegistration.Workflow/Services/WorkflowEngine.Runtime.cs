@@ -700,8 +700,8 @@ namespace ATOGRegistration.Workflow.Services
                 Rejects = WorkflowActionCatalog.Rejects(run.Workflow, node.Id, action),
                 VerifiesOfflinePayments = review?.VerifiesOfflinePayments == true,
                 OfflinePaymentPurpose = string.IsNullOrWhiteSpace(review?.OfflinePaymentPurpose) ? null : review.OfflinePaymentPurpose.Trim(),
-                ReceiptOutcome = action.ReceiptOutcome
-                    ?? (action.ApplicantMayChange == ApplicantChangeScopes.Payment ? ReceiptOutcomes.Reject : null),
+                // Only as the button is set: receipts are otherwise verified with "Verify BR"
+                ReceiptOutcome = action.ReceiptOutcome,
                 ActorId = run.Actor.UserId,
                 ActorName = run.Actor.DisplayName,
                 Remarks = remarks,

@@ -227,13 +227,14 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                         }).ToList()
                     };
 
-                // A step that verifies fees paid offline: the receipts waiting for it
+                // A step that verifies fees paid offline: the receipts waiting for it, accepted or rejected with "Verify BR"
+                // (or by the step's buttons, as each button says)
                 if (t.CanAct && t.VerifiesOfflinePayments)
                 {
                     panel.OfflineReceipts = (await _payments.GetForSubjectAsync(applicationId))
                         .Where(p => p.IsOffline && p.Status == PayStatus.AwaitingVerification
                             && (t.OfflinePaymentPurpose == null || string.Equals(p.Purpose, t.OfflinePaymentPurpose, StringComparison.OrdinalIgnoreCase)))
-                        .Select(p => ToReceiptDto(p, verifyHere: false))
+                        .Select(p => ToReceiptDto(p, verifyHere: true, atStep: true, stepName: t.Task.NodeName))
                         .ToList();
                 }
 
@@ -298,9 +299,10 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             {
                 foreach (var p in (await _payments.GetForSubjectAsync(applicationId)).Where(p => p.IsOffline && p.Status == PayStatus.AwaitingVerification))
                 {
-                    if ((await _queries.GetOfflineReceiptAccessAsync(applicationId, p.Purpose, userId)).Mode != OfflineReceiptAccessModes.Desk)
+                    var access = await _queries.GetOfflineReceiptAccessAsync(applicationId, p.Purpose, userId);
+                    if (access.Mode != OfflineReceiptAccessModes.Desk)
                         continue;
-                    panel.OfflineReceipts.Add(ToReceiptDto(p, verifyHere: true));
+                    panel.OfflineReceipts.Add(ToReceiptDto(p, verifyHere: true, stepName: access.StepName));
                 }
                 if (panel.OfflineReceipts.Count > 0 && panel.TaskId == null)
                     panel.WaitingMessage = null;
@@ -734,8 +736,8 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                         info.PaymentPurpose = null;
                         info.ReceiptAwaitingVerification = true;
                     }
-                    else if (includeActions && !info.NeedsMyAction
-                        && (await _queries.GetOfflineReceiptAccessAsync(subjectId, state.Purpose, userId)).Mode == OfflineReceiptAccessModes.Desk)
+                    else if (includeActions
+                        && (await _queries.GetOfflineReceiptAccessAsync(subjectId, state.Purpose, userId)).Mode != OfflineReceiptAccessModes.None)
                         info.CanVerifyReceipt = true;
                 }
             }
@@ -743,10 +745,11 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             return result;
         }
 
-        private static WorkflowOfflineReceiptDto ToReceiptDto(TransactionDto p, bool verifyHere) => new()
+        private static WorkflowOfflineReceiptDto ToReceiptDto(TransactionDto p, bool verifyHere, bool atStep = false, string? stepName = null) => new()
         {
             TransactionId = p.Id, Purpose = p.Purpose, Amount = p.Amount, ReceiptNumber = p.BankReference, ChallanNumber = p.ChallanNumber,
-            PaidOn = p.OfflinePaidOn, Bank = p.OfflineBank, ReceiptPath = p.ReceiptPath, ReceiptName = p.ReceiptName, VerifyHere = verifyHere
+            PaidOn = p.OfflinePaidOn, Bank = p.OfflineBank, ReceiptPath = p.ReceiptPath, ReceiptName = p.ReceiptName, VerifyHere = verifyHere,
+            AtStep = atStep, StepName = stepName
         };
 
         private static string MapLegacyAction(string action) => action switch

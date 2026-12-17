@@ -89,6 +89,13 @@ namespace ATOGRegistration.Workflow.Interfaces
         Task<WorkflowResult<ActionOutcomeDto>> ReassignAsync(ReassignRequest request, WorkflowActor actor, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Hands the application to another applicant (e.g. a VLE who now serves the citizen, with the citizen's
+        /// consent): the instance's applicant and the applicant's open steps move to them. The host decides who may;
+        /// the engine only records it. Status and step stay; the change is in the history.
+        /// </summary>
+        Task<WorkflowResult<ActionOutcomeDto>> ChangeApplicantAsync(ChangeApplicantRequest request, WorkflowActor actor, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// A supervisor (ReviewParams.TakeBack) takes the application from the officer of its step to their own step
         /// (the setting's, or the officer step that sent it), with remarks; they then return it or send it on from there.
         /// </summary>

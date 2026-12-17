@@ -373,6 +373,9 @@ namespace ATOGRegistration.Workflow.Models.Constants
         public const string JurisdictionChanged = "JurisdictionChanged";
         public const string TransferRequested = "TransferRequested";
         public const string TransferRejected = "TransferRejected";
+
+        /// <summary>The application was handed to another applicant (IWorkflowEngine.ChangeApplicantAsync).</summary>
+        public const string ApplicantChanged = "ApplicantChanged";
     }
 
     public static class OutboxEvents

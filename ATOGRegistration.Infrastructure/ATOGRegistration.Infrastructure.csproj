@@ -32,6 +32,8 @@
     <ProjectReference Include="..\ATOGRegistration.Payment\ATOGRegistration.Payment.csproj" />
     <ProjectReference Include="..\ATOGRegistration.Licensing\ATOGRegistration.Licensing.csproj" />
     <ProjectReference Include="..\ATOGRegistration.Caching\ATOGRegistration.Caching.csproj" />
+    <ProjectReference Include="..\ATOGRegistration.SsoServices\ATOGRegistration.SsoServices.csproj" />
+    <ProjectReference Include="..\ATOGRegistration.Csc\ATOGRegistration.Csc.csproj" />
   </ItemGroup>
 
 </Project>

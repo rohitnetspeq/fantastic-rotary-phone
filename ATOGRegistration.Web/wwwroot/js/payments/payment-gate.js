@@ -37,10 +37,41 @@
             data: { formId: options.formId || '', applicationId: options.applicationId() || '', stage: options.stage || '' },
             cache: false
         }).then(function (res) {
-            return res && res.success && res.data && res.data.active ? res.data : null;
+            const data = res && res.success ? res.data : null;
+            return data && (data.active || cscShown(data)) ? data : null;
         }, function () {
             return null; // no box when it cannot be loaded; submitting still checks the fee
         });
+    }
+
+    /** The VLE service fee box is shown (to a VLE, while due or once paid). */
+    function cscShown(gate) {
+        return !!(gate && gate.csc && (gate.csc.required || gate.csc.paid));
+    }
+
+    /** The VLE must still pay the VLE service fee before anything else. */
+    function cscDue(gate) {
+        return !!(gate && gate.csc && gate.csc.required && !gate.csc.paid);
+    }
+
+    function renderCsc(csc, $before) {
+        const $box = $('<div class="card border-0 shadow-sm mb-3 pay-gate pay-gate-csc"></div>');
+        const $body = $('<div class="card-body p-3 d-flex flex-wrap align-items-center gap-3"></div>').appendTo($box);
+        $body.append('<span class="pay-panel-icon"><i class="fa fa-wallet"></i></span>');
+        const $text = $('<div class="me-auto"></div>').appendTo($body);
+        $text.append($('<div class="small text-muted"></div>').text(csc.label + ' (CSC ID ' + (csc.cscId || '') + ')'));
+        const $amount = $('<div class="fw-semibold"></div>').text(money(csc.amount)).appendTo($text);
+        if (csc.paid) {
+            $amount.append(' <span class="badge bg-success ms-1">Paid</span>');
+        } else {
+            $text.append($('<div class="small text-muted"></div>').text(
+                'Paid once from your CSC wallet before any other fee. Press "Save & pay VLE fee": your details are saved, and after paying you come back here.'));
+            if (csc.pendingPaymentId) {
+                $text.append($('<div class="small text-warning"></div>').text('An earlier wallet payment is waiting for the answer from CSC. Check it before paying again.'));
+            }
+        }
+        $before.before($box);
+        return $box;
     }
 
     function render(gate, $before) {
@@ -66,7 +97,7 @@
             $amount.text(gate.total != null ? money(gate.total) : 'Worked out from your answers when you continue');
             const how = !gate.online
                 ? 'Generate the challan, pay it at the bank, then upload the bank receipt. An officer verifies it; '
-                + (gate.autoSubmit ? 'uploading it submits the application.' : 'you can submit once it is uploaded.')
+                    + (gate.autoSubmit ? 'uploading it submits the application.' : 'you can submit once it is uploaded.')
                 : gate.autoSubmit
                     ? 'Press "Pay & submit": your details are saved, you pay the fee, and the application is submitted as soon as the payment succeeds.'
                     : 'Pay the fee before submitting. Press "Save & pay fee": your details are saved, and after paying you come back here to submit.';
@@ -128,21 +159,61 @@
             if (!gate) {
                 return;
             }
-            const $body = render(gate, $('#surveyContainer').closest('.card'));
+            const $form = $('#surveyContainer').closest('.card');
+            if (cscShown(gate)) {
+                renderCsc(gate.csc, $form);
+                if (cscDue(gate)) {
+                    survey.completeText = 'Save & pay VLE fee';
+                }
+            }
+            if (!gate.active) {
+                return;
+            }
+            const $body = render(gate, $form);
             if (gate.paid || gate.offlineAwaiting) {
                 return;
             }
+            // Paying is the last step: the fee box shows where the form is submitted (the preview, or the last page
+            // of a form without one), not on every page
+            const $box = $body.closest('.pay-gate');
+            function showAtEnd() {
+                const atEnd = survey.state === 'preview' || (!survey.showPreviewBeforeComplete && survey.isLastPage);
+                $box.toggle(atEnd);
+            }
+            showAtEnd();
+            survey.onAfterRenderPage.add(showAtEnd);
+            survey.onCurrentPageChanged.add(showAtEnd);
             if (gate.allowOffline && gate.canPayOffline) {
                 $body.append($('<button type="button" class="btn btn-sm btn-outline-secondary"></button>')
                     .append('<i class="fa fa-file-invoice me-1"></i>', gate.online ? 'Pay at the bank (challan)' : 'Challan & bank receipt')
                     .on('click', function () { payOffline(survey, gate, options); }));
             }
-            survey.completeText = !gate.online ? 'Save & pay at the bank' : gate.autoSubmit ? 'Pay & submit' : 'Save & pay fee';
+            if (!cscDue(gate)) {
+                survey.completeText = !gate.online ? 'Save & pay at the bank' : gate.autoSubmit ? 'Pay & submit' : 'Save & pay fee';
+            }
         });
 
         // Runs after the form is validated; cancelling keeps the applicant on the form
         survey.onCompleting.add(function (sender, completing) {
-            if (!gate || gate.paid || gate.offlineAwaiting) {
+            // A VLE pays the VLE service fee first: save, pay from the CSC wallet, come back here
+            if (cscDue(gate)) {
+                completing.allow = false;
+                if (busy) {
+                    return;
+                }
+                busy = true;
+                Promise.resolve(options.save(sender.data, { awaitingPayment: true })).then(function (applicationId) {
+                    if (!applicationId) {
+                        throw new Error('Your details could not be saved.');
+                    }
+                    window.location.href = '/Csc/Pay?' + $.param({ applicationId: applicationId, returnTo: options.returnUrl(applicationId) });
+                }).catch(function (err) {
+                    busy = false;
+                    notify('error', (err && err.message) || 'Your details could not be saved.');
+                });
+                return;
+            }
+            if (!gate || !gate.active || gate.paid || gate.offlineAwaiting) {
                 return;
             }
             // Offline only (no gateway account): the receipt is uploaded first

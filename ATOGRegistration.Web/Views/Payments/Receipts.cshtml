@@ -90,8 +90,9 @@
                                     }
                                     else if (viewUrl != null)
                                     {
-                                        <a class="btn btn-sm btn-outline-primary" href="@viewUrl" title="Verified with the buttons of @r.StepName">
-                                            <i class="fa fa-arrow-up-right-from-square me-1"></i>Open application
+                                        @* Verified on the application, where it waits at the step "@r.StepName" (rejecting returns it to the applicant) *@
+                                        <a class="btn btn-sm btn-primary-purple" href="@viewUrl#verifyReceipt" title="Verify on the application at @r.StepName">
+                                            <i class="fa fa-file-invoice me-1"></i>Verify BR
                                         </a>
                                     }
                                 </td>

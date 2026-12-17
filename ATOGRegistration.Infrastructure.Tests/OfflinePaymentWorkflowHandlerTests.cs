@@ -74,31 +74,30 @@ namespace ATOGRegistration.Infrastructure.Tests
         };
 
         [Fact]
-        public async Task Approving_accepts_the_receipt_of_the_steps_fee()
+        public async Task A_button_set_to_accept_accepts_the_receipt_of_the_steps_fee()
         {
             var (payments, handler) = Create();
-            await handler.HandleAsync(Event(ActionKinds.Wired));
+            await handler.HandleAsync(Event(ActionKinds.Wired, outcome: ReceiptOutcomes.Accept));
 
             var verified = Assert.Single(payments.Verified);
             Assert.False(verified.Request.NotifyPayer); // the workflow tells the applicant
             Assert.Equal((true, "officer1", "BR-1"), (verified.Request.Approve, verified.Verifier, payments.Transactions.Single(t => t.Id == verified.Request.TransactionId).BankReference));
 
             // Delivered again: nothing left waiting for that fee
-            await handler.HandleAsync(Event(ActionKinds.Wired));
+            await handler.HandleAsync(Event(ActionKinds.Wired, outcome: ReceiptOutcomes.Accept));
             Assert.Single(payments.Verified);
         }
 
         [Theory]
         [InlineData(ActionKinds.Applicant, false)]
         [InlineData(ActionKinds.Hold, false)]
+        [InlineData(ActionKinds.Wired, false)]
         [InlineData(ActionKinds.Wired, true)]
-        public async Task Returning_holding_or_rejecting_rejects_it_with_the_remarks(string kind, bool rejects)
+        public async Task Forwarding_returning_holding_or_rejecting_leaves_it_for_verify_BR(string kind, bool rejects)
         {
             var (payments, handler) = Create();
             await handler.HandleAsync(Event(kind, rejects, remarks: "Receipt is not readable"));
-
-            var verified = Assert.Single(payments.Verified);
-            Assert.Equal((false, "Receipt is not readable"), (verified.Request.Approve, verified.Request.Remarks));
+            Assert.Empty(payments.Verified);
         }
 
         [Theory]

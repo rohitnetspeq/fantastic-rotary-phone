@@ -83,8 +83,10 @@
             }
             @foreach (var receipt in Model.OfflineReceipts.Where(r => r.VerifyHere))
             {
-                @* A Wait for Event step's receipt verifier: the dialog shows the receipt and accepts or rejects it (workflow-panel.js) *@
-                <button type="button" class="btn btn-sm btn-primary-purple wf-receipt-open" data-verify="true" data-receipt="@WorkflowHtml.ActionJson(receipt)">
+                @* A bank receipt the user verifies (receipt verifier of a Wait for Event step, or the officer of a step that
+                   verifies offline payments): the dialog shows it and accepts or rejects it (workflow-panel.js) *@
+                <button type="button" class="btn btn-sm btn-outline-primary wf-receipt-open" data-verify="true" data-receipt="@WorkflowHtml.ActionJson(receipt)"
+                        title="Bank receipt @receipt.ReceiptNumber: accept or reject it">
                     <i class="fa fa-file-invoice me-1"></i>Verify BR
                 </button>
             }
@@ -169,24 +171,14 @@
             }
             @foreach (var receipt in Model.ReceiptAwaitingVerification == null ? Model.OfflineReceipts : Model.OfflineReceipts.Append(Model.ReceiptAwaitingVerification))
             {
-                var ownReceipt = receipt == Model.ReceiptAwaitingVerification;
-                <div class="border rounded-2 p-2 my-2 small">
-                    <div class="fw-semibold">
-                        <i class="fa fa-file-invoice me-1"></i>Fee paid offline: ₹@receipt.Amount.ToString("N2")
-                        <span class="badge bg-warning text-dark ms-1">@(ownReceipt ? "Verification pending" : "To verify")</span>
-                    </div>
-                    <div>@(string.IsNullOrEmpty(receipt.ChallanNumber) ? "" : "Challan " + receipt.ChallanNumber + " · ")Bank receipt @receipt.ReceiptNumber@(receipt.PaidOn == null ? "" : " · " + receipt.PaidOn.Value.ToString("dd MMM yyyy"))@(string.IsNullOrEmpty(receipt.Bank) ? "" : " · " + receipt.Bank)</div>
-                    <button type="button" class="btn btn-sm @(receipt.VerifyHere ? "btn-primary-purple" : "btn-outline-primary") mt-2 wf-receipt-open"
-                            data-verify="@(receipt.VerifyHere ? "true" : "false")" data-receipt="@WorkflowHtml.ActionJson(receipt)">
-                        <i class="fa @(receipt.VerifyHere ? "fa-file-circle-check" : "fa-eye") me-1"></i>@(receipt.VerifyHere ? "Verify BR" : "View BR")
-                    </button>
-                    @if (receipt.VerifyHere)
+                @* One line per receipt; the user who verifies it does so with "Verify BR" among the buttons above *@
+                <div class="small my-1">
+                    <i class="fa fa-file-invoice me-1"></i>Fee paid offline: <span class="fw-semibold">₹@receipt.Amount.ToString("N2")</span>
+                    · @(string.IsNullOrEmpty(receipt.ChallanNumber) ? "" : "Challan " + receipt.ChallanNumber + " · ")Bank receipt @receipt.ReceiptNumber@(receipt.PaidOn == null ? "" : " · " + receipt.PaidOn.Value.ToString("dd MMM yyyy"))@(string.IsNullOrEmpty(receipt.Bank) ? "" : " · " + receipt.Bank)
+                    <span class="badge bg-warning text-dark ms-1">Verification pending</span>
+                    @if (!receipt.VerifyHere)
                     {
-                        <div class="text-muted mt-1">Accepting it pays the fee and the application moves on. Rejecting it tells the applicant why, to upload a valid receipt.</div>
-                    }
-                    else if (!ownReceipt)
-                    {
-                        <div class="text-muted mt-1">Approving accepts the receipt (the fee is paid). Returning it to the applicant or rejecting rejects the receipt with your remarks.</div>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline wf-receipt-open" data-verify="false" data-receipt="@WorkflowHtml.ActionJson(receipt)">View BR</button>
                     }
                 </div>
             }
@@ -290,71 +282,13 @@
 
     @if (Model.DocumentChecks is { Documents.Count: > 0 } checks)
     {
-        @* Each uploaded document's check at this step; workflow-panel.js saves a change (/WorkflowTasks/CheckDocument) *@
-        <div class="wf-doc-checks border rounded-2 p-2 mt-3" data-subject-id="@Model.SubjectId" data-remarks-required="@(checks.ProblemRemarksRequired ? "true" : "false")">
-            <div class="d-flex align-items-center mb-2">
-                <span class="fw-semibold small"><i class="fa fa-file-circle-check me-1"></i>Document checks</span>
-                <span class="badge ms-2 @(checks.Verified == checks.Documents.Count ? "bg-success" : "bg-secondary")">@checks.Verified of @checks.Documents.Count verified</span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0 small">
-                    <tbody>
-                        @foreach (var document in checks.Documents)
-                        {
-                            <tr class="wf-doc-check" data-field="@document.Field">
-                                <td style="min-width:12rem">
-                                    <div class="fw-semibold">@document.Title</div>
-                                    @foreach (var file in document.Files)
-                                    {
-                                        var href = file.Value.StartsWith("/") || file.Value.StartsWith("http", StringComparison.OrdinalIgnoreCase)
-                                            ? file.Value : "/Files/Serve?path=" + Uri.EscapeDataString(file.Value);
-                                        <a href="@href" target="_blank" rel="noopener" class="me-2"><i class="fa fa-paperclip me-1"></i>@file.Text</a>
-                                    }
-                                    @if (document.Changed)
-                                    {
-                                        <span class="badge bg-warning text-dark">Replaced since the last check</span>
-                                    }
-                                    @foreach (var note in document.OtherSteps)
-                                    {
-                                        <div class="text-muted">@note</div>
-                                    }
-                                </td>
-                                <td style="min-width:11rem">
-                                    @if (checks.CanCheck)
-                                    {
-                                        <select class="form-select form-select-sm wf-doc-status">
-                                            <option value="">Not checked</option>
-                                            @foreach (var status in checks.Statuses)
-                                            {
-                                                <option value="@status.Key" data-ok="@(status.Ok ? "true" : "false")" selected="@(status.Key == document.Status)">@status.Label</option>
-                                            }
-                                        </select>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge @(document.Ok ? "bg-success" : document.Status == null ? "bg-secondary" : "bg-danger")">@(document.StatusLabel ?? "Not checked")</span>
-                                    }
-                                </td>
-                                <td style="min-width:12rem">
-                                    @if (checks.CanCheck)
-                                    {
-                                        <input type="text" class="form-control form-control-sm wf-doc-remarks" maxlength="1000" value="@document.Remarks"
-                                               placeholder="@(checks.ProblemRemarksRequired ? "What is wrong (needed for a problem)" : "Remarks (optional)")" />
-                                    }
-                                    else
-                                    {
-                                        @document.Remarks
-                                    }
-                                    @if (document.CheckedOn != null)
-                                    {
-                                        <div class="text-muted">@document.CheckedBy · @document.CheckedOn.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+        @* Each uploaded document's check at this step: workflow-panel.js puts a Valid / Re-upload strip under the document
+           in the application below (here only for a document the form does not show) and saves a change
+           (/WorkflowTasks/CheckDocument) *@
+        <div class="d-none wf-doc-checks-source" data-subject-id="@Model.SubjectId" data-checks="@WorkflowHtml.ActionJson(checks)"></div>
+        <div class="wf-doc-checks-fallback border rounded-2 p-2 mt-3 d-none">
+            <div class="fw-semibold small mb-1"><i class="fa fa-file-circle-check me-1"></i>Documents to check</div>
+            <div class="wf-doc-checks-fallback-list"></div>
         </div>
     }
 

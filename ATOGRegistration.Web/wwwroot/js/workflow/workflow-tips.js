@@ -92,8 +92,9 @@
         },
         verifiesOfflinePayments: {
             why: 'The officers of this step check bank receipts of fees the applicant paid offline.',
-            how: 'Tick it. They see the receipt on the application: an approving button accepts it (the fee is paid); '
-                + 'returning to the applicant, putting on hold or rejecting rejects it with the remarks, and the applicant uploads another.',
+            how: 'Tick it. They get "Verify BR" (on the application and in the list\'s Take action menu) to accept or reject the receipt; '
+                + 'forwarding, returning or rejecting the application does not decide the receipt (unless a button is set to). '
+                + 'Tick "Only when the fees are settled" on the forward/approve button so it waits for the accepted receipt.',
             when: 'Fee stages that accept offline payment (Admin → Payments → Fee stages). Usually the first step that checks the application.'
         },
         reassign: {

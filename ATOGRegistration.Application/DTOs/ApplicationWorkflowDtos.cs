@@ -30,7 +30,10 @@ namespace ATOGRegistration.Application.DTOs
         /// <summary>The user's Wait for Event fee was paid at the bank; its receipt waits for an officer (no "Pay").</summary>
         public bool ReceiptAwaitingVerification { get; set; }
 
-        /// <summary>The user verifies the bank receipt this application waits for (a Wait for Event step's receipt verifier).</summary>
+        /// <summary>
+        /// The user verifies a bank receipt of this application: a Wait for Event step's receipt verifier, or the officer
+        /// of a step that verifies offline payments (offers "Verify BR").
+        /// </summary>
         public bool CanVerifyReceipt { get; set; }
 
         /// <summary>On an Applicant Action step: correction | upload | acknowledge (null on a reviewer's return).</summary>
@@ -330,10 +333,20 @@ namespace ATOGRegistration.Application.DTOs
         public string? ReceiptName { get; set; }
 
         /// <summary>
-        /// Verified with its own Accept / Return buttons (a Wait for Event step's receipt verifier, as at Bank Receipts);
-        /// otherwise by the step's buttons.
+        /// The user verifies it with the dialog's Accept / Reject buttons: a Wait for Event step's receipt verifier (as at
+        /// Bank Receipts), or the officer of a step that verifies offline payments (<see cref="AtStep"/>). Otherwise it
+        /// is only shown (e.g. the applicant's own receipt).
         /// </summary>
         public bool VerifyHere { get; set; }
+
+        /// <summary>
+        /// Verified by the officer of the step the application is at ("Officers of this step verify fees paid offline"):
+        /// accepting leaves the application at the step for its buttons; rejecting returns it to the applicant.
+        /// </summary>
+        public bool AtStep { get; set; }
+
+        /// <summary>The step whose settings let the user verify it (shown in the dialog).</summary>
+        public string? StepName { get; set; }
     }
 
     /// <summary>A step's fee assessment in the workflow panel (the officer who can act changes it as the step allows).</summary>

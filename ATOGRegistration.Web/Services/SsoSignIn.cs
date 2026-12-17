@@ -238,7 +238,7 @@ namespace ATOGRegistration.Web.Services
         /// <summary>Claims the API's session gives (Sikkim GO's user info, roles filtered to this application's).</summary>
         private static readonly HashSet<string> SessionClaimTypes = new(StringComparer.Ordinal)
         {
-            SsoClaims.Subject, SsoClaims.Name, SsoClaims.PreferredUsername, SsoClaims.Email, SsoClaims.PhoneNumber, SsoClaims.Role,
+            SsoClaims.Subject, SsoClaims.Name, SsoClaims.PreferredUsername, SsoClaims.Email, SsoClaims.PhoneNumber, SsoClaims.Role, SsoClaims.CscId,
             ClaimTypes.NameIdentifier, ClaimTypes.Name, ClaimTypes.Role
         };
 
@@ -268,6 +268,8 @@ namespace ATOGRegistration.Web.Services
                 claims.Add(new Claim(SsoClaims.Email, data.Email));
             if (!string.IsNullOrWhiteSpace(data.PhoneNumber))
                 claims.Add(new Claim(SsoClaims.PhoneNumber, data.PhoneNumber));
+            if (!string.IsNullOrWhiteSpace(data.CscId))
+                claims.Add(new Claim(SsoClaims.CscId, data.CscId));
             claims.AddRange(data.Roles.Where(r => !string.IsNullOrWhiteSpace(r)).Distinct(StringComparer.OrdinalIgnoreCase).Select(r => new Claim(SsoClaims.Role, r)));
             claims.AddRange(extra);
             // Tie this login session to the current browser, so the cookie can't be reused from a different one.

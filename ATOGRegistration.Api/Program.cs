@@ -6,7 +6,9 @@ using ATOGRegistration.Infrastructure.Data;
 using ATOGRegistration.Infrastructure.Data.Permission;
 using ATOGRegistration.Infrastructure.Permissions;
 using ATOGRegistration.Licensing;
+using ATOGRegistration.Csc;
 using ATOGRegistration.Payment;
+using ATOGRegistration.SsoServices;
 using ATOGRegistration.Workflow;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +19,8 @@ builder.Services.Configure<ATOGRegistration.Api.Integration.IntegrationOptions>(
 builder.Services.AddWorkflowBackgroundWorker(builder.Configuration); // workflow notifications and overdue reminders (section Workflow:Worker)
 builder.Services.AddPaymentReconciliationWorker(); // checks unfinished payments with the gateways (section Payment:Worker)
 builder.Services.AddLicenceReminderWorker(); // licence renewal reminders (Admin → Licences → Rules), sent through the workflow notifications
+builder.Services.AddCscReconciliationWorker(); // asks CSC Bridge about VLE wallet payments left pending (section Csc:Worker)
+builder.Services.AddSsoServicesWorkers(); // notifications and application statistics to the sign-on server (section SsoServices)
 //builder.Services.AddDynamicDashboard(builder.Configuration); // Dynamic dashboard
 
 // 1. Register EndpointPolicyRegistry as Singleton

@@ -5,6 +5,7 @@
     var profileName = User.FindFirst("profile_name")?.Value;
     var role = @User.FindFirst("role")?.Value;
     var email = @User.FindFirst("email")?.Value;
+    var cscId = User.FindFirst(ATOGRegistration.Application.Helpers.SsoClaims.CscId)?.Value;
 }
 
 <!DOCTYPE html>
@@ -80,7 +81,7 @@
                     <a href="#" class="user-dropdown-trigger dropdown-toggle border-0 p-0" id="userProfileDropdown" data-bs-toggle="dropdown" data-bs-display="dynamic" data-bs-auto-close="outside" aria-expanded="false">
                         <div class="user-info me-1 d-none d-sm-block">
                             <p class="user-name">@profileName</p>
-                            <p class="user-role">@role</p>
+                            <p class="user-role">@role@(string.IsNullOrEmpty(cscId) ? "" : " · CSC ID: " + cscId)</p>
                         </div>
                         <div class="user-avatar">@(string.IsNullOrEmpty(profileName) ? "?" : profileName[..1])</div>
                     </a>
@@ -90,6 +91,10 @@
                         <li class="dropdown-header-info">
                             <div class="fw-bold text-dark">@profileName</div>
                             <div class="text-muted small">@email</div>
+                            @if (!string.IsNullOrEmpty(cscId))
+                            {
+                                <div class="text-muted small">CSC ID: @cscId</div>
+                            }
                          </li>
                         @* Passwords belong to Sikkim GO: they are changed there *@
                         <li><hr class="dropdown-divider my-1"></li>

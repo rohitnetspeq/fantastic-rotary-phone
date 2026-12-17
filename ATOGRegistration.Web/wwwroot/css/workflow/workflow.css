@@ -510,3 +510,9 @@
 .wf-org-table .wf-org-check { width: 36px; }
 .wf-org-table td .form-select { min-width: 180px; }
 .wf-org-state { display: inline-block; min-width: 1.2rem; }
+
+/* Document checks: a strip under each uploaded document in the application (workflow-panel.js) */
+.wf-doc-strip { margin-top: .5rem; padding: .5rem .75rem; border: 1px dashed #cbd5e1; border-radius: .5rem; background: #f8fafc; font-size: .875rem; }
+.wf-doc-strip.is-ok { border-style: solid; border-color: #86efac; background: #f0fdf4; }
+.wf-doc-strip.is-problem { border-style: solid; border-color: #fca5a5; background: #fef2f2; }
+.wf-doc-checks-fallback .wf-doc-strip + .wf-doc-strip { margin-top: .5rem; }
