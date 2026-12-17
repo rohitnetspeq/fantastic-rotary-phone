@@ -5,7 +5,8 @@
    The server refuses to submit while the fee is unpaid, so this only guides the applicant.
    When the stage also accepts offline payment, "Pay at the bank (challan)" saves the answers, generates the challan to
    pay at the bank, then takes the bank receipt for an officer to verify (payment-offline.js); the applicant may then
-   submit (a stage without a gateway account is paid offline only).
+   submit, or with pay & submit the receipt submits the application (a stage without a gateway account is paid offline
+   only).
 
    PaymentGate.attach(survey, {
        formId: '…',                                  // the form (its service when nothing is saved yet)
@@ -64,7 +65,8 @@
         } else {
             $amount.text(gate.total != null ? money(gate.total) : 'Worked out from your answers when you continue');
             const how = !gate.online
-                ? 'Generate the challan, pay it at the bank, then upload the bank receipt. An officer verifies it; you can submit once it is uploaded.'
+                ? 'Generate the challan, pay it at the bank, then upload the bank receipt. An officer verifies it; '
+                + (gate.autoSubmit ? 'uploading it submits the application.' : 'you can submit once it is uploaded.')
                 : gate.autoSubmit
                     ? 'Press "Pay & submit": your details are saved, you pay the fee, and the application is submitted as soon as the payment succeeds.'
                     : 'Pay the fee before submitting. Press "Save & pay fee": your details are saved, and after paying you come back here to submit.';
@@ -94,10 +96,11 @@
             stageKey: gate.stageKey,
             label: gate.label,
             rejectedReason: gate.offlineRejectedReason,
-            done: function (applicationId, message) {
+            done: function (applicationId, message, submitted) {
                 notify('success', message);
-                // Continue on the saved application: it now shows the receipt and lets the applicant submit
-                window.location.href = options.returnUrl(applicationId);
+                // Pay & submit: the receipt submitted the application (as an online payment does). Otherwise continue
+                // on the saved application: it now shows the receipt and lets the applicant submit
+                window.location.href = submitted ? '/' : options.returnUrl(applicationId);
             }
         });
     }

@@ -1,3 +1,5 @@
+using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Http.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
@@ -64,7 +66,7 @@ namespace ATOGRegistration.Web.Controllers
 
         /// <summary>
         /// The applicant paid offline (payment-gate.js): the bank receipt, already uploaded with Files/Upload, is
-        /// recorded for an officer to verify. The applicant may then submit.
+        /// recorded for an officer to verify. The applicant may then submit; at a "Pay & submit" fee stage it is submitted now.
         /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -74,9 +76,13 @@ namespace ATOGRegistration.Web.Controllers
                 return Json(new { success = false, message = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault(m => !string.IsNullOrWhiteSpace(m)) ?? "Check the receipt details." });
 
             var response = await _httpService.PostAsync<ApiResponseDto<System.Text.Json.JsonElement>>("api/payments/offline", request);
-            return response is { Success: true }
-                ? Json(new { success = true, message = "Your bank receipt has been sent for verification." })
-                : Json(new { success = false, message = response?.Message ?? "The bank receipt could not be saved." });
+            if (response is not { Success: true })
+                return Json(new { success = false, message = response?.Message ?? "The bank receipt could not be saved." });
+
+            // At a "Pay & submit" fee stage the receipt also submits the application
+            var submitted = response.Data.ValueKind == System.Text.Json.JsonValueKind.Object
+                && response.Data.TryGetProperty("submitted", out var flag) && flag.ValueKind == System.Text.Json.JsonValueKind.True;
+            return Json(new { success = true, submitted, message = response.Message ?? "Your bank receipt has been sent for verification." });
         }
 
         /// <summary>

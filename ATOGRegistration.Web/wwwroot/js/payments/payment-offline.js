@@ -10,7 +10,8 @@
        purpose, serviceCode, stageKey,              // the fee
        label: 'Application fee',
        rejectedReason: '…',                         // optional: why the last receipt was not accepted
-       done: function (applicationId, message) { … } // after the receipt is recorded
+       done: function (applicationId, message, submitted) { … } // after the receipt is recorded (submitted: a "Pay & submit"
+                                                     // stage submitted the application with it)
    }); */
 (function (window, $) {
     'use strict';
@@ -200,7 +201,7 @@
             }).then(function (res) {
                 bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
                 if (typeof options.done === 'function') {
-                    options.done(applicationId, res.message);
+                    options.done(applicationId, res.message, res.submitted === true);
                 } else {
                     notify('success', res.message);
                 }

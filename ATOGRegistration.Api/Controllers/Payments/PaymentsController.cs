@@ -1,7 +1,12 @@
-using ATOGRegistration.Application.Helpers;
+using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Application.Interfaces;
+using ATOGRegistration.Payment.Interfaces;
+using ATOGRegistration.Payment.Models.Dtos;
+using ATOGRegistration.Payment.Models.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Payment.Interfaces;
 using ATOGRegistration.Payment.Models.Dtos;
@@ -25,15 +30,17 @@ namespace ATOGRegistration.Api.Controllers.Payments
         private readonly IBankReceiptDeskService _desk;
         private readonly IFeeAssessmentDeskService _assessments;
         private readonly IAuthorizationService _authorization;
+        private readonly IFormSubmissionService _submissions;
 
         public PaymentsController(IPaymentService payments, IPaymentGateService gate, IBankReceiptDeskService desk, IFeeAssessmentDeskService assessments,
-            IAuthorizationService authorization)
+            IAuthorizationService authorization, IFormSubmissionService submissions)
         {
             _payments = payments;
             _gate = gate;
             _desk = desk;
             _assessments = assessments;
             _authorization = authorization;
+            _submissions = submissions;
         }
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
@@ -62,10 +69,32 @@ namespace ATOGRegistration.Api.Controllers.Payments
         public async Task<IActionResult> Initiate([FromBody] InitiatePaymentRequest request, CancellationToken cancellationToken) =>
             ToResponse(await _payments.InitiateAsync(request, UserId, cancellationToken));
 
-        /// <summary>The payer paid offline: records the uploaded bank receipt for an officer to verify.</summary>
+        /// <summary>
+        /// The payer paid offline: records the uploaded bank receipt for an officer to verify. At a "Pay &amp; submit"
+        /// fee stage the saved application is submitted now, as an online payment would: the receipt is verified at
+        /// the workflow step marked "Verifies offline payments" (or the Bank Receipts desk), which needs it submitted.
+        /// </summary>
         [HttpPost("offline")]
-        public async Task<IActionResult> SubmitOffline([FromBody] SubmitOfflinePaymentRequest request, CancellationToken cancellationToken) =>
-            ToResponse(await _payments.SubmitOfflineAsync(request, UserId, cancellationToken));
+        public async Task<IActionResult> SubmitOffline([FromBody] SubmitOfflinePaymentRequest request, CancellationToken cancellationToken)
+        {
+            var result = await _payments.SubmitOfflineAsync(request, UserId, cancellationToken);
+            if (!result.Success)
+                return ToResponse(result);
+
+            var receipt = result.Data!;
+            var gate = (await _gate.GetGateAsync(null, receipt.SubjectId, null, UserId)).Data;
+            if (gate is not { Active: true, AutoSubmit: true, OfflineAwaiting: true }
+                || !string.Equals(gate.StageKey, receipt.StageKey, StringComparison.OrdinalIgnoreCase) || gate.Purpose != receipt.Purpose)
+                return Ok(ApiResponseDto<object>.Ok(new { receipt, submitted = false },
+                    "Your bank receipt has been sent for verification."));
+
+            var submitted = await _submissions.SubmitSavedAsync(receipt.SubjectId, UserId);
+            return Ok(ApiResponseDto<object>.Ok(new { receipt, submitted = submitted.IsSuccess },
+                submitted.IsSuccess
+                    ? "Your bank receipt has been sent for verification and the application is submitted."
+                    : "Your bank receipt has been sent for verification, but the application could not be submitted: "
+                        + (submitted.Message ?? "please open it and submit.")));
+        }
 
         /// <summary>The challan to pay the fee at the bank (the payer's open one, or a new one).</summary>
         [HttpPost("challan")]
