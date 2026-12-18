@@ -655,7 +655,8 @@
                 a.kind = value;
                 if (value !== 'wired') { delete a.finalApproval; }
                 if (value === 'applicant' || value === 'hold' || value === 'openPage') { delete a.document; }
-                if (value !== 'applicant' && value !== 'hold') { delete a.pickFields; delete a.pickableFields; delete a.resubmitTo; delete a.resubmitMode; delete a.statusCode; delete a.applicantMayChange; }
+                if (value !== 'applicant' && value !== 'hold') { delete a.pickFields; delete a.pickableFields; delete a.resubmitTo; delete a.resubmitMode; delete a.applicantMayChange; }
+                if (value !== 'applicant' && value !== 'hold' && value !== 'stay') { delete a.statusCode; }
                 if (value !== 'transfer') { delete a.transferTo; }
                 if (value !== 'jurisdiction') { delete a.jurisdictionKind; delete a.transferLevels; }
             }, true);
@@ -833,6 +834,12 @@
             || (action.custom && (action.custom.formUrl || action.custom.submitUrl || action.custom.apiUrl))));
         if (kind === 'applicant' || kind === 'hold') {
             $more.append(statusField(ctx, action.statusCode, [kind === 'hold' ? 'OnHold' : 'ReturnedToApplicant'], function (value) {
+                writeAction(function (a) { a.statusCode = value; });
+            }));
+        } else if (kind === 'stay') {
+            // E.g. "Report prepared – awaiting signed copy" after saving a report, until the officer acts again
+            const waiting = stayOnly ? [ctx.node.params.waitStatus || 'UnderReview'] : ['UnderReview', 'InProgress'];
+            $more.append(statusField(ctx, action.statusCode, waiting, function (value) {
                 writeAction(function (a) { a.statusCode = value; });
             }));
         }

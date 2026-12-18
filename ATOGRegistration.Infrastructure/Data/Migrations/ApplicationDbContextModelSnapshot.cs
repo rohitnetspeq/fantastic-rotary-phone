@@ -1204,6 +1204,9 @@ namespace ATOGRegistration.Infrastructure.Data.Migrations
                     b.Property<string>("OfficerRoles")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PrintSettingsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("PublishedOn")
                         .HasColumnType("datetime2");
 

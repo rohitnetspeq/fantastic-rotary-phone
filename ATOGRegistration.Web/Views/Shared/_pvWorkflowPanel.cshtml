@@ -25,7 +25,9 @@
     @if (Model.Reports.Count > 0)
     {
         @* Saved report forms: workflow-panel.js shows them below the application as "Processing details" *@
-        <div class="d-none wf-reports-source" data-reports="@WorkflowHtml.ActionJson(Model.Reports)"></div>
+        <div class="d-none wf-reports-source" data-reports="@WorkflowHtml.ActionJson(Model.Reports)"
+             data-print-url="@Url.Action("PrintReport", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId })"
+             data-pdf-url="@Url.Action("ReportPdf", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId })"></div>
     }
     @if (Model.StageForm != null)
     {
@@ -323,6 +325,14 @@
                                 data-stage-form="@WorkflowHtml.ActionJson(entry.StageForm)">
                             <i class="fa fa-clipboard-check me-1"></i>View @entry.StageForm.Title
                         </button>
+                        @if (entry.StageForm.Print.Enabled)
+                        {
+                            <span class="small d-block">
+                                <a href="@Url.Action("PrintReport", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId, entryId = entry.Id })" target="_blank" rel="noopener"><i class="fa fa-print me-1"></i>Print</a>
+                                <span class="text-muted mx-1">·</span>
+                                <a href="@Url.Action("ReportPdf", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId, entryId = entry.Id })"><i class="fa fa-file-pdf me-1"></i>Download PDF</a>
+                            </span>
+                        }
                     }
                     @if (entry.Document != null)
                     {

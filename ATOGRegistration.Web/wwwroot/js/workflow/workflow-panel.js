@@ -101,7 +101,8 @@
             }
             const after = $panel.data('stage-form-after');
             const $after = after && $(after).length ? $(after).last() : $panel;
-            WorkflowStageForm.mountReports($source.length ? $source.data('reports') : [], $after);
+            WorkflowStageForm.mountReports($source.length ? $source.data('reports') : [], $after,
+                { print: $source.data('print-url'), pdf: $source.data('pdf-url') });
         }
 
         $(document).on('click', '#wfPanel .wf-stage-form-view', function () {

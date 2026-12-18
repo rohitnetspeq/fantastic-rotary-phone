@@ -31,6 +31,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
         private readonly ICurrentUserService _currentUser;
         private readonly ATOGRegistration.Licensing.Interfaces.ILicensingService _licensing;
         private readonly ATOGRegistration.Licensing.Interfaces.IDocumentIssuingService _documentTypes;
+        private readonly IReportFormService _reportForms;
         private readonly ILogger<ApplicationWorkflowBridge> _logger;
 
         public ApplicationWorkflowBridge(
@@ -45,8 +46,10 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             ICurrentUserService currentUser,
             ATOGRegistration.Licensing.Interfaces.ILicensingService licensing,
             ATOGRegistration.Licensing.Interfaces.IDocumentIssuingService documentTypes,
+            IReportFormService reportForms,
             ILogger<ApplicationWorkflowBridge> logger)
         {
+            _reportForms = reportForms;
             _directory = directory;
             _permissions = permissions;
             _currentUser = currentUser;
@@ -358,6 +361,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             {
                 panel.History.Add(new WorkflowHistoryEntryDto
                 {
+                    Id = e.Id,
                     Label = e.ActionLabel ?? e.EventType,
                     ActorName = e.ActorName ?? "System",
                     PerformedOn = e.PerformedOn,
@@ -395,7 +399,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 {
                     var form = await StageFormAsync(e.StageForm!.FormId, e.StageForm.Title, e.StageForm.DataJson, e.StageForm.FormVersion);
                     if (form != null)
-                        versions.Add(new WorkflowReportDto { Form = form, ActorName = e.ActorName ?? "System", PerformedOn = e.PerformedOn, ActionLabel = e.ActionLabel });
+                        versions.Add(new WorkflowReportDto { EntryId = e.Id, Form = form, ActorName = e.ActorName ?? "System", PerformedOn = e.PerformedOn, ActionLabel = e.ActionLabel });
                 }
                 if (versions.Count == 0)
                     continue;
@@ -456,6 +460,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
 
         /// <summary>A step's form with its schema; schemas are cached per call since history may repeat a form.</summary>
         private readonly Dictionary<(string, int?), FormSchema?> _schemas = new();
+        private readonly Dictionary<string, FormPrintSettingsDto> _printSettings = new();
 
         /// <summary>
         /// The form to fill (latest published version) or a saved report (the version it was filled with, so renamed or
@@ -468,12 +473,16 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             if (schema == null)
                 return null;
 
+            if (!_printSettings.TryGetValue(formId, out var print))
+                _printSettings[formId] = print = await _reportForms.GetPrintSettingsAsync(formId);
+
             return new WorkflowStageFormDto
             {
                 FormId = formId,
                 Title = string.IsNullOrWhiteSpace(title) ? schema.Name : title,
                 SchemaJson = schema.SchemaJson,
-                DataJson = dataJson
+                DataJson = dataJson,
+                Print = print
             };
         }
 

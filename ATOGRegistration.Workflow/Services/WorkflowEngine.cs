@@ -314,7 +314,10 @@ namespace ATOGRegistration.Workflow.Services
                         Release(run, task, node, action, request);
                         break;
                     case ActionKinds.Stay:
-                        // Recorded (remarks, report form, document, field updates, the actionTaken event); the task stays open
+                        // Recorded (remarks, report form, document, field updates, the actionTaken event); the task stays open,
+                        // optionally under the button's own status (e.g. "Report prepared – awaiting signed copy")
+                        if (action.StatusCode != null)
+                            run.State.HostStatusCode = action.StatusCode;
                         AddAudit(run, AuditEvents.Action, task, node.Id, node.Id, action.Key, action.Label, request.Remarks, ActorTypeFor(run, actor));
                         break;
                     default:

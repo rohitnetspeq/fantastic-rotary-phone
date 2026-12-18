@@ -48,6 +48,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 
 builder.Services.AddScoped<IWorkflowActionDialog, WorkflowActionDialog>();
+builder.Services.AddScoped<ATOGRegistration.Web.Services.PrintedForms.IPrintedFormBuilder, ATOGRegistration.Web.Services.PrintedForms.PrintedFormBuilder>();
 // Your own code tells the workflow and payments what it did (docs/custom_code.md); server-to-server calls carry Integrations:Key
 builder.Services.AddHttpClient(WorkflowTrigger.HttpClientName, client =>
 {

@@ -283,6 +283,41 @@ namespace ATOGRegistration.Web.Controllers
             }
         }
 
+        /// <summary>
+        /// The application's form printed (Views/Shared/PrintedForm; settings per form in Admin ? Workflows ? Report
+        /// forms ? Print): the printable page, or with pdf=true its PDF. Read like ViewSubmission, so the same users may.
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> PrintSubmission(string id, string applicationId, bool pdf,
+            [FromServices] ATOGRegistration.Web.Services.PrintedForms.IPrintedFormBuilder builder, [FromServices] IWebHostEnvironment environment)
+        {
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(applicationId))
+                return NotFound();
+
+            var response = await _httpService.GetAsync<ApiResponseDto<FormEditDto>>($"api/formsubmissions/getformforedit/{Uri.EscapeDataString(id)}/{Uri.EscapeDataString(applicationId)}");
+            var form = response is { Success: true } ? response.Data : null;
+            if (form == null || !form.Print.Enabled)
+                return NotFound();
+
+            var model = await builder.BuildAsync(form.Name, form.SchemaJson, form.DataJson, form.Print);
+            model.PdfUrl = Url.Action(nameof(PrintSubmission), new { id, applicationId, pdf = true });
+            if (form.Print.ShowApplicationDetails)
+            {
+                var details = new List<(string Label, string? Value)>
+                {
+                    ("Application no.", form.ApplicationNumber), ("Applicant", form.Beneficiary), ("Status", form.StatusDisplayName),
+                    ("District", form.DistrictName), ("Block", form.BlockName), ("GPU", form.GPUName)
+                };
+                model.Details = details.Where(d => !string.IsNullOrWhiteSpace(d.Value))
+                    .Select(d => new ATOGRegistration.Web.Models.PrintedForms.PrintedDetail(d.Label, d.Value!)).ToList();
+            }
+
+            return pdf
+                ? await ATOGRegistration.Web.Services.PrintedForms.PrintedFormResults.PdfAsync(this, environment, _logger, model,
+                    form.Name + (string.IsNullOrEmpty(form.ApplicationNumber) ? string.Empty : "-" + form.ApplicationNumber))
+                : ATOGRegistration.Web.Services.PrintedForms.PrintedFormResults.PageOf(this, model);
+        }
+
         // View submission history
         public IActionResult MySubmissions()
         {

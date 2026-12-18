@@ -153,6 +153,21 @@
                                     }
                                 </div>
                             }
+
+                            @* The application form printed (Admin ? Workflows ? Report forms ? Print) *@
+                            @if (Model.Print.Enabled)
+                            {
+                                <div class="d-flex justify-content-end align-items-center gap-2 mt-2">
+                                    <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener"
+                                       href="@Url.Action("PrintSubmission", "Forms", new { id = Model.FormDefinitionId, applicationId = Model.ApplicationId })">
+                                        <i class="fas fa-print me-1"></i>Print
+                                    </a>
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       href="@Url.Action("PrintSubmission", "Forms", new { id = Model.FormDefinitionId, applicationId = Model.ApplicationId, pdf = true })">
+                                        <i class="fas fa-file-pdf me-1"></i>Download PDF
+                                    </a>
+                                </div>
+                            }
                         </div>
 
                     </div>

@@ -427,7 +427,9 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Graph
 
         /// <summary>
         /// For applicant returns and hold: optional custom status (utblWfStatuses, category Returned for correction or
-        /// On hold) shown while the application is with the applicant.
+        /// On hold) shown while the application is with the applicant. For stay: the status shown from then on while the
+        /// application waits at the step (category of the step's waiting status, e.g. "Report prepared – awaiting signed
+        /// copy"), until another action or step sets its own.
         /// </summary>
         public int? StatusCode { get; set; }
 

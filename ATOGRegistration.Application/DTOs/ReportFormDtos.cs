@@ -22,6 +22,9 @@ namespace ATOGRegistration.Application.DTOs
 
         /// <summary>Application types that use it as their application form (it cannot become a report while used).</summary>
         public List<string> UsedByApplicationTypes { get; set; } = new();
+
+        /// <summary>How its printable page / PDF looks.</summary>
+        public FormPrintSettingsDto Print { get; set; } = new();
     }
 
     public class SaveReportFormDto
@@ -34,5 +37,83 @@ namespace ATOGRegistration.Application.DTOs
         public List<string> Roles { get; set; } = new();
 
         public bool ApplicantCanView { get; set; }
+
+        /// <summary>How its printable page / PDF looks (null: left as it is).</summary>
+        public FormPrintSettingsDto? Print { get; set; }
+    }
+
+    /// <summary>
+    /// How a saved form (an officer report or the applicant's form) prints: "Download PDF" / "Print" of a saved report
+    /// and of the application. Laid out from the form's own questions and answers; set per form in Admin → Workflows →
+    /// Report forms. E.g. an inspection report printed with signature boxes, signed by hand and uploaded at a later button.
+    /// </summary>
+    public class FormPrintSettingsDto
+    {
+        /// <summary>Offer "Download PDF" / "Print" for it.</summary>
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>Heading printed (empty: the report's or form's name).</summary>
+        [StringLength(200)]
+        public string? Title { get; set; }
+
+        /// <summary>A4 | A3 | A5 | Legal | Letter.</summary>
+        [StringLength(10)]
+        public string PageSize { get; set; } = "A4";
+
+        public bool Landscape { get; set; }
+
+        /// <summary>Application number, service, applicant and date above the answers.</summary>
+        public bool ShowApplicationDetails { get; set; } = true;
+
+        /// <summary>Who saved it and when (reports).</summary>
+        public bool ShowSavedBy { get; set; } = true;
+
+        /// <summary>Page names of a multi-page form as section headings.</summary>
+        public bool ShowPageTitles { get; set; } = true;
+
+        /// <summary>Questions left empty are printed too (with a blank line, e.g. to fill by hand); otherwise left out.</summary>
+        public bool ShowUnanswered { get; set; }
+
+        /// <summary>Text above the answers (e.g. a reference or an instruction).</summary>
+        [StringLength(2000)]
+        public string? IntroText { get; set; }
+
+        /// <summary>Signature boxes at the end, one per caption (e.g. "Signature of the inspecting officer", "Date and seal").</summary>
+        public List<string> SignatureLines { get; set; } = new();
+
+        /// <summary>Printed at the foot of every page (e.g. "Sign and upload this report").</summary>
+        [StringLength(500)]
+        public string? FooterText { get; set; }
+
+        public static readonly string[] PageSizes = { "A4", "A3", "A5", "Legal", "Letter" };
+
+        private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+        /// <summary>The stored settings, or the defaults when there are none or they cannot be read.</summary>
+        public static FormPrintSettingsDto Parse(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                return new FormPrintSettingsDto();
+            try
+            {
+                return System.Text.Json.JsonSerializer.Deserialize<FormPrintSettingsDto>(json, Json) ?? new FormPrintSettingsDto();
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return new FormPrintSettingsDto();
+            }
+        }
+
+        /// <summary>For storing: trimmed, empty signature captions dropped (at most 6), an unknown page size made A4.</summary>
+        public string Serialize()
+        {
+            SignatureLines = SignatureLines.Select(s => s?.Trim() ?? string.Empty).Where(s => s.Length > 0).Take(6).ToList();
+            Title = string.IsNullOrWhiteSpace(Title) ? null : Title.Trim();
+            IntroText = string.IsNullOrWhiteSpace(IntroText) ? null : IntroText.Trim();
+            FooterText = string.IsNullOrWhiteSpace(FooterText) ? null : FooterText.Trim();
+            if (!PageSizes.Contains(PageSize))
+                PageSize = "A4";
+            return System.Text.Json.JsonSerializer.Serialize(this, Json);
+        }
     }
 }

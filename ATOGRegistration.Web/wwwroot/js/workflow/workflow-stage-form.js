@@ -41,7 +41,9 @@
         survey.showTitle = false;
         survey.data = parse(form.dataJson, {});
         if (readOnly) {
+            // A saved multi-page report reads as one page; while filling, its pages keep their Previous / Next
             survey.mode = 'display';
+            survey.questionsOnPageMode = 'singlePage';
         } else if (window.DynamicFileUpload && typeof window.DynamicFileUpload.register === 'function') {
             // Files are uploaded as they are chosen, like the application form; the answers keep their addresses
             window.DynamicFileUpload.register(survey);
@@ -378,7 +380,20 @@
      * shows the application and everything recorded at later stages together. Earlier versions of a report (e.g.
      * several objection rounds) open on demand.
      */
-    function mountReports(reports, $after) {
+    /** Print / Download PDF of a saved report (its form's print settings allow it; urls: the panel's, without the entry). */
+    function printLinks(report, urls) {
+        const print = report.form && report.form.print;
+        if (!urls || !urls.print || !report.entryId || (print && print.enabled === false)) {
+            return null;
+        }
+        const entry = '&entryId=' + encodeURIComponent(report.entryId);
+        return $('<span class="small ms-2 text-nowrap"></span>').append(
+            $('<a target="_blank" rel="noopener"></a>').attr('href', urls.print + entry).append($('<i class="fa fa-print me-1"></i>'), document.createTextNode('Print')),
+            $('<span class="text-muted mx-1"></span>').text('·'),
+            $('<a></a>').attr('href', urls.pdf + entry).append($('<i class="fa fa-file-pdf me-1"></i>'), document.createTextNode('Download PDF')));
+    }
+
+    function mountReports(reports, $after, urls) {
         $('#wfReports').remove();
         if (!reports || !reports.length) {
             return;
@@ -392,7 +407,7 @@
             const $section = $('<section class="wf-report"></section>').toggleClass('border-top pt-3 mt-3', i > 0);
             $section.append($('<div class="fw-semibold"></div>').append($('<i class="fa fa-clipboard-check me-1 text-primary"></i>'),
                 document.createTextNode(report.form.title || 'Report')));
-            $section.append($('<div class="small text-muted mb-2"></div>').text(reportMeta(report)));
+            $section.append($('<div class="small text-muted mb-2"></div>').text(reportMeta(report)).append(printLinks(report, urls)));
             $section.append(reportBody(report));
 
             const earlier = report.earlier || [];
@@ -402,7 +417,7 @@
                 $details.one('toggle', function () {
                     earlier.forEach(function (old) {
                         $details.append($('<div class="border-start ps-2 mt-2"></div>')
-                            .append($('<div class="text-muted mb-1"></div>').text(reportMeta(old)), reportBody(old)));
+                            .append($('<div class="text-muted mb-1"></div>').text(reportMeta(old)).append(printLinks(old, urls)), reportBody(old)));
                     });
                 });
                 $section.append($details);

@@ -15,5 +15,8 @@ namespace ATOGRegistration.Application.Interfaces
 
         /// <summary>Makes a form an applicant form or an officer report with its roles.</summary>
         Task<Result> SaveAsync(SaveReportFormDto request, string userId);
+
+        /// <summary>How a form prints (its saved reports or its submissions); the defaults when not set.</summary>
+        Task<FormPrintSettingsDto> GetPrintSettingsAsync(string formId);
     }
 }

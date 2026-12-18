@@ -523,6 +523,9 @@ namespace ATOGRegistration.Application.DTOs
 
     public class WorkflowHistoryEntryDto
     {
+        /// <summary>The history entry (a saved report is downloaded by it).</summary>
+        public long Id { get; set; }
+
         public string Label { get; set; } = string.Empty;
         public string ActorName { get; set; } = string.Empty;
         public DateTime PerformedOn { get; set; }
@@ -541,6 +544,9 @@ namespace ATOGRegistration.Application.DTOs
     /// <summary>A saved report form: who saved it, when, with which action; Earlier = previous versions of the same step.</summary>
     public class WorkflowReportDto
     {
+        /// <summary>The history entry it was saved with (a saved report is downloaded by it).</summary>
+        public long EntryId { get; set; }
+
         public WorkflowStageFormDto Form { get; set; } = new();
         public string ActorName { get; set; } = string.Empty;
         public DateTime PerformedOn { get; set; }
@@ -565,5 +571,8 @@ namespace ATOGRegistration.Application.DTOs
 
         /// <summary>Questions filled with a suggested value (DataJson has them), which the officer may change.</summary>
         public List<string> SuggestedFields { get; set; } = new();
+
+        /// <summary>How it prints (Download PDF / Print of a saved report).</summary>
+        public FormPrintSettingsDto Print { get; set; } = new();
     }
 }
