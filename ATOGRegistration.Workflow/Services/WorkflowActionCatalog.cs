@@ -75,12 +75,28 @@ namespace ATOGRegistration.Workflow.Services
         public static string DocumentMode(ActionDocumentParams? document) =>
             document?.Mode is FieldModes.Optional or FieldModes.Required ? document.Mode : FieldModes.Hidden;
 
+        /// <summary>The report offered for download above the action's upload box (null: none, or no upload asked).</summary>
+        public static string? DocumentReportFormId(ActionDocumentParams? document) =>
+            DocumentMode(document) != FieldModes.Hidden && !string.IsNullOrWhiteSpace(document!.ReportFormId) ? document.ReportFormId.Trim() : null;
+
+        /// <summary>
+        /// Why the action cannot be taken yet: the report it offers for download (to sign and upload back) has not been
+        /// saved on this application. Null when it has, or the action offers none.
+        /// </summary>
+        public static string? MissingDocumentReport(ActionDocumentParams? document, WorkflowState state, string actionLabel)
+        {
+            var formId = DocumentReportFormId(document);
+            if (formId == null || state.Reports.Keys.Any(k => string.Equals(k, formId, StringComparison.OrdinalIgnoreCase)))
+                return null;
+            return $"Save the report first: '{actionLabel}' offers it for download, to sign and upload back.";
+        }
+
         /// <summary>A wired action straight into an End that rejects or cancels the application.</summary>
         public static bool Rejects(CompiledWorkflow workflow, string nodeId, ActionDefinition action)
         {
             if (action.Kind != ActionKinds.Wired)
                 return false;
-            var target = workflow.FindNode(workflow.FindTarget(nodeId, action.Key));
+            var target = workflow.FindNode(workflow.FindStepAfter(workflow.FindTarget(nodeId, action.Key)));
             return target?.Type == NodeTypes.End
                 && WorkflowJson.ReadParams<EndParams>(target.Params).Outcome is WfStatus.Rejected or WfStatus.Cancelled;
         }
@@ -130,6 +146,10 @@ namespace ATOGRegistration.Workflow.Services
             node.Type == NodeTypes.Review
             && task.Status == WfTaskStatus.Pending && task.AssignedToId == null && task.ClaimedById == null
             && WorkflowJson.ReadParams<ReviewParams>(node.Params).RequirePull;
+
+        /// <summary>A return or hold that lets the applicant change the form: it sends back the documents marked with a problem.</summary>
+        public static bool SendsBackDocuments(ActionDefinition action) =>
+            action.Kind is ActionKinds.Applicant or ActionKinds.Hold && action.ApplicantMayChange != ApplicantChangeScopes.Payment;
 
         /// <summary>Pulled by an officer on a step that lets them put it back in the pool.</summary>
         public static bool CanRelease(utblWfTask task, WorkflowNode node)

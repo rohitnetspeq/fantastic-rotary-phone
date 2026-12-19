@@ -94,7 +94,8 @@
 
     /**
      * Opens the dialog for one action.
-     * options: { subjectId, taskId, action, mode: 'action' | 'generate' | 'endAction' | 'recall' | 'reassign' | 'takeBack', formId, onDone }
+     * options: { subjectId, taskId, action, mode: 'action' | 'generate' | 'endAction' | 'recall' | 'reassign' | 'takeBack', formId, onDone,
+     *            onClose (the dialog closed, done or not), step (a two-step button: { index, names, submitText, backText, back }) }
      */
     function open(options) {
         const action = options.action;
@@ -130,6 +131,13 @@
                 return;
             }
             show(response, options);
+            // Closing calls onClose, unless the dialog makes way for the other step of a two-step button
+            $('#wfActionModal').off('hidden.bs.modal.wfclose').one('hidden.bs.modal.wfclose', function () {
+                if (!options.leaving && options.onClose) {
+                    options.onClose();
+                }
+            });
+            options.leaving = false;
             modal().show();
         }).fail(function (xhr) { toast('error', failMessage(xhr, 'The action could not be opened.')); });
     }
@@ -313,6 +321,7 @@
         transfer($form);
         nextOfficer($form);
         oneTimeCode($form);
+        stepper($form, options);
 
         // The action's own report form (e.g. rejection reasons) in the dialog; the dialog widens for it
         const hasActionForm = !!(window.WorkflowStageForm && WorkflowStageForm.mountInDialog(options.action, $form.find('.wf-action-form-host'), {
@@ -399,6 +408,35 @@
                 // Already reported (toast or message under the field)
             }).finally(function () { $submit.prop('disabled', false); });
         });
+    }
+
+    /**
+     * A two-step button's dialog: which step this is (e.g. 1 Plot-wise verification › 2 Forward signed copy), the submit
+     * text of the step and, at step 2, the way back to change what step 1 saved.
+     */
+    function stepper($form, options) {
+        const step = options.step;
+        if (!step) {
+            return;
+        }
+        const $steps = $('<ol class="wf-steps"></ol>');
+        step.names.forEach(function (name, i) {
+            $steps.append($('<li></li>').toggleClass('active', i + 1 === step.index).toggleClass('done', i + 1 < step.index)
+                .append($('<span class="wf-step-no"></span>').text(i + 1), $('<span class="wf-step-name"></span>').text(name)));
+        });
+        $form.find('.modal-header').after($steps);
+        if (step.submitText) {
+            $form.find('[type="submit"]').text(step.submitText);
+        }
+        if (step.back) {
+            $form.find('.modal-footer').prepend($('<button type="button" class="btn btn-link me-auto px-0"></button>')
+                .append($('<i class="fa fa-arrow-left me-1"></i>'), document.createTextNode(step.backText || 'Back'))
+                .on('click', function () {
+                    options.leaving = true;
+                    modal().hide();
+                    step.back();
+                }));
+        }
     }
 
     /** The line under a file input that says what happened to the chosen file. */

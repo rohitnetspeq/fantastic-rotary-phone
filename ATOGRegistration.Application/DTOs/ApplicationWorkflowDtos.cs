@@ -91,6 +91,18 @@ namespace ATOGRegistration.Application.DTOs
         public string DocumentMode { get; set; } = "hidden";
         public string? DocumentLabel { get; set; }
 
+        /// <summary>A report form whose latest saved copy is offered for download above the upload box (to sign and upload back).</summary>
+        public string? DocumentReportFormId { get; set; }
+
+        /// <summary>Two-step button: the button its dialog goes on to once its form is saved.</summary>
+        public string? ThenAction { get; set; }
+
+        /// <summary>This button is the second step of that button: not shown on its own.</summary>
+        public string? SecondStepOf { get; set; }
+
+        /// <summary>The button's own form is saved already (a two-step button opens at its second step).</summary>
+        public bool OwnFormSaved { get; set; }
+
         /// <summary>"Change jurisdiction" (transfer): the levels it may change, top first, with the values now.</summary>
         public List<WorkflowTransferLevelDto> TransferLevels { get; set; } = new();
 
@@ -180,6 +192,7 @@ namespace ATOGRegistration.Application.DTOs
     public class WorkflowDocumentChecksDto
     {
         public bool CanCheck { get; set; }
+        public string? Notice { get; set; }
         public bool ProblemRemarksRequired { get; set; }
         public List<WorkflowDocumentStatusDto> Statuses { get; set; } = new();
         public List<WorkflowDocumentCheckDto> Documents { get; set; } = new();

@@ -145,6 +145,28 @@
             how: 'Optional or Required, and a label such as "Verification report".',
             when: 'Signed reports, orders or scanned letters.'
         },
+        prefillMappings: {
+            why: 'The report form starts with the applicant\u2019s answers even where its questions are named differently.',
+            how: 'Pick the report question and the application question it copies. When both are lists, map the columns '
+                + 'named differently; one report row is made per application row, and cells with the same names come along.',
+            when: 'Verification sheets, inspection reports and checklists that repeat the applicant\u2019s details or plots. '
+                + 'The officer can change the copied answers unless the question is read-only in the Form Builder.'
+        },
+        thenAction: {
+            why: 'One button whose dialog has two steps: fill and save a form, then do the rest with it (e.g. download it, sign it and upload the signed copy).',
+            how: 'On a "stay" button with its own form, pick the button for step 2. That button is no longer shown on its own; '
+                + 'after step 1 saves, its dialog opens with a step indicator. Once the form is saved, the button opens at step 2, '
+                + 'with a link back to change the form.',
+            when: 'Marking order: "Submit verification" (plot-wise form) then "Upload signed verification". Keep "Forward to RO" '
+                + 'disabled until then with Enabled only when: Upload signed verification — taken, has a value.'
+        },
+        documentReport: {
+            why: 'The officer downloads a report saved on the application, signs it and uploads the signed copy with this button.',
+            how: 'Pick the report form. The dialog offers its latest saved copy as a PDF (laid out by the form’s print settings, '
+                + 'e.g. with signature boxes) above the upload box, and the button stays disabled until that report is saved.',
+            when: 'E.g. a plot-wise verification saved with a "Save verification" button (or at an earlier step), then '
+                + '"Forward to RO" with the signed verification required.'
+        },
         actionForm: {
             why: 'A report form saved with this button, kept in the application\'s history and usable in later conditions.',
             how: 'The step\'s form is shown on the page above the buttons, so the officer fills it while reading the application, '
@@ -200,8 +222,10 @@
         },
         showWhen: {
             why: 'Shows the button only for some applications.',
-            how: 'Add conditions on form answers (data.…), application properties (subject.…) or the applicant\'s posting; all must hold.',
-            when: 'E.g. "Convert to Form A" only when subject.formName = Form B.'
+            how: 'Add conditions on form answers (data.…), application properties (subject.…) or the applicant\'s posting; all must hold. '
+                + 'For a list (dynamic panel, matrix, several answers, files) "Compare" tests its number of rows, a column\'s total, '
+                + 'smallest, largest or average, or any / every row\'s column; "Only rows where" counts just the matching rows.',
+            when: 'E.g. "Convert to Form A" only when subject.formName = Form B; "Approve" only when the members list has more than 3 rows.'
         },
         setFields: {
             why: 'Writes values into the application when this happens, e.g. approval date, validity, approving officer.',
@@ -281,7 +305,8 @@
         },
         returnCheckedDocuments: {
             why: 'The applicant should replace only the documents that are wrong, and know why.',
-            how: 'Tick it on the return: the documents marked with a problem become what the applicant may change, and their statuses and remarks are added to the remarks.',
+            how: 'Every return or hold (not one for the payment only) sends the documents marked for re-upload: their statuses and remarks join the remarks, and they are added to the fields the officer picked (a whole-form return stays whole). '
+                + 'Tick it to make the button a re-upload request: it stays disabled until a document is marked, and the applicant may change only the marked documents (plus any fields picked).',
             when: 'Return to applicant at a step that checks documents.'
         },
         keepOnResubmit: {
@@ -397,8 +422,11 @@
         },
         notifyTo: {
             why: 'Who receives the message.',
-            how: 'The applicant, or users with the roles ticked.',
-            when: 'Informing people without giving them a task.'
+            how: 'Tick any number: the applicant; the officer who took the action; the next officer (the one picked with "officer picks who acts next", '
+                + 'or assigned, at the step after this; while it waits in the pool, that step’s officers); the officer of an earlier step; users with roles '
+                + '(optionally only those covering the application’s jurisdiction); or one user. Place the Notify step on any arrow, e.g. between two officer steps: '
+                + 'the button still leads to the step after it.',
+            when: 'Informing people without giving them a task, e.g. telling the chosen officer an application was sent to them, or the inspector that the district approved it.'
         },
         endOutcome: {
             why: 'The final status the application gets here.',

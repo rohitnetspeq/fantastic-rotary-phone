@@ -27,11 +27,24 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Runtime
         /// </summary>
         public Dictionary<string, System.Text.Json.JsonElement> Reports { get; set; } = new();
 
+        /// <summary>
+        /// Buttons taken at the step the application is at now (since it last arrived there), by action key; cleared
+        /// when it arrives at that step again. Conditions read them as actions.&lt;key&gt; = true, e.g. "Forward to RO"
+        /// enabled once "Upload signed verification" was taken.
+        /// </summary>
+        public Dictionary<string, TakenAction> TakenActions { get; set; } = new();
+
         /// <summary>Custom status (utblWfStatuses) set by the current step, an applicant return/hold or the last after-end action.</summary>
         public int? HostStatusCode { get; set; }
 
         /// <summary>Keys of the "issue" after-end actions already taken (each is offered once).</summary>
         public List<string> IssuedEndActions { get; set; } = new();
+    }
+
+    public class TakenAction
+    {
+        public string NodeId { get; set; } = string.Empty;
+        public DateTime TakenOn { get; set; }
     }
 
     public class ReceivedEvent

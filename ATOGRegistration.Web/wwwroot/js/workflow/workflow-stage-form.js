@@ -359,76 +359,8 @@
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
     }
 
-    function reportMeta(report) {
-        const when = report.performedOn ? new Date(report.performedOn) : null;
-        return [report.actionLabel, report.actorName, when && !isNaN(when) ? when.toLocaleString() : null]
-            .filter(function (x) { return !!x; }).join(' · ');
-    }
-
-    function reportBody(report) {
-        const $host = $('<div class="wf-report-survey"></div>');
-        if (surveyAvailable()) {
-            renderInto($host, createSurvey(report.form, true));
-        } else {
-            $host.append($('<pre class="small mb-0"></pre>').text(JSON.stringify(parse(report.form.dataJson, {}), null, 2)));
-        }
-        return $host;
-    }
-
-    /**
-     * "Processing details": every saved report the user may see, read-only, in the order first filled, so the page
-     * shows the application and everything recorded at later stages together. Earlier versions of a report (e.g.
-     * several objection rounds) open on demand.
-     */
-    /** Print / Download PDF of a saved report (its form's print settings allow it; urls: the panel's, without the entry). */
-    function printLinks(report, urls) {
-        const print = report.form && report.form.print;
-        if (!urls || !urls.print || !report.entryId || (print && print.enabled === false)) {
-            return null;
-        }
-        const entry = '&entryId=' + encodeURIComponent(report.entryId);
-        return $('<span class="small ms-2 text-nowrap"></span>').append(
-            $('<a target="_blank" rel="noopener"></a>').attr('href', urls.print + entry).append($('<i class="fa fa-print me-1"></i>'), document.createTextNode('Print')),
-            $('<span class="text-muted mx-1"></span>').text('·'),
-            $('<a></a>').attr('href', urls.pdf + entry).append($('<i class="fa fa-file-pdf me-1"></i>'), document.createTextNode('Download PDF')));
-    }
-
-    function mountReports(reports, $after, urls) {
-        $('#wfReports').remove();
-        if (!reports || !reports.length) {
-            return;
-        }
-        const $card = $('<div id="wfReports" class="card border-0 shadow-sm mt-3 wf-reports"></div>');
-        $card.append($('<div class="card-header bg-white d-flex align-items-center gap-2"></div>')
-            .append($('<i class="fa fa-layer-group text-primary"></i>'), $('<span class="fw-semibold"></span>').text('Processing details')));
-        const $body = $('<div class="card-body p-2 p-md-3"></div>').appendTo($card);
-
-        reports.forEach(function (report, i) {
-            const $section = $('<section class="wf-report"></section>').toggleClass('border-top pt-3 mt-3', i > 0);
-            $section.append($('<div class="fw-semibold"></div>').append($('<i class="fa fa-clipboard-check me-1 text-primary"></i>'),
-                document.createTextNode(report.form.title || 'Report')));
-            $section.append($('<div class="small text-muted mb-2"></div>').text(reportMeta(report)).append(printLinks(report, urls)));
-            $section.append(reportBody(report));
-
-            const earlier = report.earlier || [];
-            if (earlier.length) {
-                const $details = $('<details class="mt-2 small"></details>')
-                    .append($('<summary></summary>').text('Earlier versions (' + earlier.length + ')'));
-                $details.one('toggle', function () {
-                    earlier.forEach(function (old) {
-                        $details.append($('<div class="border-start ps-2 mt-2"></div>')
-                            .append($('<div class="text-muted mb-1"></div>').text(reportMeta(old)).append(printLinks(old, urls)), reportBody(old)));
-                    });
-                });
-                $section.append($details);
-            }
-            $body.append($section);
-        });
-        $card.insertAfter($after);
-    }
-
     window.WorkflowStageForm = {
-        mount: mount, open: open, check: check, answers: answers, title: title, view: view, mountReports: mountReports,
+        mount: mount, open: open, check: check, answers: answers, title: title, view: view,
         registerActionForms: registerActionForms, mountInDialog: mountInDialog, checkDialog: checkDialog, discardDrafts: discardDrafts
     };
 })(window, jQuery);

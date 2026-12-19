@@ -432,7 +432,7 @@
                         ? Api.formFields(state.fieldFormId).then(function (res) { return res.data || []; })
                         : Promise.resolve([]);
                 },
-                /** Fields of the report forms this workflow's steps use: { path: reports.<formId>.<name>, title, inputType }. */
+                /** Fields of the report forms this workflow's steps use: { path: reports.<formId>.<name>, title, inputType, type, choices, columns }. */
                 reportFields: function () {
                     const ids = [];
                     const add = function (id) {
@@ -452,7 +452,10 @@
                         return Promise.all(ids.map(function (id) {
                             return Api.formFields(id).then(function (r) {
                                 return (r.data || []).map(function (f) {
-                                    return { path: 'reports.' + id + '.' + f.name, title: (names[id] || 'Report') + ': ' + (f.title || f.name), inputType: f.inputType };
+                                    return {
+                                        path: 'reports.' + id + '.' + f.name, title: (names[id] || 'Report') + ': ' + (f.title || f.name), inputType: f.inputType,
+                                        type: f.type, choices: f.choices, columns: f.columns
+                                    };
                                 });
                             }, function () { return []; });
                         }));
@@ -495,6 +498,22 @@
                     const graph = toGraph();
                     const link = graph.connections.filter(function (c) { return c.from === wfId && c.output === output; })[0];
                     return link ? graph.nodes.filter(function (n) { return n.id === link.to; })[0] || null : null;
+                },
+                /** The step an output really leads to: past the Notify / Update Fields steps on the way (they still run). */
+                stepOf: function (output) {
+                    const graph = toGraph();
+                    let id = wfId;
+                    let key = output;
+                    for (let i = 0; i < graph.nodes.length; i++) {
+                        const link = graph.connections.filter(function (c) { return c.from === id && c.output === key; })[0];
+                        const next = link ? graph.nodes.filter(function (n) { return n.id === link.to; })[0] || null : null;
+                        if (!next || (next.type !== 'notify' && next.type !== 'updateFields')) {
+                            return next;
+                        }
+                        id = next.id;
+                        key = 'next';
+                    }
+                    return null;
                 },
                 update: function (mutate, options) {
                     mutate(node); // keep the drawer's copy current for subsequent edits

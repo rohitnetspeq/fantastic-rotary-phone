@@ -104,6 +104,41 @@ namespace ATOGRegistration.Workflow.Tests
             AssertError(Validate(json), "form a loop");
         }
 
+        private static string ButtonsWaiting(string forwardWaits, string reportWaits) => $$"""
+            {
+              "nodes": [
+                { "id": "t", "type": "applicationSubmitted", "name": "Start" },
+                { "id": "r", "type": "review", "name": "Verify", "params": { "assign": { "by": "role", "roles": ["Officer"] }, "actions": [
+                  { "key": "report", "kind": "stay", "label": "Submit report", "enabledWhen": {{reportWaits}} },
+                  { "key": "forward", "kind": "wired", "label": "Forward", "enabledWhen": {{forwardWaits}} } ] } },
+                { "id": "e", "type": "end", "name": "End", "params": { "outcome": "Approved" } }
+              ],
+              "connections": [ { "from": "t", "output": "next", "to": "r" }, { "from": "r", "output": "forward", "to": "e" } ]
+            }
+            """;
+
+        [Fact]
+        public void Buttons_waiting_for_each_other_are_an_error()
+        {
+            var forward = """{ "all": [ { "field": "actions.report", "op": "notEmpty" } ] }""";
+            Assert.DoesNotContain(Validate(ButtonsWaiting(forward, "null")).Issues, i => i.Message.Contains("wait for each other"));
+
+            var report = """{ "field": "actions.forward", "op": "eq", "value": true }""";
+            AssertError(Validate(ButtonsWaiting(forward, report)), "wait for each other");
+
+            // Either way round is fine when the wait is one of several alternatives
+            var reportOr = """{ "any": [ { "field": "actions.forward", "op": "notEmpty" }, { "field": "data.urgent", "op": "eq", "value": "yes" } ] }""";
+            Assert.DoesNotContain(Validate(ButtonsWaiting(forward, reportOr)).Issues, i => i.Message.Contains("wait for each other"));
+        }
+
+        [Fact]
+        public void A_button_checking_a_button_not_on_the_step_is_a_warning()
+        {
+            var forward = """{ "all": [ { "field": "actions.inspection", "op": "notEmpty" } ] }""";
+            Assert.Contains(Validate(ButtonsWaiting(forward, "null")).Issues, i => i.Severity == ValidationSeverity.Warning
+                && i.Message.Contains("'inspection', which is not on this step"));
+        }
+
         [Fact]
         public void Unknown_step_type_and_bad_json_are_reported()
         {

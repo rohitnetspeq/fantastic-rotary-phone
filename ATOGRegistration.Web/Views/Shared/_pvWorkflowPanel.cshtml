@@ -25,9 +25,7 @@
     @if (Model.Reports.Count > 0)
     {
         @* Saved report forms: workflow-panel.js shows them below the application as "Processing details" *@
-        <div class="d-none wf-reports-source" data-reports="@WorkflowHtml.ActionJson(Model.Reports)"
-             data-print-url="@Url.Action("PrintReport", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId })"
-             data-pdf-url="@Url.Action("ReportPdf", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId })"></div>
+        <div class="d-none wf-reports-source">@await Html.PartialAsync("~/Views/Shared/WorkflowReports/_pvWorkflowReports.cshtml", Model)</div>
     }
     @if (Model.StageForm != null)
     {
@@ -94,6 +92,12 @@
             }
             @foreach (var action in Model.Actions)
             {
+                if (action.SecondStepOf != null)
+                {
+                    @* The second step of a two-step button: opened from that button's dialog (workflow-panel.js) *@
+                    <span class="d-none wf-second-step" data-task-id="@Model.TaskId" data-action="@WorkflowHtml.ActionJson(action)"></span>
+                    continue;
+                }
                 @* A button that cannot be taken yet (documents to verify, a condition) is shown disabled with the reason *@
                 <button type="button" class="btn btn-sm @WorkflowHtml.ButtonCss(action) wf-panel-action"
                         data-task-id="@Model.TaskId" data-action="@WorkflowHtml.ActionJson(action)"
@@ -288,6 +292,10 @@
            in the application below (here only for a document the form does not show) and saves a change
            (/WorkflowTasks/CheckDocument) *@
         <div class="d-none wf-doc-checks-source" data-subject-id="@Model.SubjectId" data-checks="@WorkflowHtml.ActionJson(checks)"></div>
+        @if (!string.IsNullOrEmpty(checks.Notice))
+        {
+            <div class="alert alert-warning small py-2 px-3 mt-3 mb-0"><i class="fa fa-file-circle-exclamation me-1"></i>@checks.Notice</div>
+        }
         <div class="wf-doc-checks-fallback border rounded-2 p-2 mt-3 d-none">
             <div class="fw-semibold small mb-1"><i class="fa fa-file-circle-check me-1"></i>Documents to check</div>
             <div class="wf-doc-checks-fallback-list"></div>

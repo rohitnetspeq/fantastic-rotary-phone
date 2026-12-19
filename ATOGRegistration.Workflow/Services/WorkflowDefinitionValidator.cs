@@ -74,6 +74,8 @@ namespace ATOGRegistration.Workflow.Services
                 try
                 {
                     issues.AddRange(handler.Validate(node, workflow));
+                    ValidateButtonOrder(node, node.Type == NodeTypes.WaitForEvent
+                        ? WorkflowJson.ReadParams<WaitForEventParams>(node.Params).OfficerActions : handler.GetActions(node), issues);
                 }
                 catch (JsonException ex)
                 {
@@ -210,6 +212,78 @@ namespace ATOGRegistration.Workflow.Services
         }
 
         /// <summary>A loop made only of automatic steps would spin forever.</summary>
+        /// <summary>
+        /// Buttons that wait for other buttons of the step (actions.&lt;key&gt; in "Show only when" / "Enabled only when"):
+        /// a button that is not on the step is never taken, and buttons waiting for each other are never offered.
+        /// </summary>
+        private static void ValidateButtonOrder(WorkflowNode node, IReadOnlyList<ActionDefinition> actions, List<ValidationIssue> issues)
+        {
+            if (actions.Count == 0)
+                return;
+            var keys = actions.Select(a => a.Key).Where(k => !string.IsNullOrWhiteSpace(k)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var waits = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var action in actions.Where(a => !string.IsNullOrWhiteSpace(a.Key)))
+            {
+                var required = new List<string>();
+                var referenced = new List<string>();
+                foreach (var condition in new[] { action.Condition, action.EnabledWhen })
+                    CollectButtonWaits(condition, true, required, referenced);
+
+                foreach (var missing in referenced.Where(k => !keys.Contains(k)).Distinct(StringComparer.OrdinalIgnoreCase))
+                    issues.Add(ValidationIssue.Warning($"'{node.Name}': '{action.Label}' checks button '{missing}', which is not on this step "
+                        + "(removed or renamed?); it is never taken here.", node.Id));
+                waits[action.Key] = required.Where(keys.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            }
+
+            // A button waiting (directly or through others) for itself is never offered
+            var stuck = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var start in waits.Keys)
+            {
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var pending = new Stack<string>(waits[start]);
+                while (pending.Count > 0)
+                {
+                    var key = pending.Pop();
+                    if (string.Equals(key, start, StringComparison.OrdinalIgnoreCase))
+                    {
+                        stuck.Add(start);
+                        break;
+                    }
+                    if (seen.Add(key) && waits.TryGetValue(key, out var next))
+                        foreach (var k in next)
+                            pending.Push(k);
+                }
+            }
+            if (stuck.Count > 0)
+                issues.Add(ValidationIssue.Error($"'{node.Name}': these buttons wait for each other, so none of them is ever offered: "
+                    + string.Join(", ", actions.Where(a => stuck.Contains(a.Key)).Select(a => a.Label)) + ".", node.Id));
+        }
+
+        /// <summary>
+        /// Buttons a condition checks (actions.&lt;key&gt;); <paramref name="required"/>: those it cannot hold without
+        /// ("has a value" / = true, not inside an "any" group).
+        /// </summary>
+        private static void CollectButtonWaits(ConditionExpression? condition, bool mandatory, List<string> required, List<string> referenced)
+        {
+            if (condition == null)
+                return;
+            foreach (var child in condition.All ?? new())
+                CollectButtonWaits(child, mandatory, required, referenced);
+            foreach (var child in condition.Any ?? new())
+                CollectButtonWaits(child, mandatory && condition.Any!.Count == 1, required, referenced);
+
+            const string prefix = "actions.";
+            if (condition.Field?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) != true || condition.Field.Length == prefix.Length)
+                return;
+            var key = condition.Field[prefix.Length..];
+            referenced.Add(key);
+            var op = (condition.Op ?? "eq").Trim();
+            var taken = op == "notEmpty" || (op == "eq" && condition.Value is { } v
+                && (v.ValueKind == JsonValueKind.True || (v.ValueKind == JsonValueKind.String && string.Equals(v.GetString(), "true", StringComparison.OrdinalIgnoreCase))));
+            if (mandatory && taken)
+                required.Add(key);
+        }
+
         private static void ValidateAutomaticLoops(CompiledWorkflow workflow, List<ValidationIssue> issues)
         {
             var automatic = workflow.Nodes.Where(n => AutomaticTypes.Contains(n.Type)).Select(n => n.Id).ToHashSet();

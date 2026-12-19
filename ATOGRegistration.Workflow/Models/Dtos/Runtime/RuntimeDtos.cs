@@ -215,6 +215,13 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Runtime
     public class DocumentChecksDto
     {
         public bool CanCheck { get; set; }
+
+        /// <summary>
+        /// What the officer should know: pull the application before checking, or that the documents marked for
+        /// re-upload reach the applicant only with a return button (named). Null when there is nothing to say.
+        /// </summary>
+        public string? Notice { get; set; }
+
         public bool ProblemRemarksRequired { get; set; }
         public List<DocumentCheckStatus> Statuses { get; set; } = new();
         public List<DocumentCheckItemDto> Documents { get; set; } = new();
@@ -317,6 +324,18 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Runtime
         /// <summary>hidden | optional | required: a document the user attaches with the action.</summary>
         public string DocumentMode { get; set; } = FieldModes.Hidden;
         public string? DocumentLabel { get; set; }
+
+        /// <summary>A report form whose latest saved copy is offered for download above the upload box (to sign and upload back).</summary>
+        public string? DocumentReportFormId { get; set; }
+
+        /// <summary>Two-step button: the button its dialog goes on to once its form is saved (not offered on its own).</summary>
+        public string? ThenAction { get; set; }
+
+        /// <summary>This button is the second step of that button (not shown on its own).</summary>
+        public string? SecondStepOf { get; set; }
+
+        /// <summary>The button's own form has been saved on this application (a two-step button opens at its second step).</summary>
+        public bool OwnFormSaved { get; set; }
 
         /// <summary>For "Change jurisdiction": the levels it may change (top first), with the current values.</summary>
         public List<TransferLevelDto> TransferLevels { get; set; } = new();

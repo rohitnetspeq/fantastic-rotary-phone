@@ -248,6 +248,9 @@ namespace ATOGRegistration.Workflow.Services
                 run.Instance.CurrentNodeName = node.Name;
                 if (IsOfficerStep(node) && !run.State.Visited.Contains(node.Id))
                     run.State.Visited.Add(node.Id);
+                // Buttons taken here on an earlier visit count no more (actions.<key>)
+                foreach (var key in run.State.TakenActions.Where(t => t.Value.NodeId == node.Id).Select(t => t.Key).ToList())
+                    run.State.TakenActions.Remove(key);
 
                 var result = await handler.EnterAsync(new NodeExecutionContext(this, run, node, preferredAssigneeId, cancellationToken));
 
@@ -274,9 +277,9 @@ namespace ATOGRegistration.Workflow.Services
                     default:
                         nodeId = run.Workflow.FindTarget(node.Id, result.Output!)
                             ?? throw new WorkflowException(WorkflowErrorCode.InvalidState, $"Step '{node.Name}' has no connection for output '{result.Output}'.");
-                        // A Condition only routes: a resubmission sent through one still prefers the officer who returned
-                        // it (used only if they are eligible at the step it picks)
-                        if (node.Type != NodeTypes.Condition)
+                        // A Condition only routes, and Notify / Update Fields only run on the way: the officer picked for
+                        // the next step, or who returned a resubmission, is still preferred (used only if eligible there)
+                        if (node.Type is not (NodeTypes.Condition or NodeTypes.Notify or NodeTypes.UpdateFields))
                             preferredAssigneeId = null;
                         break;
                 }

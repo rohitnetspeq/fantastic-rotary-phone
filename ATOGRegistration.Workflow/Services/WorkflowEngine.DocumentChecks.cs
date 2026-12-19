@@ -28,6 +28,9 @@ namespace ATOGRegistration.Workflow.Services
                     : null;
                 if (settings == null)
                     throw new WorkflowException(WorkflowErrorCode.Validation, "This step does not check documents.");
+                // On a step officers pull from, checking would otherwise take the application from the pool unseen
+                if (WorkflowActionCatalog.NeedsPull(task, node))
+                    throw new WorkflowException(WorkflowErrorCode.InvalidState, "Pull the application first to check its documents.");
                 await AuthorizeAsync(task, run, actor, cancellationToken);
 
                 var documents = await DocumentsAsync(run, node, settings, cancellationToken);
@@ -69,12 +72,15 @@ namespace ATOGRegistration.Workflow.Services
             });
 
         /// <summary>
-        /// A button that needs every document verified, or sends back the documents marked: checked before it is taken.
-        /// The documents to send back go to <see cref="RunContext.ReturnDocumentFields"/> and their problems into the remarks.
+        /// A button that needs every document verified: checked before it is taken. Any return or hold (other than for
+        /// the payment only) sends back the documents marked with a problem, whether or not the button says so: they go
+        /// to <see cref="RunContext.ReturnDocumentFields"/> and their problems into the remarks. A button with
+        /// <see cref="ActionDefinition.ReturnCheckedDocuments"/> needs at least one marked.
         /// </summary>
         private async Task ApplyDocumentRulesAsync(RunContext run, WorkflowNode node, ActionDefinition action, ExecuteActionRequest request, CancellationToken cancellationToken)
         {
-            if (!action.RequireDocumentsVerified && !action.ReturnCheckedDocuments)
+            var returns = WorkflowActionCatalog.SendsBackDocuments(action);
+            if (!action.RequireDocumentsVerified && !returns)
                 return;
             var settings = node.Type == NodeTypes.Review ? WorkflowJson.ReadParams<ReviewParams>(node.Params).DocumentChecks : null;
             if (settings == null)
@@ -84,11 +90,15 @@ namespace ATOGRegistration.Workflow.Services
             if (action.RequireDocumentsVerified && WorkflowDocumentChecks.NotVerified(documents) is { } open)
                 throw new WorkflowException(WorkflowErrorCode.Validation, open);
 
-            if (action.ReturnCheckedDocuments && action.Kind is ActionKinds.Applicant or ActionKinds.Hold)
+            if (returns)
             {
                 var problems = documents.Where(d => d.Status != null && !d.Ok).ToList();
                 if (problems.Count == 0)
-                    throw new WorkflowException(WorkflowErrorCode.Validation, "Mark the documents that need replacing (a status that is not Verified) before sending them back.");
+                {
+                    if (action.ReturnCheckedDocuments)
+                        throw new WorkflowException(WorkflowErrorCode.Validation, "Mark the documents that need replacing (a status that is not Verified) before sending them back.");
+                    return;
+                }
                 run.ReturnDocumentFields = problems.Select(d => d.Field).ToList();
                 var lines = WorkflowDocumentChecks.ProblemLines(problems);
                 request.Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? lines : request.Remarks.Trim() + "\n" + lines;

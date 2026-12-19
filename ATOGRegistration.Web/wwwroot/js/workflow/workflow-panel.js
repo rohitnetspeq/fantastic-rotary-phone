@@ -95,14 +95,14 @@
 
         /** Saved report forms, read-only below the application (above the step's form to fill, if any). */
         function mountReports() {
+            // Rendered by the panel (_pvWorkflowReports); moved below the application
             const $source = $panel.find('.wf-reports-source');
-            if (!window.WorkflowStageForm) {
-                return;
-            }
             const after = $panel.data('stage-form-after');
             const $after = after && $(after).length ? $(after).last() : $panel;
-            WorkflowStageForm.mountReports($source.length ? $source.data('reports') : [], $after,
-                { print: $source.data('print-url'), pdf: $source.data('pdf-url') });
+            $('#wfReports').remove();
+            if ($source.children().length) {
+                $source.children().first().attr('id', 'wfReports').insertAfter($after);
+            }
         }
 
         $(document).on('click', '#wfPanel .wf-stage-form-view', function () {
@@ -188,7 +188,8 @@
                     $('<input type="text" class="form-control form-control-sm wf-doc-remarks" maxlength="1000" />')
                         .val(isProblem ? (doc.remarks || '') : '')
                         .attr('placeholder', 'What is wrong with this document? The applicant is told.'),
-                    $('<button type="button" class="btn btn-sm btn-danger text-nowrap wf-doc-reupload-save">Send for re-upload</button>'));
+                    // Only marks it: the step's return button sends the marked documents to the applicant
+                    $('<button type="button" class="btn btn-sm btn-danger text-nowrap wf-doc-reupload-save">Mark for re-upload</button>'));
             } else if (doc.remarks) {
                 $problem.append($('<span class="small"></span>').text(doc.remarks));
             }
@@ -606,16 +607,68 @@
                 window.location.href = WA.pageUrl(action, { subjectId: subjectId, formId: $panel.data('form-id') });
                 return;
             }
-            WA.open({
+            const options = {
                 subjectId: subjectId,
                 taskId: $button.data('task-id'),
                 action: action,
                 mode: $button.data('mode') || (['endAction', 'recall', 'reassign', 'takeBack'].indexOf(action.kind) >= 0 ? action.kind : 'action'),
                 formId: $panel.data('form-id'),
-                // The page's own status (header badge, legacy fields) changed too: reload it
-                onDone: function () { setTimeout(function () { window.location.reload(); }, 700); }
-            });
+                onDone: reloadPage
+            };
+            const $second = action.thenAction
+                ? $panel.find('.wf-second-step').filter(function () { return $(this).data('action').key === action.thenAction; }).first()
+                : $();
+            if (!$second.length) {
+                WA.open(options);
+                return;
+            }
+            twoSteps(options, $second.data('action'), $second.data('task-id'));
         });
+
+        // The page's own status (header badge, legacy fields) changed too: reload it
+        function reloadPage() { setTimeout(function () { window.location.reload(); }, 700); }
+
+        /**
+         * A two-step button: step 1 saves its own form (e.g. the plot-wise verification), step 2 is the other button
+         * (download the saved form, upload the signed copy with remarks). Once the form is saved, the button opens at
+         * step 2, with a link back to change the form.
+         */
+        function twoSteps(options, second, secondTaskId) {
+            const first = options.action;
+            const firstTitle = first.formTitle || first.label;
+            const steps = [firstTitle, second.label];
+            const openFirst = function () {
+                WA.open($.extend({}, options, {
+                    step: { index: 1, names: steps, submitText: 'Save and continue' },
+                    onDone: function () { afterClose(openSecond); }
+                }));
+            };
+            const openSecond = function () {
+                WA.open($.extend({}, options, {
+                    taskId: secondTaskId,
+                    action: second,
+                    step: { index: 2, names: steps, backText: 'Change the ' + firstTitle, back: function () { afterClose(openFirst); } },
+                    onDone: reloadPage,
+                    // The form was saved: the page shows it even when step 2 is left for later
+                    onClose: reloadPage
+                }));
+            };
+            if (first.ownFormSaved) {
+                openSecond();
+            } else {
+                openFirst();
+            }
+        }
+
+        /** Runs next once the action dialog has finished closing (it is reused by the next step). */
+        function afterClose(next) {
+            const $modal = $('#wfActionModal');
+            if ($modal.is(':visible')) {
+                $modal.one('hidden.bs.modal', next);
+            } else {
+                next();
+            }
+        }
 
         load();
     });

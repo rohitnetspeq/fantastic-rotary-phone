@@ -315,6 +315,8 @@
 .wf-item-key { font-size: .7rem; color: var(--wf-muted); }
 .wf-rule-row { display: grid; grid-template-columns: 1fr 88px 1fr 28px; gap: 4px; margin-bottom: 4px; align-items: start; }
 .wf-rule-row > * { min-width: 0; }
+/* A list question's measure (number of rows, a column's total…) and row filters, under its rule */
+.wf-rule-more { grid-column: 1 / -1; padding: 4px 0 4px 10px; border-left: 2px solid var(--bs-border-color, #dee2e6); }
 .wf-empty { font-size: .85rem; color: var(--wf-muted); }
 
 .wf-timeline { list-style: none; padding: 0; margin: 0; }
@@ -516,3 +518,66 @@
 .wf-doc-strip.is-ok { border-style: solid; border-color: #86efac; background: #f0fdf4; }
 .wf-doc-strip.is-problem { border-style: solid; border-color: #fca5a5; background: #fef2f2; }
 .wf-doc-checks-fallback .wf-doc-strip + .wf-doc-strip { margin-top: .5rem; }
+
+/* ---- Processing details: saved reports on the application page (_pvWorkflowReports). Flat sections, no nested boxes. */
+.wf-rs + .wf-rs { border-top: 1px solid var(--wf-border); }
+.wf-rs-head {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem;
+    padding: .75rem 1rem; cursor: pointer; list-style: none;
+}
+.wf-rs-head::-webkit-details-marker { display: none; }
+.wf-rs-head:hover { background: var(--wf-canvas-bg); }
+.wf-rs-caret { font-size: .7rem; color: var(--wf-muted); transition: transform .15s ease; width: .75rem; }
+.wf-rs[open] > .wf-rs-head .wf-rs-caret { transform: rotate(90deg); }
+.wf-rs-title { font-weight: 600; }
+.wf-rs-meta { font-size: .8rem; color: var(--wf-muted); }
+.wf-rs-links { margin-left: auto; font-size: .8rem; white-space: nowrap; display: inline-flex; gap: .75rem; }
+.wf-rs-body { padding: 0 1rem 1rem 2.5rem; }
+.wf-rs-page { font-weight: 600; font-size: .875rem; color: var(--wf-accent); margin: .75rem 0 .5rem; }
+.wf-rs-heading {
+    font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--wf-muted);
+    margin: 1rem 0 .5rem; padding-bottom: .25rem; border-bottom: 1px solid var(--wf-border);
+}
+.wf-rs-body > .wf-rs-heading:first-child { margin-top: .25rem; }
+.wf-rs-count {
+    display: inline-block; min-width: 1.25rem; padding: 0 .35rem; margin-left: .25rem; border-radius: 1rem;
+    background: var(--wf-accent-soft); color: var(--wf-accent); text-align: center; letter-spacing: 0;
+}
+.wf-rs-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .75rem 1.5rem; margin: 0 0 .75rem;
+}
+.wf-rs-pair { min-width: 0; }
+.wf-rs-wide { grid-column: 1 / -1; }
+.wf-rs-grid dt { font-size: .75rem; font-weight: 500; color: var(--wf-muted); margin-bottom: .125rem; }
+.wf-rs-grid dd { margin: 0; font-size: .875rem; overflow-wrap: anywhere; }
+.wf-rs-text { white-space: pre-line; }
+.wf-rs-empty { color: var(--wf-muted); }
+.wf-rs-file { display: inline-block; margin-right: .75rem; }
+.wf-rs-signature { max-height: 56px; max-width: 100%; }
+.wf-rs-table { font-size: .8125rem; margin-bottom: .75rem; }
+.wf-rs-table th { background: var(--wf-canvas-bg); color: var(--wf-muted); font-weight: 600; white-space: nowrap; }
+.wf-rs-table td { vertical-align: top; }
+.wf-rs-index { width: 2.5rem; color: var(--wf-muted); }
+.wf-rs-entry + .wf-rs-entry { margin-top: .75rem; }
+.wf-rs-entry-title { font-size: .8rem; font-weight: 600; margin-bottom: .375rem; }
+.wf-rs-earlier > summary { font-size: .8rem; color: var(--wf-accent); cursor: pointer; }
+.wf-rs-version { border-left: 2px solid var(--wf-border); padding-left: .75rem; margin-top: .75rem; }
+@media (max-width: 575.98px) {
+    .wf-rs-body { padding-left: 1rem; }
+    .wf-rs-links { margin-left: 0; }
+}
+
+/* ---- Two-step button dialog (workflow-actions.js stepper): 1 Verification form › 2 Forward signed copy */
+.wf-steps {
+    display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; list-style: none; margin: 0; padding: .625rem 1rem;
+    border-bottom: 1px solid var(--wf-border); background: var(--wf-canvas-bg); font-size: .8125rem; color: var(--wf-muted);
+}
+.wf-steps li { display: inline-flex; align-items: center; gap: .5rem; }
+.wf-steps li + li::before { content: "\203A"; margin-right: .75rem; color: var(--wf-border); font-size: 1rem; }
+.wf-step-no {
+    display: inline-flex; align-items: center; justify-content: center; width: 1.375rem; height: 1.375rem; border-radius: 50%;
+    border: 1px solid var(--wf-border); background: var(--wf-card-bg); font-size: .75rem; font-weight: 600;
+}
+.wf-steps li.active { color: var(--wf-accent); font-weight: 600; }
+.wf-steps li.active .wf-step-no { background: var(--wf-accent); border-color: var(--wf-accent); color: #fff; }
+.wf-steps li.done .wf-step-no { background: var(--wf-accent-soft); border-color: var(--wf-accent-soft); color: var(--wf-accent); }

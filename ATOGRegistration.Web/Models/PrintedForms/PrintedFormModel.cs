@@ -76,6 +76,9 @@ namespace ATOGRegistration.Web.Models.PrintedForms
         /// <summary>Answer: names of uploaded files.</summary>
         public List<string> Files { get; set; } = new();
 
+        /// <summary>Answer: where each file opens on screen (same order as <see cref="Files"/>; null: not linkable).</summary>
+        public List<string?> FileUrls { get; set; } = new();
+
         /// <summary>Group: its questions.</summary>
         public List<PrintedItem> Children { get; set; } = new();
 

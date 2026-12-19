@@ -18,6 +18,9 @@ namespace ATOGRegistration.Web.Services.PrintedForms
     public interface IPrintedFormBuilder
     {
         Task<PrintedFormModel> BuildAsync(string title, string schemaJson, string? dataJson, FormPrintSettingsDto settings);
+
+        /// <summary>Just the answers, one section per page (no branding): e.g. a saved report shown on the application page.</summary>
+        Task<List<PrintedSection>> BuildSectionsAsync(string schemaJson, string? dataJson, bool showPageTitles = true, bool showUnanswered = false);
     }
 
     public class PrintedFormBuilder : IPrintedFormBuilder
@@ -46,6 +49,13 @@ namespace ATOGRegistration.Web.Services.PrintedForms
             if (model.Branding.HasLogo && await _branding.GetLogoAsync() is { Content.Length: > 0 } logo)
                 model.LogoDataUri = $"data:{logo.ContentType};base64,{Convert.ToBase64String(logo.Content)}";
 
+            model.Pages = await BuildSectionsAsync(schemaJson, dataJson, settings.ShowPageTitles, settings.ShowUnanswered);
+            return model;
+        }
+
+        public async Task<List<PrintedSection>> BuildSectionsAsync(string schemaJson, string? dataJson, bool showPageTitles = true, bool showUnanswered = false)
+        {
+            var sections = new List<PrintedSection>();
             var schema = ParseObject(schemaJson);
             var data = ParseObject(dataJson);
             var walk = new Walk();
@@ -56,22 +66,22 @@ namespace ATOGRegistration.Web.Services.PrintedForms
             {
                 if (IsHidden(page))
                     continue;
-                model.Pages.Add(new PrintedSection
+                sections.Add(new PrintedSection
                 {
-                    Title = settings.ShowPageTitles ? Text(page["title"]) : null,
+                    Title = showPageTitles ? Text(page["title"]) : null,
                     Items = Elements(page["elements"] as JsonArray, data, walk)
                 });
             }
 
             await ApplyMasterNamesAsync(walk);
 
-            if (!settings.ShowUnanswered)
+            if (!showUnanswered)
             {
-                foreach (var page in model.Pages)
+                foreach (var page in sections)
                     Prune(page.Items);
-                model.Pages.RemoveAll(p => p.Items.Count == 0);
+                sections.RemoveAll(p => p.Items.Count == 0);
             }
-            return model;
+            return sections;
         }
 
         // ------------------------------------------------------------------ elements
@@ -216,7 +226,12 @@ namespace ATOGRegistration.Web.Services.PrintedForms
 
                 case "file":
                     foreach (var file in value is JsonArray files ? files : new JsonArray(value.DeepClone()))
+                    {
                         item.Files.Add(file is JsonObject f ? Str(f["name"]) ?? "File" : "File");
+                        // Where it can be opened on screen (an uploaded file's address; not embedded content)
+                        var content = file is JsonObject withContent ? Str(withContent["content"]) : null;
+                        item.FileUrls.Add(content != null && (content.StartsWith('/') || content.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) ? content : null);
+                    }
                     return item;
 
                 case "signaturepad":

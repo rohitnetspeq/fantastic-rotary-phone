@@ -12,7 +12,8 @@ namespace ATOGRegistration.Workflow.Services
     /// "instance.*", "vars.*", "events.*" (events the web application reported, e.g. events.payment) and "applicant.*"
     /// (the applicant's posting: unit, parentUnit, designation, designationLevel…), "jurisdiction.&lt;level code&gt;" (the
     /// application's value of each level, as the form holds it, and jurisdiction.&lt;code&gt;Name) and "reports.&lt;formId&gt;.*" (the latest
-    /// answers of the report forms officers saved). Shared by step conditions and action visibility so both see the same
+    /// answers of the report forms officers saved) and "actions.&lt;key&gt;" (buttons taken at the current step since it
+    /// was entered). Shared by step conditions and action visibility so both see the same
     /// values.
     /// </summary>
     internal static class WorkflowConditionContext
@@ -49,7 +50,8 @@ namespace ATOGRegistration.Workflow.Services
                 ["events"] = Events(state),
                 ["applicant"] = applicant?.DeepClone() ?? new JsonObject(),
                 ["jurisdiction"] = jurisdiction?.DeepClone() ?? new JsonObject(),
-                ["reports"] = JsonSerializer.SerializeToNode(state.Reports)
+                ["reports"] = JsonSerializer.SerializeToNode(state.Reports),
+                ["actions"] = TakenActions(state)
             };
             return JsonSerializer.SerializeToElement(context);
         }
@@ -60,6 +62,15 @@ namespace ATOGRegistration.Workflow.Services
 
         public static bool IsEmpty(ConditionExpression? c) =>
             c == null || (c.All == null && c.Any == null && string.IsNullOrWhiteSpace(c.Field));
+
+        /// <summary>actions.&lt;key&gt; = true for every button taken at the step the application is at (since it arrived).</summary>
+        private static JsonObject TakenActions(WorkflowState state)
+        {
+            var actions = new JsonObject();
+            foreach (var key in state.TakenActions.Keys)
+                actions[key] = true;
+            return actions;
+        }
 
         /// <summary>events.&lt;key&gt; = true for every event reported on the application.</summary>
         private static JsonObject Events(WorkflowState state)

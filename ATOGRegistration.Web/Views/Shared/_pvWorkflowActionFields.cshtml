@@ -224,6 +224,26 @@ else if (isGenerate)
                 <span class="text-danger">*</span>
             }
         </label>
+        @if (Model.DocumentReportEntryId is { } reportEntryId)
+        {
+            @* The saved report to sign and upload back (Admin → Workflows → the button's "Download first") *@
+            <div class="alert alert-light border small py-2 mb-2">
+                @if (Model.DocumentReportPrintable)
+                {
+                    <a href="@Url.Action("ReportPdf", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId, entryId = reportEntryId })" class="fw-semibold">
+                        <i class="fa fa-file-pdf me-1"></i>Download @Model.DocumentReportTitle (PDF)
+                    </a>
+                    <a href="@Url.Action("PrintReport", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId, entryId = reportEntryId })" target="_blank" rel="noopener" class="ms-3">
+                        <i class="fa fa-print me-1"></i>Print
+                    </a>
+                    <div class="text-muted mt-1">Sign it, then upload the signed copy below.</div>
+                }
+                else
+                {
+                    <span class="text-muted">@Model.DocumentReportTitle cannot be downloaded: turn on printing for its form in Admin → Workflows → Report forms.</span>
+                }
+            </div>
+        }
         @if (documentRequired)
         {
             <input asp-for="Document" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"

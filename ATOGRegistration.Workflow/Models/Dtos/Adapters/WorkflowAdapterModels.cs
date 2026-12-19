@@ -142,6 +142,12 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Adapters
         /// leave it empty.
         /// </summary>
         public IReadOnlyList<FormFieldInfo> Columns { get; set; } = Array.Empty<FormFieldInfo>();
+
+        /// <summary>
+        /// For matrices with fixed rows (matrix, matrixdropdown): the rows, whose answers are data.&lt;name&gt;.&lt;row&gt;
+        /// (.&lt;column&gt;). Empty otherwise.
+        /// </summary>
+        public IReadOnlyList<LookupItem> Rows { get; set; } = Array.Empty<LookupItem>();
     }
 
     /// <summary>Field (column) types a field update can target.</summary>

@@ -212,6 +212,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                     panel.DocumentChecks = new WorkflowDocumentChecksDto
                     {
                         CanCheck = checks.CanCheck,
+                        Notice = checks.Notice,
                         ProblemRemarksRequired = checks.ProblemRemarksRequired,
                         Statuses = checks.Statuses.Select(s => new WorkflowDocumentStatusDto { Key = s.Key, Label = s.Label, Ok = s.Ok }).ToList(),
                         Documents = checks.Documents.Select(d => new WorkflowDocumentCheckDto
@@ -534,6 +535,10 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             RemarksMode = a.RemarksMode,
             DocumentMode = a.DocumentMode,
             DocumentLabel = a.DocumentLabel,
+            DocumentReportFormId = a.DocumentReportFormId,
+            ThenAction = a.ThenAction,
+            SecondStepOf = a.SecondStepOf,
+            OwnFormSaved = a.OwnFormSaved,
             TransferLevels = a.TransferLevels.Select(l => new WorkflowTransferLevelDto
             {
                 Code = l.Code, Name = l.Name, ParentCode = l.ParentCode, ParentCurrentValue = l.ParentCurrentValue,
