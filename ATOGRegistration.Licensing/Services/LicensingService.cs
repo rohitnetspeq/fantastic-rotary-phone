@@ -176,6 +176,7 @@ namespace ATOGRegistration.Licensing.Services
                     : LicenceRules.PageSizes.First(p => string.Equals(p, request.DocumentPageSize.Trim(), StringComparison.OrdinalIgnoreCase));
                 settings.DocumentLandscape = request.DocumentLandscape;
                 settings.DocumentLabel = string.IsNullOrWhiteSpace(request.DocumentLabel) ? null : request.DocumentLabel.Trim();
+                settings.ApplicantCanDownload = request.ApplicantCanDownload;
                 settings.IssueActionKey = request.IssueOn == LicenceIssueOn.Action ? request.IssueActionKey!.Trim() : null;
                 settings.TemplateCode = string.IsNullOrWhiteSpace(request.TemplateCode) ? null : request.TemplateCode.Trim();
                 settings.VariantsJson = DocumentIssuingService.WriteVariants(request.Variants);
@@ -902,6 +903,7 @@ namespace ATOGRegistration.Licensing.Services
             DocumentPageSize = s.DocumentPageSize,
             DocumentLandscape = s.DocumentLandscape,
             DocumentLabel = s.DocumentLabel,
+            ApplicantCanDownload = s.ApplicantCanDownload,
             IssueActionKey = s.IssueActionKey,
             TemplateCode = s.TemplateCode,
             Variants = DocumentIssuingService.Read<List<DocumentVariant>>(s.VariantsJson) ?? new(),

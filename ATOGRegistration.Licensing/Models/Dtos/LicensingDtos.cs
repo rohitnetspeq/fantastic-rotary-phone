@@ -103,6 +103,9 @@ namespace ATOGRegistration.Licensing.Models.Dtos
         public bool DocumentLandscape { get; set; }
         public string? DocumentLabel { get; set; }
 
+        /// <summary>The holder may download the document (otherwise officers of the application and administrators only).</summary>
+        public bool ApplicantCanDownload { get; set; } = true;
+
         /// <summary>Action: the workflow button that records the licence.</summary>
         public string? IssueActionKey { get; set; }
 

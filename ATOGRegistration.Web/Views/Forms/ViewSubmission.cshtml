@@ -132,7 +132,7 @@
                             @* The licence and other documents issued for it, as on its applications list row (kept out of the
                                legacy block, which the workflow panel hides) *@
                             @{
-                                var issued = Model.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false } ? Model.Licence : null;
+                                var issued = Model.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false, CanDownload: true } ? Model.Licence : null;
                             }
                             @if (issued != null || Model.Documents.Count > 0)
                             {

@@ -510,6 +510,13 @@
                         <label class="form-label" for="licDocLabel">Download button</label>
                         <input class="form-control" id="licDocLabel" maxlength="100" placeholder="Download trade licence" />
                     </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="licApplicantDownload" checked />
+                            <label class="form-check-label" for="licApplicantDownload">The applicant may download it</label>
+                        </div>
+                        <div class="form-text">Unticked: only officers of the application and administrators download it (e.g. the certificate is handed over at the office). The holder still sees the number and validity, and can renew.</div>
+                    </div>
 
                     <div class="col-12">
                         <div class="form-check form-switch">
@@ -749,7 +756,7 @@
                         <label class="form-label fw-semibold" for="tplBody">Body (HTML with placeholders)</label>
                         <textarea class="form-control font-monospace small" id="tplBody" rows="22" spellcheck="false" required></textarea>
                         <div class="form-text">
-                            {{ data.question }} prints an answer; {{ data.date | day }}, {{ total | money }}, {{ total | rupees_in_words }};
+                            {{ data.question }} prints an answer; {{ data.district | label }} a choice's text; {{ data.date | day }}, {{ total | money }}, {{ total | rupees_in_words }};
                             {% if data.type == "NEC" %}…{% else %}…{% endif %}; {% for row in data.plots %}…{% endfor %}.
                             Use tables for layout (the PDF tool is an older browser). See docs/licensing_module.md (Templates).
                         </div>

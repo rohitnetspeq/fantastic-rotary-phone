@@ -91,5 +91,8 @@ namespace ATOGRegistration.Application.DTOs
 
         /// <summary>The download button's text (the service's document settings); the document is Certificates/Download/{LicenceId}.</summary>
         public string DocumentLabel { get; set; } = "Download";
+
+        /// <summary>The user may download the document: not the holder when the service's rules keep it to officers.</summary>
+        public bool CanDownload { get; set; } = true;
     }
 }

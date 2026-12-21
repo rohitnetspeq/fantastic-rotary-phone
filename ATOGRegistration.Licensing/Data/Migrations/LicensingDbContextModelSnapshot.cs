@@ -438,6 +438,11 @@ namespace ATOGRegistration.Licensing.Data.Migrations
                     b.Property<bool>("AmendmentsAllowed")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("ApplicantCanDownload")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("CarriedValuesJson")
                         .HasColumnType("nvarchar(max)");
 

@@ -25,6 +25,12 @@ namespace ATOGRegistration.Licensing.Services
     /// </summary>
     public static class DocumentModel
     {
+        /// <summary>
+        /// Where an answer's text is kept beside it (snapshot "labels", see the label filter): each object of answers,
+        /// also a row of a list, holds its questions' texts under this name.
+        /// </summary>
+        public const string LabelsKey = "__labels";
+
         /// <summary>Filled in by the host when it shows the page: the QR code image and the verification address.</summary>
         public const string QrPlaceholder = "__DOC_QR__";
         public const string VerifyUrlPlaceholder = "__DOC_VERIFY_URL__";
@@ -32,9 +38,11 @@ namespace ATOGRegistration.Licensing.Services
         public static JsonObject Build(string? snapshotJson, DocumentHeader? licence, DocumentHeader? document)
         {
             var snapshot = Parse(snapshotJson);
+            var data = Copy(snapshot["data"]) ?? new JsonObject();
+            AttachLabels(data, snapshot["labels"]);
             var model = new JsonObject
             {
-                ["data"] = Copy(snapshot["data"]) ?? new JsonObject(),
+                ["data"] = data,
                 ["application"] = new JsonObject
                 {
                     ["number"] = Copy(snapshot["applicationNumber"]),
@@ -51,14 +59,17 @@ namespace ATOGRegistration.Licensing.Services
             // Officer reports, by form id and by name
             var reports = new JsonObject();
             var titles = snapshot["reportTitles"] as JsonObject;
+            var reportLabels = snapshot["reportLabels"] as JsonObject;
             if (snapshot["reports"] is JsonObject saved)
             {
                 foreach (var (formId, answers) in saved)
                 {
-                    reports[formId] = Copy(answers);
+                    var labelled = Copy(answers);
+                    AttachLabels(labelled, reportLabels?[formId]);
+                    reports[formId] = labelled;
                     var alias = Slug(titles?[formId]?.GetValue<string>());
                     if (alias.Length > 0 && !saved.ContainsKey(alias) && !reports.ContainsKey(alias))
-                        reports[alias] = Copy(answers);
+                        reports[alias] = Copy(labelled);
                 }
             }
             model["reports"] = reports;
@@ -153,6 +164,24 @@ namespace ATOGRegistration.Licensing.Services
             ["earlier_number"] = header.EarlierNumber,
             ["values"] = header.Values?.DeepClone() ?? new JsonObject()
         };
+
+        /// <summary>Puts each object's texts beside its answers, down into rows (dynamic panels, matrices).</summary>
+        private static void AttachLabels(JsonNode? answers, JsonNode? labels)
+        {
+            switch (answers, labels)
+            {
+                case (JsonObject obj, JsonObject texts):
+                    obj[LabelsKey] = texts.DeepClone();
+                    foreach (var (key, nested) in texts)
+                        if (nested is JsonObject or JsonArray && obj[key] is { } inner)
+                            AttachLabels(inner, nested);
+                    break;
+                case (JsonArray rows, JsonArray rowTexts):
+                    for (var i = 0; i < rows.Count && i < rowTexts.Count; i++)
+                        AttachLabels(rows[i], rowTexts[i]);
+                    break;
+            }
+        }
 
         private static JsonNode? Copy(JsonNode? node) => node?.DeepClone();
 

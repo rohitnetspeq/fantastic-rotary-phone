@@ -128,7 +128,7 @@ else if (offersActions && (wf!.Actions.Count > 0 || showGenerate))
     </button>
 }
 
-@if (app.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false } issued)
+@if (app.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false, CanDownload: true } issued)
 {
     @* The licence / certificate of this application: the service's own document (Admin → Licences → Document) *@
     <a class="btn btn-sm btn-outline-success" href="/Certificates/Download/@issued.LicenceId" target="_blank" rel="noopener"

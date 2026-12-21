@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ATOGRegistration.Application.Interfaces.Master;
 using ATOGRegistration.Infrastructure.Data;
 using ATOGRegistration.Payment.Interfaces;
 using ATOGRegistration.Payment.Models.Enums;
@@ -15,7 +16,8 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
     /// What a licence / certificate prints, fixed when it is recorded (utblLicLicences.SnapshotJson), the same for every
     /// service: the application (number, type, submitted on), the form's answers (data), the officers' actions
     /// (approvals: action, officer, when, remarks), the fees paid (purpose, amount, when, how, reference) and the latest
-    /// answers of each officer report form (reports: form id → answers; reportTitles: form id → name). Each service's
+    /// answers of each officer report form (reports: form id → answers; reportTitles: form id → name), and the texts
+    /// of choice answers as the forms showed them (labels, reportLabels: AnswerLabels, for "| label"). Each service's
     /// document view or template picks what it prints from it.
     /// </summary>
     public class LicenceSnapshotBuilder
@@ -38,10 +40,10 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
                 .Where(a => a.Id == subjectId)
                 .Select(a => new { a.ApplicationNumber, a.ApplicationType, a.SubmittedOn, a.Name })
                 .FirstOrDefaultAsync(cancellationToken);
-            var dataJson = await _dbContext.utblFormBuilderFormSubmissions.AsNoTracking()
+            var submission = await _dbContext.utblFormBuilderFormSubmissions.AsNoTracking()
                 .Where(s => s.ApplicationId == subjectId)
                 .OrderByDescending(s => s.LastModifiedOn ?? s.SubmittedOn)
-                .Select(s => s.DataJson)
+                .Select(s => new { s.DataJson, s.FormDefinitionId })
                 .FirstOrDefaultAsync(cancellationToken);
 
             var timeline = await _workflow.GetTimelineAsync(subjectId, cancellationToken);
@@ -82,12 +84,26 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
                 if (!string.IsNullOrWhiteSpace(entry.StageForm.Title))
                     reportTitles[entry.StageForm.FormId] = entry.StageForm.Title;
             }
-            // Untitled at the step: the form's own name (templates read reports.<name>)
-            var untitled = reports.Select(r => r.Key).Where(id => !reportTitles.ContainsKey(id)).ToList();
-            if (untitled.Count > 0)
-                foreach (var form in await _dbContext.utblFormBuilderFormDefinitions.AsNoTracking()
-                             .Where(f => untitled.Contains(f.Id)).Select(f => new { f.Id, f.Name }).ToListAsync(cancellationToken))
-                    reportTitles[form.Id] = form.Name;
+            // The forms' questions (choice texts) and, untitled at the step, a report form's own name (templates read reports.<name>)
+            var formIds = reports.Select(r => r.Key).ToList();
+            if (!string.IsNullOrEmpty(submission?.FormDefinitionId))
+                formIds.Add(submission.FormDefinitionId);
+            var forms = formIds.Count == 0 ? new Dictionary<string, (string Name, string Schema)>()
+                : (await _dbContext.utblFormBuilderFormDefinitions.AsNoTracking()
+                    .Where(f => formIds.Contains(f.Id)).Select(f => new { f.Id, f.Name, f.SchemaJson }).ToListAsync(cancellationToken))
+                    .ToDictionary(f => f.Id, f => (f.Name, Schema: f.SchemaJson));
+            foreach (var id in reports.Select(r => r.Key).Where(id => !reportTitles.ContainsKey(id) && forms.ContainsKey(id)).ToList())
+                reportTitles[id] = forms[id].Name;
+
+            var masters = _services.GetRequiredService<IMasterListService>();
+            var data = Parse(submission?.DataJson);
+            var labels = submission != null && forms.TryGetValue(submission.FormDefinitionId, out var applicationForm)
+                ? await AnswerLabels.BuildAsync(applicationForm.Schema, data, masters, cancellationToken)
+                : new JsonObject();
+            var reportLabels = new JsonObject();
+            foreach (var (formId, answers) in reports)
+                if (forms.TryGetValue(formId, out var reportForm))
+                    reportLabels[formId] = await AnswerLabels.BuildAsync(reportForm.Schema, answers, masters, cancellationToken);
 
             var snapshot = new JsonObject
             {
@@ -95,11 +111,13 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
                 ["applicationType"] = application?.ApplicationType,
                 ["applicantName"] = application?.Name,
                 ["submittedOn"] = application?.SubmittedOn,
-                ["data"] = Parse(dataJson),
+                ["data"] = data,
+                ["labels"] = labels,
                 ["approvals"] = new JsonArray(approvals.Cast<JsonNode?>().ToArray()),
                 ["fees"] = new JsonArray(fees.Cast<JsonNode?>().ToArray()),
                 ["reports"] = reports,
-                ["reportTitles"] = reportTitles
+                ["reportTitles"] = reportTitles,
+                ["reportLabels"] = reportLabels
             };
             return snapshot.ToJsonString();
         }

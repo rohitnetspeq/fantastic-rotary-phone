@@ -224,33 +224,14 @@ namespace ATOGRegistration.Web.Controllers
         {
             try
             {
-                var response = await _httpService
-                    .GetAsync<ApiResponseDto<List<FormDefinitionDto>>>(
-                        $"api/formbuilder/{id}/versions");
-                if (response == null)
-                {
-                    _logger.LogWarning(
-                        "Empty version history response for form {FormId}", id);
-                    return Json(new
-                    {
-                        success = false,
-                        message = "No response received from version history API"
-                    });
-                }
+                var response = await _httpService.GetAsync<ApiResponseDto<List<FormDefinitionDto>>>($"api/formbuilder/versions/{id}");
 
                 return Json(response);
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Error loading version history for form {FormId}", id);
-
-                return Json(new
-                {
-                    success = false,
-                    message = "Error loading version history"
-                });
+                _logger.LogError(ex, "Error loading version history for form {FormId}", id);
+                return Json(new { success = false, message = "Error loading version history" });
             }
         }
 

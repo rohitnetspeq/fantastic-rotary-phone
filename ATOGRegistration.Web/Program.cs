@@ -1,14 +1,18 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.StaticFiles;
-using Rotativa.AspNetCore;
 using ATOGRegistration.DynamicDashboard.UI.Extensions;
 using ATOGRegistration.Http.Abstractions;
+using ATOGRegistration.Web.Configuration;
 using ATOGRegistration.Web.Middleware;
 using ATOGRegistration.Web.Services;
 using ATOGRegistration.Web.Services.Menu;
 using ATOGRegistration.Web.Services.Permission;
+using Rotativa.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<GovernmentPortalTheme>(
+    builder.Configuration.GetSection(GovernmentPortalTheme.SectionName));
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
@@ -100,7 +104,7 @@ app.MapControllerRoute(
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.UseMiddleware<AuthorizationExceptionMiddleware>();
 

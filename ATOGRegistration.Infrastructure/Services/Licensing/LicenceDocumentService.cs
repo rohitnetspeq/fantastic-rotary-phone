@@ -49,10 +49,11 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
             var licence = await _licensing.GetAsync(licenceId, cancellationToken);
             if (licence == null)
                 return Result<LicenceDocumentDto>.Fail("The licence was not found.");
-            if (!isAdmin && licence.HolderUserId != userId && !await IsOfficerAsync(licence.SubjectId, userId, cancellationToken))
+            var settings = await _licensing.GetSettingsAsync(licence.ServiceCode, cancellationToken);
+            var holderMay = licence.HolderUserId == userId && (settings?.ApplicantCanDownload ?? true);
+            if (!isAdmin && !holderMay && !await IsOfficerAsync(licence.SubjectId, userId, cancellationToken))
                 return Result<LicenceDocumentDto>.Fail("The licence was not found.");
 
-            var settings = await _licensing.GetSettingsAsync(licence.ServiceCode, cancellationToken);
             // Recorded before snapshots were kept: what the application holds now
             var snapshot = await _licensing.GetSnapshotAsync(licenceId, cancellationToken)
                 ?? await _snapshots.BuildAsync(licence.SubjectId, cancellationToken);
