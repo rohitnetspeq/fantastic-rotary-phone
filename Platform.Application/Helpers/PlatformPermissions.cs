@@ -23,5 +23,11 @@ namespace Platform.Application.Helpers
 
         /// <summary>Changing master lists; also opens the master lists developer guide.</summary>
         public const string ManageMasterLists = "MasterLists.SaveList";
+
+        /// <summary>
+        /// Taking over an application filed by someone else with the applicant's one-time code (e.g. VLEs; Applications →
+        /// Take over). Give it to the VLE role.
+        /// </summary>
+        public const string TakeOverApplications = "Applications.TakeOver";
     }
 }

@@ -34,7 +34,15 @@ namespace Platform.Infrastructure.Permissions
             ["Payments.Assess"] = Pay,
             // Waive charges: the workflow button decides who may (its step or Wait for Event officers)
             ["FeeWaivers.Fee"] = Read,
-            ["FeeWaivers.Action"] = Read
+            ["FeeWaivers.Action"] = Read,
+            // VLE service fee (CSC wallet): paying is a write; the register shows a VLE their own payments and
+            // administrators (Payment.Manage, checked inside) everything. The wallet's callback is anonymous and signed.
+            ["Csc.Fee"] = Read,
+            ["Csc.Start"] = Pay,
+            ["Csc.Payment"] = Read,
+            ["Csc.Refresh"] = Read,
+            ["Csc.Payments"] = Read,
+            ["Csc.Logs"] = Read
         };
 
         /// <summary>The grouped key for a payment endpoint, or null for any other controller.</summary>

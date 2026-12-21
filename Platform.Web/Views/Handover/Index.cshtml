@@ -1,0 +1,34 @@
+@model Platform.Application.DTOs.HandoverRequestDto
+@{
+    ViewData["Title"] = "Take over an application";
+    ViewData["PageTitle"] = "Take over an application";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <p class="text-muted">
+                    Continue an application another CSC operator filed for the citizen in front of you, e.g. one returned
+                    for correction or waiting for a payment. The applicant receives a one-time code on the mobile number
+                    in the application; once you enter it, the application is yours to correct, pay for and submit.
+                </p>
+                <form method="post" asp-action="SendCode">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+                    <div class="mb-3">
+                        <label asp-for="ApplicationNumber" class="form-label">Application number</label>
+                        <input asp-for="ApplicationNumber" class="form-control" autocomplete="off" autofocus />
+                        <span asp-validation-for="ApplicationNumber" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary-purple"><i class="fa fa-paper-plane me-1"></i>Send code to the applicant</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

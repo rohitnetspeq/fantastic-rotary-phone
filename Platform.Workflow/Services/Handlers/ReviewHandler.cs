@@ -114,6 +114,11 @@ namespace Platform.Workflow.Services.Handlers
                     yield return ValidationIssue.Error($"'{node.Name}': '{action.Label}' has its own form, but no report form is chosen.", node.Id);
                 if (!string.IsNullOrWhiteSpace(action.FormId) && action.Kind == ActionKinds.OpenPage)
                     yield return ValidationIssue.Error($"'{node.Name}': '{action.Label}' opens a page; it cannot have its own form.", node.Id);
+                foreach (var issue in ValidateThenAction(action, settings.Actions, node))
+                    yield return issue;
+                foreach (var issue in ValidatePrefillMappings(action.PrefillMappings, action.PrefillFromApplication && !string.IsNullOrWhiteSpace(action.FormId),
+                    node, $"{node.Name} → {action.Label}"))
+                    yield return issue;
 
                 if (action.Kind == ActionKinds.OpenPage && string.IsNullOrWhiteSpace(action.PageUrl))
                     yield return ValidationIssue.Error($"'{node.Name}': '{action.Label}' needs the address of the page it opens.", node.Id);
@@ -168,6 +173,9 @@ namespace Platform.Workflow.Services.Handlers
                     yield return ValidationIssue.Error($"'{node.Name}': choose the user who may reassign applications.", node.Id);
             }
 
+            foreach (var issue in ValidatePrefillMappings(settings.StageFormMappings, settings.StageFormFromApplication && !string.IsNullOrWhiteSpace(settings.StageFormId),
+                node, node.Name))
+                yield return issue;
             foreach (var issue in ValidateSuggestions(settings.StageFormSuggestions, !string.IsNullOrWhiteSpace(settings.StageFormId), node, node.Name))
                 yield return issue;
 
@@ -205,6 +213,22 @@ namespace Platform.Workflow.Services.Handlers
                 SlaHours = settings.SlaHours
             });
             return NodeResult.Wait(WfStatus.UnderReview);
+        }
+
+        /// <summary>A two-step button: a "stay" button with its own form, going on to another plain button of the step.</summary>
+        private static IEnumerable<ValidationIssue> ValidateThenAction(ActionDefinition action, List<ActionDefinition> actions, WorkflowNode node)
+        {
+            if (action.ThenAction == null)
+                yield break;
+            var next = actions.FirstOrDefault(a => a.Key == action.ThenAction);
+            if (string.IsNullOrWhiteSpace(action.ThenAction) || next == null || next == action)
+                yield return ValidationIssue.Error($"'{node.Name}': '{action.Label}' goes on to a button that is not on this step; pick another.", node.Id);
+            else if (action.Kind != ActionKinds.Stay || string.IsNullOrWhiteSpace(action.FormId))
+                yield return ValidationIssue.Error($"'{node.Name}': only a \"stay\" button with its own form can go on to a second step ('{action.Label}').", node.Id);
+            else if (next.ThenAction != null || actions.Count(a => a.ThenAction == next.Key) > 1)
+                yield return ValidationIssue.Error($"'{node.Name}': '{next.Label}' can be the second step of one button only, and cannot go on to another itself.", node.Id);
+            else if (next.Kind is ActionKinds.OpenPage or ActionKinds.Pull or ActionKinds.Release)
+                yield return ValidationIssue.Error($"'{node.Name}': '{next.Label}' cannot be the second step of '{action.Label}'.", node.Id);
         }
     }
 }

@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Platform.Workflow.Data;
+using Platform.Workflow.Models.Constants;
 using Platform.Workflow.Interfaces;
 using Platform.Workflow.Models.Dtos;
 using Platform.Workflow.Models.Dtos.Runtime;
@@ -163,6 +166,41 @@ namespace Platform.Workflow.Tests
             Assert.Equal("lvl1", task.NodeId);
             Assert.Equal(Inspector1, task.AssignedToId);
             Assert.Equal(WfStatus.UnderReview, (await _host.InstanceAsync(SubjectId)).Status);
+        }
+
+        [Fact]
+        public async Task Returned_application_handed_to_another_applicant_is_resubmitted_by_them()
+        {
+            const string NewApplicant = "vle-2";
+            _host.Directory.AddUser(NewApplicant, "VLE");
+            await StartAsync();
+            AssertOk(await ActAsync(Inspector1, "toApp", remarks: "Fix name", fields: new List<string> { "name" }));
+
+            using (var scope = _host.Scope())
+            {
+                var engine = _host.Get<IWorkflowEngine>(scope);
+                Assert.Equal(WorkflowErrorCode.Validation, (await engine.ChangeApplicantAsync(
+                    new ChangeApplicantRequest { SubjectId = SubjectId }, WorkflowTestHost.Actor(NewApplicant))).ErrorCode);
+                AssertOk(await engine.ChangeApplicantAsync(
+                    new ChangeApplicantRequest { SubjectId = SubjectId, NewApplicantUserId = NewApplicant, Remarks = "Applicant's OTP" },
+                    WorkflowTestHost.Actor(NewApplicant)));
+            }
+
+            // The open correction step and the application now belong to the new applicant; status and step stay
+            var applicantTask = await _host.SingleOpenTaskAsync(SubjectId);
+            Assert.Equal((WfTaskType.Applicant, NewApplicant), (applicantTask.TaskType, applicantTask.AssignedToId));
+            var instance = await _host.InstanceAsync(SubjectId);
+            Assert.Equal((NewApplicant, WfStatus.ReturnedToApplicant), (instance.ApplicantUserId, instance.Status));
+            Assert.Equal(WorkflowErrorCode.Forbidden, (await ActAsync(Applicant, "resubmit")).ErrorCode);
+            AssertOk(await ActAsync(NewApplicant, "resubmit"));
+            Assert.Equal("lvl1", (await _host.SingleOpenTaskAsync(SubjectId)).NodeId);
+
+            using (var scope = _host.Scope())
+            {
+                var entry = await _host.Get<WorkflowDbContext>(scope).utblWfAuditLogs.AsNoTracking()
+                    .SingleAsync(a => a.EventType == AuditEvents.ApplicantChanged);
+                Assert.Equal(("Applicant's OTP", NewApplicant), (entry.Remarks, entry.ActorId));
+            }
         }
 
         [Fact]

@@ -159,7 +159,9 @@ namespace Platform.Infrastructure.Services.Workflow
                     InputType = GetString(element, "inputType"),
                     FilledLater = filledLater || IsFilledLater(element),
                     JurisdictionLevel = GetString(element, "jurisdictionLevel"),
-                    Columns = GetColumns(element, type)
+                    Columns = GetColumns(element, type),
+                    Rows = type.Equals("matrix", StringComparison.OrdinalIgnoreCase) || type.Equals("matrixdropdown", StringComparison.OrdinalIgnoreCase)
+                        ? GetChoices(element, "rows") : Array.Empty<LookupItem>()
                 });
             }
         }
@@ -207,9 +209,9 @@ namespace Platform.Infrastructure.Services.Workflow
             element.ValueKind == JsonValueKind.Object
             && element.TryGetProperty("filledLater", out var value) && value.ValueKind == JsonValueKind.True;
 
-        private static IReadOnlyList<LookupItem> GetChoices(JsonElement element)
+        private static IReadOnlyList<LookupItem> GetChoices(JsonElement element, string property = "choices")
         {
-            if (!element.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array)
+            if (!element.TryGetProperty(property, out var choices) || choices.ValueKind != JsonValueKind.Array)
                 return Array.Empty<LookupItem>();
 
             var items = new List<LookupItem>();

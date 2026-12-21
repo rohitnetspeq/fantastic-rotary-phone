@@ -110,6 +110,27 @@ namespace Platform.Licensing.Tests
             Assert.False(DocumentModel.Holds(new DocumentRule { Field = "remarks" }, model)); // answered at all
             Assert.True(DocumentModel.Holds(null, model));
         }
+
+        [Fact]
+        public void Label_prints_the_choice_text_kept_beside_the_answer()
+        {
+            const string snapshot = """
+                {
+                  "data": { "district": "10", "gender": "M", "remarks": "x", "plots": [ { "landType": "A" }, { "landType": "B" } ] },
+                  "labels": { "district": "Namchi", "gender": "Male", "plots": [ { "landType": "Agricultural" }, { "landType": "Barren" } ] },
+                  "reports": { "f1": { "use": "R" } }, "reportTitles": { "f1": "Site Report" }, "reportLabels": { "f1": { "use": "Residential" } }
+                }
+                """;
+            var model = DocumentModel.Build(snapshot, Licence, null);
+            string Html(string body) => DocumentTemplateEngine.Parse(body).Render(model).Html;
+
+            Assert.Equal("Namchi / 10 / Male", Html("{{ data.district | label }} / {{ data.district }} / {{ data.gender | label | default: \"-\" }}"));
+            Assert.Equal("Agricultural,Barren", Html("{% for p in data.plots %}{{ p.landType | label }}{% unless forloop.last %},{% endunless %}{% endfor %}"));
+            Assert.Equal("Residential", Html("{{ reports.site_report.use | label }}"));
+            // No text kept (a text question, an older snapshot): the answer itself; conditions still read values
+            Assert.Equal("x|yes", Html("{{ data.remarks | label }}|{% if data.gender == \"M\" and data.gender | label == \"male\" %}yes{% endif %}"));
+            Assert.Equal("NEC", Render("{{ data.certificateType | label }}").Html);
+        }
     }
 
     /// <summary>Documents besides the licence, designed templates, and variants of the licence by an answer.</summary>
@@ -260,6 +281,7 @@ namespace Platform.Licensing.Tests
             Assert.Empty((await IssueAsync("a2", Data("{ \"needsPermit\": \"No\" }"), LicenceIssueOn.Action, "issuePermit")).Data!);
 
             var sheet = Assert.Single((await IssueAsync("a1", yes, LicenceIssueOn.FinalApproval)).Data!);
+            Assert.False(sheet.ApplicantCanDownload); // saved unticked, not the column's default
             Assert.Null(sheet.Number);
             Assert.False(sheet.ApplicantCanDownload);
 

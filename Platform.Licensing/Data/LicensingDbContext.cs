@@ -53,6 +53,7 @@ namespace Platform.Licensing.Data
             entity.Property(x => x.DocumentView).HasMaxLength(300);
             entity.Property(x => x.DocumentPageSize).HasMaxLength(10);
             entity.Property(x => x.DocumentLabel).HasMaxLength(100);
+            entity.Property(x => x.ApplicantCanDownload).HasDefaultValue(true).HasSentinel(true); // an unticked box is saved, not the default
             entity.Property(x => x.IssueActionKey).HasMaxLength(100);
             entity.Property(x => x.TemplateCode).HasMaxLength(50);
             entity.Property(x => x.ValidFromField).HasMaxLength(100);
@@ -158,7 +159,7 @@ namespace Platform.Licensing.Data
             entity.Property(x => x.ValidToField).HasMaxLength(100);
             entity.Property(x => x.DurationField).HasMaxLength(100);
             entity.Property(x => x.ValidityRulesJson).HasMaxLength(4000);
-            entity.Property(x => x.ApplicantCanDownload).HasDefaultValue(true);
+            entity.Property(x => x.ApplicantCanDownload).HasDefaultValue(true).HasSentinel(true); // an unticked box is saved, not the default
             entity.Property(x => x.CreatedById).HasMaxLength(450).IsRequired();
             entity.Property(x => x.LastModifiedById).HasMaxLength(450);
             entity.Property(x => x.CreatedOn).HasDefaultValueSql("GETUTCDATE()");

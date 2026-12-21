@@ -43,9 +43,9 @@ namespace Platform.Workflow.Tests
 
         public void Dispose() => _host.Dispose();
 
-        private async Task StartAsync()
+        private async Task StartAsync(string? workflow = null)
         {
-            var service = await _host.PublishServiceAsync(Workflow);
+            var service = await _host.PublishServiceAsync(workflow ?? Workflow);
             using var scope = _host.Scope();
             Assert.True((await _host.Get<IWorkflowEngine>(scope).StartAsync(service, SubjectId, WorkflowTestHost.Actor(Applicant))).Success);
         }
@@ -124,6 +124,66 @@ namespace Platform.Workflow.Tests
             var again = (await DetailAsync(Inspector1)).DocumentChecks!.Documents;
             Assert.Equal((true, (string?)null), (again[0].Changed, again[0].Status));
             Assert.Equal(("verified", false), (again[1].Status, again[1].Changed));
+        }
+
+        [Fact]
+        public async Task Any_return_sends_the_documents_marked_and_a_whole_form_return_stays_whole()
+        {
+            await StartAsync();
+            await CheckAsync(Inspector1, "ageProof", "verified");
+            await CheckAsync(Inspector1, "voterId", "verified");
+            Assert.True((await ActAsync(Inspector1, "fwd")).Success);
+
+            // The district's plain return (the whole form): no re-upload yet, so nothing to say
+            Assert.Null((await DetailAsync(Swo)).DocumentChecks!.Notice);
+            Assert.True((await CheckAsync(Swo, "voterId", "other", "Expired card")).Success);
+            Assert.Equal("1 document is marked for re-upload. It reaches the applicant when you click 'Return to Applicant'.",
+                (await DetailAsync(Swo)).DocumentChecks!.Notice);
+
+            // Remarks required: the problem lines are the remarks
+            var returned = await ActAsync(Swo, "toApp");
+            Assert.True(returned.Success, returned.Message);
+            var applicant = await DetailAsync(Applicant);
+            Assert.Empty(applicant.EditableFields);
+            Assert.Equal("• Voter id: Expired card", applicant.LastRemarks);
+        }
+
+        [Fact]
+        public async Task A_return_with_picked_fields_adds_the_documents_marked()
+        {
+            var workflow = ThreeLevelLicence.Replace("\"slaHours\": 72,", "\"slaHours\": 72, \"documentChecks\": {},");
+            await StartAsync(workflow);
+            Assert.True((await CheckAsync(Inspector1, "ageProof", "unclear", "Blurred scan")).Success);
+
+            var task = await _host.SingleOpenTaskAsync(SubjectId);
+            using (var scope = _host.Scope())
+            {
+                var returned = await _host.Get<IWorkflowEngine>(scope).ExecuteActionAsync(new ExecuteActionRequest
+                {
+                    TaskId = task.Id, ActionKey = "toApp", Remarks = "Correct your name.", ReturnedFields = new List<string> { "applicantName" }
+                }, WorkflowTestHost.Actor(Inspector1));
+                Assert.True(returned.Success, returned.Message);
+            }
+
+            var applicant = await DetailAsync(Applicant);
+            Assert.Equal(new[] { "applicantName", "ageProof" }, applicant.EditableFields);
+            Assert.Equal("Correct your name.\n• Age proof: Not clear / unreadable – Blurred scan", applicant.LastRemarks);
+        }
+
+        [Fact]
+        public async Task On_a_step_officers_pull_from_documents_are_checked_once_pulled()
+        {
+            await StartAsync(Workflow.Replace("\"slaHours\": 72,", "\"slaHours\": 72, \"requirePull\": true,"));
+
+            var checks = (await DetailAsync(Inspector1)).DocumentChecks!;
+            Assert.False(checks.CanCheck);
+            Assert.Equal("Pull the application to check its documents.", checks.Notice);
+            Assert.Contains("Pull the application first", (await CheckAsync(Inspector1, "ageProof", "verified")).Message);
+            Assert.Null((await _host.SingleOpenTaskAsync(SubjectId)).ClaimedById); // still in the pool
+
+            Assert.True((await ActAsync(Inspector1, ActionKinds.Pull)).Success);
+            Assert.True((await DetailAsync(Inspector1)).DocumentChecks!.CanCheck);
+            Assert.True((await CheckAsync(Inspector1, "ageProof", "verified")).Success);
         }
 
         [Fact]

@@ -1,0 +1,37 @@
+@model List<Platform.Application.DTOs.CscPaymentLogViewDto>
+@if (Model.Count == 0)
+{
+    <div class="text-center text-muted py-3">No answers from CSC for this payment.</div>
+    return;
+}
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th>When</th>
+                <th>From</th>
+                <th>Signed</th>
+                <th>Status</th>
+                <th>CSC transaction</th>
+                <th>Amount</th>
+                <th>Not applied because</th>
+                <th>Fields</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in Model)
+            {
+                <tr>
+                    <td class="small">@PaymentHtml.When(log.CreatedOn)</td>
+                    <td class="small">@log.SourceName</td>
+                    <td>@(log.Verified ? "Yes" : "No")</td>
+                    <td class="small">@log.TxnStatus<div class="text-muted">@log.StatusMessage</div></td>
+                    <td class="small"><code>@log.CscTxn</code></td>
+                    <td class="small">@log.TxnAmount</td>
+                    <td class="small text-danger">@log.Problem</td>
+                    <td class="small"><code class="text-break">@log.FieldsJson</code></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

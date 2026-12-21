@@ -39,7 +39,7 @@ namespace Platform.Infrastructure.Services.Workflow
                 .AsNoTracking()
                 .Where(f => f.Status != FormStatus.Archived)
                 .OrderByDescending(f => f.Audience).ThenBy(f => f.Name)
-                .Select(f => new { f.Id, f.Name, f.Version, f.Status, f.Audience, f.OfficerRoles, f.ApplicantCanView })
+                .Select(f => new { f.Id, f.Name, f.Version, f.Status, f.Audience, f.OfficerRoles, f.ApplicantCanView, f.PrintSettingsJson })
                 .ToListAsync();
             var usedBy = (await _services.ListAsync())
                 .Where(s => !string.IsNullOrEmpty(s.FormId))
@@ -55,9 +55,14 @@ namespace Platform.Infrastructure.Services.Workflow
                 IsOfficerReport = f.Audience == FormAudience.OfficerReport,
                 Roles = ReportFormRoles.Split(f.OfficerRoles).ToList(),
                 ApplicantCanView = f.Audience == FormAudience.OfficerReport && f.ApplicantCanView,
-                UsedByApplicationTypes = usedBy.GetValueOrDefault(f.Id) ?? new List<string>()
+                UsedByApplicationTypes = usedBy.GetValueOrDefault(f.Id) ?? new List<string>(),
+                Print = FormPrintSettingsDto.Parse(f.PrintSettingsJson)
             }).ToList();
         }
+
+        public async Task<FormPrintSettingsDto> GetPrintSettingsAsync(string formId) =>
+            FormPrintSettingsDto.Parse(await _context.utblFormBuilderFormDefinitions.AsNoTracking()
+                .Where(f => f.Id == formId).Select(f => f.PrintSettingsJson).FirstOrDefaultAsync());
 
         public async Task<Result> SaveAsync(SaveReportFormDto request, string userId)
         {
@@ -77,6 +82,8 @@ namespace Platform.Infrastructure.Services.Workflow
             // Who fills it is decided by the workflow step that uses it (its assignment), not here
             form.OfficerRoles = null;
             form.ApplicantCanView = request.IsOfficerReport && request.ApplicantCanView;
+            if (request.Print != null)
+                form.PrintSettingsJson = request.Print.Serialize();
             form.LastModifiedById = userId;
             form.LastModifiedOn = DateTime.UtcNow;
             await _context.SaveChangesAsync();

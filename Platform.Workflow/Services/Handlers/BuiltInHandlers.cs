@@ -349,7 +349,9 @@ namespace Platform.Workflow.Services.Handlers
             Label = "Notify",
             Category = "Automation",
             Icon = "fa-bell",
-            Description = "Sends a notification to the applicant or a role, then continues.",
+            Description = "Sends a notification, then continues: to the applicant, the officer who acted, the next officer, "
+                + "an earlier step's officer, a role (optionally in the application's jurisdiction) or a user. "
+                + "Place it on any arrow, e.g. between two officer steps.",
             StaticOutputs = { OutputKeys.Next }
         };
 
@@ -360,8 +362,16 @@ namespace Platform.Workflow.Services.Handlers
             var settings = ReadParams<NotifyParams>(node);
             if (string.IsNullOrWhiteSpace(settings.Message))
                 yield return ValidationIssue.Error($"'{node.Name}': enter the notification message.", node.Id);
-            if (settings.Recipients == "role" && settings.Roles.Count == 0)
+            var to = settings.RecipientsOrDefault;
+            foreach (var unknown in to.Where(r => !NotifyRecipients.All.Contains(r)))
+                yield return ValidationIssue.Error($"'{node.Name}': unknown recipient '{unknown}'.", node.Id);
+            if (to.Contains(NotifyRecipients.Role) && settings.Roles.Count == 0 && string.IsNullOrWhiteSpace(settings.Permission))
                 yield return ValidationIssue.Error($"'{node.Name}': select the roles to notify.", node.Id);
+            if (to.Contains(NotifyRecipients.User) && string.IsNullOrWhiteSpace(settings.UserId))
+                yield return ValidationIssue.Error($"'{node.Name}': select the user to notify.", node.Id);
+            if (to.Contains(NotifyRecipients.StepOfficer)
+                && workflow.FindNode(settings.StepNodeId)?.Type is not (NodeTypes.Review or NodeTypes.GenerateDocument))
+                yield return ValidationIssue.Error($"'{node.Name}': select the officer step whose officer is told.", node.Id);
         }
 
         public override Task<NodeResult> EnterAsync(INodeExecutionContext context)
@@ -374,7 +384,14 @@ namespace Platform.Workflow.Services.Handlers
                 context.Instance.SubjectNumber,
                 context.Instance.ApplicantUserId,
                 settings.Recipients,
+                To = settings.RecipientsOrDefault,
                 settings.Roles,
+                Permission = string.IsNullOrWhiteSpace(settings.Permission) ? null : settings.Permission.Trim(),
+                JurisdictionLevel = string.IsNullOrWhiteSpace(settings.JurisdictionLevel) ? null : settings.JurisdictionLevel.Trim(),
+                settings.ZoneLevel,
+                settings.StepNodeId,
+                settings.UserId,
+                ActorId = context.Actor.UserId,
                 settings.Subject,
                 settings.Message
             });

@@ -46,6 +46,21 @@ namespace Platform.Workflow.Models.Dtos.Graph
         public string? FindTarget(string fromNodeId, string output) =>
             _targets.TryGetValue((fromNodeId, output), out var to) ? to : null;
 
+        /// <summary>
+        /// The step an arrow really leads to: <paramref name="nodeId"/>, or past the Notify / Update Fields steps on the
+        /// way (they run and continue through "next"). E.g. Verify → Notify → Approve leads to Approve.
+        /// </summary>
+        public string? FindStepAfter(string? nodeId)
+        {
+            for (var step = 0; nodeId != null && step < _nodes.Count; step++)
+            {
+                if (FindNode(nodeId)?.Type is not (NodeTypes.Notify or NodeTypes.UpdateFields))
+                    return nodeId;
+                nodeId = FindTarget(nodeId, OutputKeys.Next);
+            }
+            return nodeId;
+        }
+
         public IEnumerable<WorkflowConnection> Outgoing(string nodeId) =>
             Graph.Connections.Where(c => c.From == nodeId);
 

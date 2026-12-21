@@ -97,6 +97,33 @@
             kind is Sender or Applicant or Hold or ChooseStep or Consult or Transfer or Jurisdiction or Stay;
     }
 
+    /// <summary>Who a Notify step tells (NotifyParams.To).</summary>
+    public static class NotifyRecipients
+    {
+        public const string Applicant = "applicant";
+
+        /// <summary>The person who took the action that led here (e.g. the officer who forwarded it).</summary>
+        public const string Actor = "actor";
+
+        /// <summary>
+        /// The officer the application goes to next: the officer of the step after this one (the one picked, or who it
+        /// was assigned to), else everyone eligible there while it waits in the pool. On an "also do" arrow, whoever
+        /// has it now (e.g. after a transfer).
+        /// </summary>
+        public const string NextOfficer = "nextOfficer";
+
+        /// <summary>The officer of an earlier step (<see cref="Platform.Workflow.Models.Dtos.Graph.NotifyParams.StepNodeId"/>), e.g. the inspector who verified it.</summary>
+        public const string StepOfficer = "stepOfficer";
+
+        /// <summary>Users with roles / a permission, optionally only those covering the application's jurisdiction.</summary>
+        public const string Role = "role";
+
+        /// <summary>One named user.</summary>
+        public const string User = "user";
+
+        public static readonly string[] All = { Applicant, Actor, NextOfficer, StepOfficer, Role, User };
+    }
+
     /// <summary>What an applicant sent back by a return or hold may change (ActionDefinition.ApplicantMayChange).</summary>
     public static class ApplicantChangeScopes
     {
@@ -373,6 +400,9 @@
         public const string JurisdictionChanged = "JurisdictionChanged";
         public const string TransferRequested = "TransferRequested";
         public const string TransferRejected = "TransferRejected";
+
+        /// <summary>The application was handed to another applicant (IWorkflowEngine.ChangeApplicantAsync).</summary>
+        public const string ApplicantChanged = "ApplicantChanged";
     }
 
     public static class OutboxEvents

@@ -44,7 +44,7 @@ namespace Platform.Licensing.Services
             "default", "upcase", "downcase", "capitalize", "strip", "append", "prepend", "replace", "truncate",
             "day", "date", "fy", "add_days", "add_months", "add_years",
             "money", "number", "in_words", "rupees_in_words", "plus", "minus", "times", "divided_by", "round",
-            "size", "first", "last", "join", "sum", "map", "where", "text", "image", "newline_to_br"
+            "size", "first", "last", "join", "sum", "map", "where", "text", "label", "image", "newline_to_br"
         };
 
         private const int MaxLoopItems = 5000;
@@ -224,13 +224,22 @@ namespace Platform.Licensing.Services
         private sealed class Expr
         {
             public Func<Context, object?> Primary = _ => null;
+            /// <summary>For a path (data.district, row.landType): the text kept beside the answer (DocumentModel.LabelsKey).</summary>
+            public Func<Context, object?>? Label;
             public List<(string Name, List<Expr> Args)> FilterCalls = new();
 
             public object? Evaluate(Context context)
             {
                 var value = Primary(context);
-                foreach (var (name, args) in FilterCalls)
-                    value = ApplyFilter(name, value, args.Select(a => a.Evaluate(context)).ToList(), context);
+                for (var i = 0; i < FilterCalls.Count; i++)
+                {
+                    var (name, args) = FilterCalls[i];
+                    // label right after a path: the form's text for the answer; else (no text kept) the answer itself
+                    if (name == "label" && i == 0 && Label != null)
+                        value = Values.Normalize(Label(context)) is string { Length: > 0 } text ? text : value;
+                    else
+                        value = ApplyFilter(name, value, args.Select(a => a.Evaluate(context)).ToList(), context);
+                }
                 return value;
             }
         }
@@ -363,6 +372,9 @@ namespace Platform.Licensing.Services
                         : Values.Same(Values.Get(item, ArgText(0)), Arg(1))).ToList();
                 case "text":
                     return Values.Text(value);
+                case "label":
+                    // Not on a path (e.g. after another filter): a { value, text } answer prints its text anyway
+                    return value;
                 case "image":
                     // A file answer (SurveyJS [{ name, content }]) or an address: the host puts in the file (data URI)
                     var path = Values.FilePath(value);
@@ -688,7 +700,7 @@ namespace Platform.Licensing.Services
 
             private Expr ParseExpressionTokens(List<Token> tokens, ref int index, int at)
             {
-                var expr = new Expr { Primary = ParsePrimary(tokens, ref index, at) };
+                var expr = new Expr { Primary = ParsePrimary(tokens, ref index, at, out var label), Label = label };
                 while (index < tokens.Count && tokens[index].Kind == TokenKind.Pipe)
                 {
                     index++;
@@ -704,7 +716,7 @@ namespace Platform.Licensing.Services
                         do
                         {
                             index++;
-                            args.Add(new Expr { Primary = ParsePrimary(tokens, ref index, at) });
+                            args.Add(new Expr { Primary = ParsePrimary(tokens, ref index, at, out _) });
                         }
                         while (index < tokens.Count && tokens[index].Kind == TokenKind.Comma);
                     }
@@ -713,8 +725,9 @@ namespace Platform.Licensing.Services
                 return expr;
             }
 
-            private Func<Context, object?> ParsePrimary(List<Token> tokens, ref int index, int at)
+            private Func<Context, object?> ParsePrimary(List<Token> tokens, ref int index, int at, out Func<Context, object?>? label)
             {
+                label = null;
                 if (index >= tokens.Count)
                     throw Error("A value is missing", at);
                 var token = tokens[index++];
@@ -746,7 +759,7 @@ namespace Platform.Licensing.Services
                             else if (tokens[index].Kind == TokenKind.OpenBracket)
                             {
                                 index++;
-                                var inner = ParsePrimary(tokens, ref index, at);
+                                var inner = ParsePrimary(tokens, ref index, at, out _);
                                 if (index >= tokens.Count || tokens[index].Kind != TokenKind.CloseBracket)
                                     throw Error("'[' is not closed with ']'", at);
                                 index++;
@@ -757,6 +770,14 @@ namespace Platform.Licensing.Services
                                 break;
                             }
                         }
+                        if (segments.Count > 0)
+                            label = context =>
+                            {
+                                var parent = context.Lookup(first);
+                                foreach (var segment in segments.Take(segments.Count - 1))
+                                    parent = Values.Get(parent, segment(context));
+                                return Values.Get(Values.Get(parent, DocumentModel.LabelsKey), segments[^1](context));
+                            };
                         return context =>
                         {
                             var value = context.Lookup(first);

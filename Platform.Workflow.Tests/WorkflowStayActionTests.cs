@@ -22,7 +22,7 @@ namespace Platform.Workflow.Tests
         private static readonly string Workflow = ThreeLevelLicence
             // The district officer may add a note without forwarding
             .Replace("{ \"key\": \"fwd\",     \"kind\": \"wired\",   \"label\": \"Forward to HQ\" },",
-                "{ \"key\": \"fwd\",     \"kind\": \"wired\",   \"label\": \"Forward to HQ\" },\n                  { \"key\": \"note\",    \"kind\": \"stay\",    \"label\": \"Add note\", \"remarksMode\": \"required\" },")
+                "{ \"key\": \"fwd\",     \"kind\": \"wired\",   \"label\": \"Forward to HQ\" },\n                  { \"key\": \"note\",    \"kind\": \"stay\",    \"label\": \"Add note\", \"remarksMode\": \"required\" },\n                  { \"key\": \"prepared\", \"kind\": \"stay\",  \"label\": \"Save report\", \"statusCode\": 301 },")
             // While the fee is unpaid, the SWO may waive charges
             .Replace("\"params\": { \"eventKey\": \"payment\", \"label\": \"Licence fee\",",
                 "\"params\": { \"eventKey\": \"payment\", \"label\": \"Licence fee\", \"officerRoles\": [\"SWO\"], \"officerActions\": [ { \"key\": \"waive\", \"kind\": \"stay\", \"label\": \"Waive charges\", \"remarksMode\": \"required\" } ],");
@@ -83,6 +83,25 @@ namespace Platform.Workflow.Tests
 
             // It can still move on afterwards
             Assert.Equal("HQ Final Approval", (await ActAsync(Swo, "fwd")).Data!.CurrentNodeName);
+        }
+
+        [Fact]
+        public async Task A_stay_button_may_show_its_own_status_until_the_application_moves_on()
+        {
+            await StartAsync();
+            Assert.True((await ActAsync(Inspector1, "fwd")).Success);
+
+            // A note keeps the step's status; saving the report shows "Report prepared – awaiting signed copy"
+            Assert.True((await ActAsync(Swo, "note", "Checked.")).Success);
+            Assert.NotEqual(301, _host.Subjects.StatusChanges.Last().HostStatusCode);
+            var prepared = await ActAsync(Swo, "prepared");
+            Assert.True(prepared.Success, prepared.Message);
+            Assert.Equal(301, _host.Subjects.StatusChanges.Last().HostStatusCode);
+            Assert.Equal("lvl2", (await _host.SingleOpenTaskAsync(SubjectId)).NodeId);
+
+            // The next step shows its own status again
+            Assert.True((await ActAsync(Swo, "fwd")).Success);
+            Assert.NotEqual(301, _host.Subjects.StatusChanges.Last().HostStatusCode);
         }
 
         [Fact]

@@ -581,7 +581,9 @@
         const kind = action.kind || 'wired';
         const target = ctx.targetOf ? ctx.targetOf(action.key) : null;
         if (kind === 'wired') {
-            return target ? '→ ' + target.name : '→ (draw its arrow)';
+            const step = ctx.stepOf ? ctx.stepOf(action.key) : target;
+            return !target ? '→ (draw its arrow)'
+                : step && step.id !== target.id ? '→ ' + target.name + ' → ' + step.name : '→ ' + target.name;
         }
         if (kind === 'openPage') {
             return '↗ ' + (action.pageUrl || 'page?');
@@ -590,7 +592,8 @@
     }
 
     /** Collapsible card: a summary line (label, where it goes, delete) and, when open, the settings. */
-    function collapsibleCard(ctx, key, title, meta, onDelete) {
+    /** move (optional): { index, count, list } moves the card's item up / down in node.params[list] (button order). */
+    function collapsibleCard(ctx, key, title, meta, onDelete, move) {
         const id = cardKey(ctx, key);
         const open = !!expanded[id];
         const $card = $('<div class="wf-item-card wf-collapsible"></div>').toggleClass('is-open', open);
@@ -603,6 +606,19 @@
             e.stopPropagation();
             onDelete();
         }).attr('title', 'Remove');
+        if (move && move.count > 1) {
+            [[-1, 'up', 'Move up (shown earlier)'], [1, 'down', 'Move down (shown later)']].forEach(function (m) {
+                const to = move.index + m[0];
+                $head.append(button('<i class="fa fa-arrow-' + m[1] + '"></i>', 'btn-light btn-sm', function (e) {
+                    e.stopPropagation();
+                    // Arrows on the canvas follow the button's key, so they stay connected
+                    ctx.update(function (node) {
+                        const items = node.params[move.list];
+                        items.splice(to, 0, items.splice(move.index, 1)[0]);
+                    }, { rerender: true, structural: true });
+                }).attr('title', m[2]).prop('disabled', to < 0 || to >= move.count || !!ctx.readOnly));
+            });
+        }
         $head.append($delete);
         const $body = $('<div class="wf-item-card-body"></div>').toggleClass('d-none', !open);
         const toggle = function () {
@@ -636,7 +652,7 @@
         const kind = action.kind || (stayOnly ? 'stay' : 'wired');
         const card = collapsibleCard(ctx, action.key, action.label, actionRoute(ctx, action), function () {
             ctx.update(function (node) { node.params[list].splice(index, 1); }, { rerender: true, structural: true });
-        });
+        }, { index: index, count: (ctx.node.params[list] || []).length, list: list });
         const $body = card.$body;
 
         $body.append(group('Button label', textInput(action.label, function (value) {
@@ -655,7 +671,8 @@
                 a.kind = value;
                 if (value !== 'wired') { delete a.finalApproval; }
                 if (value === 'applicant' || value === 'hold' || value === 'openPage') { delete a.document; }
-                if (value !== 'applicant' && value !== 'hold') { delete a.pickFields; delete a.pickableFields; delete a.resubmitTo; delete a.resubmitMode; delete a.statusCode; delete a.applicantMayChange; }
+                if (value !== 'applicant' && value !== 'hold') { delete a.pickFields; delete a.pickableFields; delete a.resubmitTo; delete a.resubmitMode; delete a.applicantMayChange; }
+                if (value !== 'applicant' && value !== 'hold' && value !== 'stay') { delete a.statusCode; }
                 if (value !== 'transfer') { delete a.transferTo; }
                 if (value !== 'jurisdiction') { delete a.jurisdictionKind; delete a.transferLevels; }
             }, true);
@@ -679,7 +696,7 @@
 
         // A document the officer attaches (e.g. verification report); returns and hold say what to fix in the remarks
         if (kind !== 'openPage' && kind !== 'applicant' && kind !== 'hold') {
-            $body.append(documentField(action.document, writeAction));
+            $body.append(documentField(ctx, action.document, writeAction));
         }
 
         if (kind !== 'openPage') {
@@ -700,8 +717,9 @@
                 { value: 'required', text: 'Required: must pick one of the next step\'s officers' }
             ], action.pickNextOfficer || '', function (value) {
                 writeAction(function (a) { a.pickNextOfficer = value || undefined; });
-            }), 'For a next step assigned by role or permission: the dialog lists the officers eligible there for this application '
-                + '(role, jurisdiction, posting) and the task goes to the one picked. E.g. the inspector chooses the BO.', 'pickNextOfficer'));
+            }), 'For a next step assigned by role or permission (Notify / Update Fields steps on the arrow are passed through): the dialog '
+                + 'lists the officers eligible there for this application (role, jurisdiction, posting) and the task goes to the one picked. '
+                + 'E.g. the inspector chooses the BO. A Notify step on that arrow can tell the picked officer ("The next officer").', 'pickNextOfficer'));
         }
 
         // Books an officer's time (inspection date…), refused when they are booked then
@@ -782,11 +800,9 @@
         // Fees: what the button does to bank receipts waiting at this step, and whether it needs the fees settled
         if (ctx.node.type === 'review' && ctx.node.params && ctx.node.params.verifiesOfflinePayments
             && kind !== 'openPage' && kind !== 'pull' && kind !== 'release') {
-            const defaultOutcome = kind === 'applicant' || kind === 'hold'
-                ? 'reject them'
-                : kind === 'wired' ? 'accept them (reject when it leads to a Rejected / Cancelled end)' : 'leave them waiting';
+            // Receipts are verified with "Verify BR"; a button decides them only when set here
             $body.append(group('Bank receipts awaiting verification', selectInput([
-                { value: '', text: 'Default: ' + (action.applicantMayChange === 'payment' ? 'reject them' : defaultOutcome) },
+                { value: '', text: 'Default: leave them waiting (the officer uses Verify BR)' },
                 { value: 'accept', text: 'Accept them (the fee is paid)' },
                 { value: 'reject', text: 'Reject them (the applicant uploads another)' },
                 { value: 'leave', text: 'Leave them waiting' }
@@ -815,7 +831,7 @@
         // A step that checks documents: buttons that need them all verified, or send back the ones marked
         if (ctx.node.type === 'review' && ctx.node.params && ctx.node.params.documentChecks) {
             if (kind === 'applicant' || kind === 'hold') {
-                $body.append(checkbox('Send back the documents marked with a problem (their statuses and remarks join the remarks)', action.returnCheckedDocuments, function (on) {
+                $body.append(checkbox('Only for re-uploads: needs a document marked, and opens just the marked documents (any return sends them)', action.returnCheckedDocuments, function (on) {
                     writeAction(function (a) { a.returnCheckedDocuments = on || undefined; });
                 }, 'returnCheckedDocuments'));
             } else if (kind !== 'openPage') {
@@ -835,6 +851,12 @@
             || (action.custom && (action.custom.formUrl || action.custom.submitUrl || action.custom.apiUrl))));
         if (kind === 'applicant' || kind === 'hold') {
             $more.append(statusField(ctx, action.statusCode, [kind === 'hold' ? 'OnHold' : 'ReturnedToApplicant'], function (value) {
+                writeAction(function (a) { a.statusCode = value; });
+            }));
+        } else if (kind === 'stay') {
+            // E.g. "Report prepared – awaiting signed copy" after saving a report, until the officer acts again
+            const waiting = stayOnly ? [ctx.node.params.waitStatus || 'UnderReview'] : ['UnderReview', 'InProgress'];
+            $more.append(statusField(ctx, action.statusCode, waiting, function (value) {
                 writeAction(function (a) { a.statusCode = value; });
             }));
         }
@@ -1224,6 +1246,83 @@
     }
 
     /**
+     * "Start from the application's answers" for questions named differently: report question ← application question,
+     * and for lists, report column ← application column (one report row per application row). Stored as
+     * [{ field, source, columns: [{ field, source }] }]; questions with the same names need no mapping.
+     */
+    function prefillMappingsEditor(ctx, formId, list, write) {
+        const rows = (list || []).map(function (m) {
+            return { field: m.field || '', source: m.source || '', columns: (m.columns || []).map(function (c) { return { field: c.field || '', source: c.source || '' }; }) };
+        });
+        const save = function () {
+            const kept = rows.filter(function (r) { return r.field || r.source; }).map(function (r) {
+                const columns = r.columns.filter(function (c) { return c.field || c.source; });
+                return columns.length ? { field: r.field, source: r.source, columns: columns } : { field: r.field, source: r.source };
+            });
+            write(kept.length ? kept : undefined);
+        };
+        let reportFields = [];
+        let appFields = [];
+        const byName = function (fields, name) { return fields.filter(function (f) { return f.name === name; })[0]; };
+        const picker = function (fields, value, placeholder, onChange) {
+            const $select = $('<select class="form-select form-select-sm"></select>').append($('<option value=""></option>').text(placeholder));
+            fields.forEach(function (f) {
+                const isList = f.columns && f.columns.length ? ' (list)' : '';
+                $select.append($('<option></option>').val(f.name).text((f.title || f.name) + isList));
+            });
+            if (value && !byName(fields, value)) {
+                $select.append($('<option></option>').val(value).text(value));
+            }
+            return $select.val(value || '').on('change', function () { onChange($(this).val()); });
+        };
+        const $wrap = $('<div class="wf-prefill-mappings"></div>');
+        const $rows = $('<div></div>').appendTo($wrap);
+        const draw = function () {
+            $rows.empty();
+            rows.forEach(function (row, i) {
+                $rows.append($('<div class="d-flex gap-1 align-items-center mb-1"></div>').append(
+                    picker(reportFields, row.field, 'Report question', function (v) { row.field = v; save(); draw(); }),
+                    $('<i class="fa fa-arrow-left text-muted" title="gets the answer of"></i>'),
+                    picker(appFields, row.source, 'Application question', function (v) { row.source = v; save(); draw(); }),
+                    $('<button type="button" class="btn btn-sm btn-outline-danger" title="Remove"><i class="fa fa-times"></i></button>')
+                        .on('click', function () { rows.splice(i, 1); save(); draw(); })));
+
+                // Both lists: their columns, one report row per application row
+                const report = byName(reportFields, row.field);
+                const source = byName(appFields, row.source);
+                if (report && source && (report.columns || []).length && (source.columns || []).length) {
+                    const $columns = $('<div class="ms-4 mb-2 ps-2 border-start"></div>');
+                    $columns.append($('<div class="form-text mt-0 mb-1"></div>').text('Columns named differently (cells with the same names are copied anyway):'));
+                    row.columns.forEach(function (column, j) {
+                        $columns.append($('<div class="d-flex gap-1 align-items-center mb-1"></div>').append(
+                            picker(report.columns, column.field, 'Report column', function (v) { column.field = v; save(); }),
+                            $('<i class="fa fa-arrow-left text-muted"></i>'),
+                            picker(source.columns, column.source, 'Application column', function (v) { column.source = v; save(); }),
+                            $('<button type="button" class="btn btn-sm btn-outline-danger" title="Remove"><i class="fa fa-times"></i></button>')
+                                .on('click', function () { row.columns.splice(j, 1); save(); draw(); })));
+                    });
+                    $columns.append($('<button type="button" class="btn btn-sm btn-link p-0"><i class="fa fa-plus me-1"></i>Column</button>')
+                        .on('click', function () { row.columns.push({ field: '', source: '' }); draw(); }));
+                    $rows.append($columns);
+                }
+            });
+            $rows.find('select, button').prop('disabled', !!ctx.readOnly);
+        };
+        Promise.all([ctx.lookups.formFieldsOf(formId), ctx.lookups.fields().catch(function () { return []; })]).then(function (lists) {
+            reportFields = lists[0] || [];
+            appFields = lists[1] || [];
+            draw();
+        });
+        draw();
+        $wrap.append($('<button type="button" class="btn btn-sm btn-outline-secondary"><i class="fa fa-plus me-1"></i>Copy another answer</button>')
+            .prop('disabled', !!ctx.readOnly)
+            .on('click', function () { rows.push({ field: '', source: '', columns: [] }); draw(); }));
+        return group('Answers named differently (optional)', $wrap,
+            'Questions with the same names are copied without this. E.g. report "Trees verified" (list) ← application "Tree details", '
+            + 'column "Species" ← "Tree species".', 'prefillMappings');
+    }
+
+    /**
      * A check with an outside system run with the button (action.externalCheck: { code, required }), e.g. land records:
      * the checks are set up on the site (ExternalChecks section); what comes back goes to the history and to
      * reports.check_<code>.* for later conditions.
@@ -1347,12 +1446,33 @@
                 writeAction(function (a) { a.prefillForm = on || undefined; });
             }, 'prefillForm'));
             $wrap.append(checkbox('Start from the application\u2019s answers (questions with the same names, e.g. one row per plot)', !!action.prefillFromApplication, function (on) {
-                writeAction(function (a) { a.prefillFromApplication = on || undefined; });
+                writeAction(function (a) {
+                    a.prefillFromApplication = on || undefined;
+                    if (!on) { delete a.prefillMappings; }
+                }, true);
             }, 'prefillFromApplication'));
+            if (action.prefillFromApplication && action.formId) {
+                $wrap.append(prefillMappingsEditor(ctx, action.formId, action.prefillMappings, function (list) {
+                    writeAction(function (a) { a.prefillMappings = list; });
+                }));
+            }
             if (action.formId) {
                 $wrap.append(suggestionsEditor(ctx, action.formId, action.suggestions, function (list) {
                     writeAction(function (a) { a.suggestions = list; });
                 }));
+            }
+            // A "stay" button that saves its form, then goes on to another button in the same dialog (two steps)
+            if ((action.kind || 'wired') === 'stay') {
+                const others = (p.actions || []).filter(function (a) {
+                    return a.key && a.key !== action.key && a.kind !== 'openPage' && !a.thenAction;
+                });
+                $wrap.append(group('Then continue with (two-step dialog)', selectInput(
+                    [{ value: '', text: 'Nothing — saving the form is all' }].concat(others.map(function (a) {
+                        return { value: a.key, text: (a.label || a.key) + ' — opens as step 2, not shown on its own' };
+                    })), action.thenAction || '', function (value) {
+                        writeAction(function (a) { a.thenAction = value || undefined; });
+                    }), 'E.g. "Submit verification": step 1 saves the plot-wise verification, step 2 is "Upload signed verification" '
+                    + '(download first: this form, upload required, remarks). Clicked again, it opens at step 2.', 'thenAction'));
             }
         }
         if (source !== 'none') {
@@ -1379,7 +1499,7 @@
             return 'Always required when returning to the applicant or putting on hold.';
         }
         if ((action.kind || 'wired') === 'wired' && ctx.targetOf) {
-            const target = ctx.targetOf(action.key);
+            const target = ctx.stepOf ? ctx.stepOf(action.key) : ctx.targetOf(action.key);
             const outcome = target && target.type === 'end' ? ((target.params || {}).outcome || 'Completed') : null;
             if (outcome === 'Rejected' || outcome === 'Cancelled') {
                 return 'Always required: this action leads to an End that rejects or cancels the application.';
@@ -1408,8 +1528,11 @@
         return group('Remarks', $select, forced || 'E.g. optional for approval, required for anything that needs a reason.', 'remarks');
     }
 
-    /** Document the officer attaches with the action (e.g. verification report): not asked, optional or required. */
-    function documentField(document, writeAction) {
+    /**
+     * Document the officer attaches with the action (e.g. verification report): not asked, optional or required.
+     * Optionally a saved report offered above the upload box, to download, sign and upload back (document.reportFormId).
+     */
+    function documentField(ctx, document, writeAction) {
         document = document || {};
         const $wrap = $('<div></div>');
         $wrap.append(group('Document upload', selectInput([
@@ -1427,7 +1550,25 @@
         if (document.mode === 'optional' || document.mode === 'required') {
             $wrap.append(group('Document label', textInput(document.label, function (value) {
                 writeAction(function (a) { a.document = a.document || { mode: 'optional' }; a.document.label = value || undefined; });
-            }, { placeholder: 'e.g. Verification report' })));
+            }, { placeholder: 'e.g. Signed verification report' })));
+            // The report to sign: its latest saved copy (this step's or an earlier one's) is downloaded in the dialog
+            const $report = selectInput([{ value: '', text: 'Loading…' }], document.reportFormId, function (value) {
+                writeAction(function (a) { a.document = a.document || { mode: 'optional' }; a.document.reportFormId = value || undefined; });
+            });
+            ctx.lookups.stageForms().then(function (res) {
+                const items = lookupItems(res);
+                $report.empty().append($('<option value=""></option>').text('None'));
+                items.forEach(function (f) { $report.append($('<option></option>').val(f.value).text(f.text)); });
+                if (document.reportFormId && !items.some(function (f) { return f.value === document.reportFormId; })) {
+                    $report.append($('<option></option>').val(document.reportFormId).text(document.reportFormId + ' (not a report form any more)'));
+                }
+                $report.val(document.reportFormId || '');
+                $report.prop('disabled', !!ctx.readOnly);
+            });
+            $wrap.append(group('Download first (to sign and upload)', $report,
+                'Optional. The latest saved copy of this report on the application is offered as a PDF above the upload box, '
+                + 'e.g. the plot-wise verification saved at an earlier button or step. The button stays disabled until it is saved.',
+                'documentReport'));
         }
         return $wrap;
     }
@@ -1492,6 +1633,17 @@
         const rules = groupRules(holder);
         const $rules = $('<div></div>');
         const render = function (fields) {
+            // E.g. enabled when the report is submitted OR the officer is the district head
+            if (rules.length > 1) {
+                $rules.append(selectInput([
+                    { value: 'all', text: 'All conditions (AND)' }, { value: 'any', text: 'Any condition (OR)' }
+                ], holder.when.any ? 'any' : 'all', function (value) {
+                    write(function (h) {
+                        const all = groupRules(h);
+                        h.when = value === 'any' ? { any: all } : { all: all };
+                    }, true);
+                }).addClass('mb-1'));
+            }
             rules.forEach(function (_, i) { $rules.append(ruleRow(ctx, rules, i, write, fields)); });
             $rules.append(button('<i class="fa fa-plus me-1"></i>Condition', 'btn-link btn-sm p-0', function () {
                 write(function (h) { groupRules(h).push({ field: '', op: 'eq', value: '' }); }, true);
@@ -1501,7 +1653,7 @@
         };
         ctx.lookups.fields().then(render, function () { render([]); });
         return group(title || 'Show only when (optional)', $rules,
-            help || 'Every condition must hold, e.g. subject.formName = Form B. Leave empty to always show the button.', title ? 'doneWhen' : 'showWhen');
+            help || 'All (or any) conditions must hold, e.g. subject.formName = Form B. Leave empty to always show the button.', title ? 'doneWhen' : 'showWhen');
     }
 
     /**
@@ -1576,7 +1728,8 @@
             action.behaviour === 'reopen' ? 'Reopens at a step' : issues ? 'Issues the licence / documents (key ' + action.key + ')'
                 : edits ? 'Edits ' + (action.editableFields || []).length + ' question(s)'
                 : opensPage ? '↗ ' + (action.pageUrl || 'page?') : 'Sets ' + (action.outcome || 'Rejected'),
-            function () { ctx.update(function (node) { node.params.afterEndActions.splice(index, 1); }, { rerender: true }); });
+            function () { ctx.update(function (node) { node.params.afterEndActions.splice(index, 1); }, { rerender: true }); },
+            { index: index, count: (ctx.node.params.afterEndActions || []).length, list: 'afterEndActions' });
         const $card = card.$body;
         $card.append(group('Button label', textInput(action.label, function (value) {
             writeAction(function (a) { a.label = value; });
@@ -1654,7 +1807,7 @@
             $card.append(group('Confirmation message', textInput(action.confirmMessage, function (value) {
                 writeAction(function (a) { a.confirmMessage = value || undefined; });
             }, { placeholder: 'Optional' })));
-            $card.append(documentField(action.document, writeAction));
+            $card.append(documentField(ctx, action.document, writeAction));
             $card.append(customHandlingEditor(action.custom, customWriter(writeAction)));
         }
         $card.append(visibilityEditor(ctx, action.condition, conditionWriter(writeAction)));
@@ -1763,59 +1916,225 @@
         }
     ];
 
+    /** Question types whose answer is a list: rows (dynamic panel, matrices), chosen answers or files. */
+    const LIST_QUESTIONS = ['paneldynamic', 'matrixdynamic', 'matrixdropdown', 'matrix', 'checkbox', 'tagbox', 'file', 'ranking', 'imagepicker'];
+    const COLUMN_MEASURES = ['sum', 'min', 'max', 'avg', 'anyRow', 'everyRow'];
+    const ROW_MEASURES = ['anyRow', 'everyRow'];
+
+    /** The questions of each row; a simple matrix's columns are its answers, not questions. */
+    function rowColumns(question) {
+        return question && question.type !== 'matrix' ? question.columns || [] : [];
+    }
+
+    /** What a rule can compare of a list question, e.g. its number of rows or a column's total. */
+    function measuresOf(question) {
+        const columns = rowColumns(question);
+        const rows = columns.length || question.type === 'matrix';
+        const count = question.type === 'file' ? 'Number of files' : question.type === 'matrix' ? 'Number of rows answered'
+            : rows ? 'Number of rows' : 'Number of answers chosen';
+        const items = [{ value: '', text: rows ? 'The answer itself' : 'The answer itself (= means "includes")' }, { value: 'count', text: count }];
+        if (columns.length) {
+            items.push({ value: 'sum', text: 'Total of a column' }, { value: 'min', text: 'Smallest of a column' },
+                { value: 'max', text: 'Largest of a column' }, { value: 'avg', text: 'Average of a column' },
+                { value: 'anyRow', text: 'Any row: a column' }, { value: 'everyRow', text: 'Every row: a column' });
+        } else if (question.type === 'matrix') {
+            items.push({ value: 'anyRow', text: 'Any row\'s answer' }, { value: 'everyRow', text: 'Every row\'s answer' });
+        }
+        return items;
+    }
+
+    /** Answers a question offers (its choices, yes / no), or a simple matrix's columns. */
+    function choicesOf(question) {
+        if (!question) { return []; }
+        if (question.type === 'matrix') {
+            return (question.columns || []).map(function (c) { return { value: c.name, text: c.title || c.name }; });
+        }
+        return question.choices && question.choices.length ? question.choices
+            : question.type === 'boolean' ? [{ value: 'true', text: 'Yes' }, { value: 'false', text: 'No' }] : [];
+    }
+
+    /**
+     * The question (or matrix cell) a path stands for: data.<name>, a matrix row data.<name>.<row> or a cell
+     * data.<name>.<row>.<column>; report form fields by their path.
+     */
+    function questionAt(fields, reportFields, path) {
+        if (!path) { return null; }
+        const report = (reportFields || []).filter(function (f) { return f.path === path; })[0];
+        if (report) { return report; }
+        const parts = path.split('.');
+        if (parts[0] !== 'data' || parts.length < 2) { return null; }
+        const question = fields.filter(function (f) { return f.name === parts[1]; })[0];
+        if (!question || parts.length === 2) { return question || null; }
+        if (question.type === 'matrix' && parts.length === 3) {
+            return { name: path, type: 'radiogroup', choices: choicesOf(question) };
+        }
+        if (question.type === 'matrixdropdown' && parts.length === 4) {
+            return (question.columns || []).filter(function (c) { return c.name === parts[3]; })[0] || null;
+        }
+        return null;
+    }
+
+    /** Single cells of matrices with fixed rows, e.g. "Fees › 2024 › Amount" = data.fees.2024.amount. */
+    function matrixCellItems(fields) {
+        const items = [];
+        fields.forEach(function (f) {
+            (f.rows || []).forEach(function (row) {
+                const at = 'data.' + f.name + '.' + row.value;
+                const title = (f.title || f.name) + ' › ' + (row.text || row.value);
+                if (f.type === 'matrix') {
+                    items.push({ value: at, text: title });
+                } else {
+                    (f.columns || []).forEach(function (c) { items.push({ value: at + '.' + c.name, text: title + ' › ' + (c.title || c.name) }); });
+                }
+            });
+        });
+        return items;
+    }
+
+    /** The answer box of a rule: the question's answers to choose from, else typed (a list for "in list"). */
+    function ruleValueInput(op, value, choices, write, placeholder) {
+        const listOp = op === 'in' || op === 'notIn';
+        const noValue = op === 'empty' || op === 'notEmpty';
+        if (choices.length && !listOp && !noValue) {
+            // A saved value that is no longer a choice stays listed
+            const items = [{ value: '', text: 'Choose answer' }].concat(choices.map(function (c) { return { value: String(c.value), text: c.text || String(c.value) }; }));
+            const saved = value === undefined || value === null ? '' : String(value);
+            if (saved && !items.some(function (i) { return i.value === saved; })) {
+                items.push({ value: saved, text: saved });
+            }
+            return selectInput(items, saved, write);
+        }
+        const $value = textInput(Array.isArray(value) ? value.join(', ') : value, function (text) {
+            write(listOp ? text.split(',').map(function (v) { return v.trim(); }).filter(function (v) { return v; }) : text);
+        }, { placeholder: listOp ? (choices.length ? choices.slice(0, 3).map(function (c) { return c.value; }).join(', ') : 'a, b, c') : placeholder || 'value' });
+        if (noValue) {
+            $value.prop('disabled', true).val('');
+        }
+        return $value;
+    }
+
     function ruleRow(ctx, rules, ruleIndex, writeCase, fields) {
         const rule = rules[ruleIndex];
         const $row = $('<div class="wf-rule-row"></div>');
+        const writeRule = function (mutate, rerender) {
+            writeCase(function (c) { mutate(groupRules(c)[ruleIndex]); }, rerender);
+        };
 
-        // Choosing another question redraws the row, so the answer box fits it (its choices, yes / no)
+        // Choosing another question redraws the row, so the answer box fits it (its choices, yes / no, its rows)
         const $field = pathPicker([{ label: 'Form questions', items: fields.map(questionItem) }].concat(RULE_VALUES), rule.field, function (value) {
-            writeCase(function (c) { groupRules(c)[ruleIndex].field = value; }, true);
+            writeRule(function (r) { r.field = value; delete r.measure; delete r.column; delete r.where; }, true);
         }, 'data.fieldName');
+        $field.addGroup('Matrix cells', matrixCellItems(fields));
+        // Buttons of this step already taken since the application arrived (e.g. the signed copy uploaded)
+        const stepButtons = (ctx.node.params && ctx.node.params.actions || []).filter(function (a) { return a.key; });
+        if (stepButtons.length) {
+            $field.addGroup('Buttons taken at this step', stepButtons.map(function (a) {
+                return { value: 'actions.' + a.key, text: (a.label || a.key) + ' — taken (set "has a value")' };
+            }));
+        }
+        $row.append($field);
+
+        // The rest of the row depends on the question, and a report form's question is known once its fields load
+        const fill = function (question) {
+            $row.children().not($field).remove();
+            const isList = !!question && (LIST_QUESTIONS.indexOf(question.type) >= 0 || rowColumns(question).length > 0);
+            const measure = isList ? rule.measure || '' : '';
+            const columns = rowColumns(question);
+            const column = columns.filter(function (c) { return c.name === rule.column; })[0];
+
+            const $op = selectInput(OPERATORS, rule.op || 'eq', function (value) {
+                writeRule(function (r) { r.op = value; }, true);
+            });
+            // Counts and totals are numbers; a row test takes the column's (or simple matrix's) answers
+            const valueChoices = !measure ? choicesOf(question)
+                : ROW_MEASURES.indexOf(measure) >= 0 ? (question.type === 'matrix' ? choicesOf(question) : choicesOf(column)) : [];
+            const $value = ruleValueInput(rule.op, rule.value, valueChoices, function (value) {
+                writeRule(function (r) { r.value = value; });
+            }, measure && ROW_MEASURES.indexOf(measure) < 0 ? 'number' : 'value');
+            const $remove = button('<i class="fa fa-xmark"></i>', 'btn-light', function () {
+                writeCase(function (c) { groupRules(c).splice(ruleIndex, 1); }, true);
+            }).attr('title', 'Remove condition');
+            $row.append($op, $value, $remove);
+
+            if (isList) {
+                $row.append(listMeasureEditor(rule, question, measure, columns, writeRule));
+            }
+            if (ctx.readOnly) {
+                $row.find('input, select, button').prop('disabled', true);
+            }
+        };
+        fill(questionAt(fields, null, rule.field));
+
         // Answers officers saved in the report forms of this workflow's steps (the latest ones)
         if (ctx.lookups.reportFields) {
             ctx.lookups.reportFields().then(function (reportFields) {
                 $field.addGroup('Officers\' report forms', reportFields.map(function (f) { return { value: f.path, text: f.title }; }));
+                if (rule.field && rule.field.indexOf('reports.') === 0) {
+                    fill(questionAt(fields, reportFields, rule.field));
+                }
             });
         }
+        return $row;
+    }
 
-        const $op = selectInput(OPERATORS, rule.op || 'eq', function (value) {
-            writeCase(function (c) { groupRules(c)[ruleIndex].op = value; }, true);
-        });
-
-        const listOp = rule.op === 'in' || rule.op === 'notIn';
-        const question = fields.filter(function (f) { return 'data.' + f.name === rule.field; })[0];
-        const choices = !question ? []
-            : question.choices && question.choices.length ? question.choices
-            : question.type === 'boolean' ? [{ value: 'true', text: 'Yes' }, { value: 'false', text: 'No' }] : [];
-        let $value;
-        if (choices.length && !listOp && rule.op !== 'empty' && rule.op !== 'notEmpty') {
-            // The question's answers to choose from (a saved value that is no longer a choice stays listed)
-            const items = [{ value: '', text: 'Choose answer' }].concat(choices.map(function (c) { return { value: String(c.value), text: c.text || String(c.value) }; }));
-            const saved = rule.value === undefined || rule.value === null ? '' : String(rule.value);
-            if (saved && !items.some(function (i) { return i.value === saved; })) {
-                items.push({ value: saved, text: saved });
-            }
-            $value = selectInput(items, saved, function (value) {
-                writeCase(function (c) { groupRules(c)[ruleIndex].value = value; });
-            });
-        } else {
-            $value = textInput(Array.isArray(rule.value) ? rule.value.join(', ') : rule.value, function (value) {
-                writeCase(function (c) {
-                    groupRules(c)[ruleIndex].value = listOp
-                        ? value.split(',').map(function (v) { return v.trim(); }).filter(function (v) { return v; })
-                        : value;
-                });
-            }, { placeholder: listOp ? (choices.length ? choices.slice(0, 3).map(function (c) { return c.value; }).join(', ') : 'a, b, c') : 'value' });
-            if (rule.op === 'empty' || rule.op === 'notEmpty') {
-                $value.prop('disabled', true).val('');
-            }
+    /**
+     * For a list question: what is compared (the answer, the number of rows, a column's total, any / every row's
+     * column) and which rows count ("only rows where").
+     */
+    function listMeasureEditor(rule, question, measure, columns, writeRule) {
+        const $more = $('<div class="wf-rule-more"></div>');
+        const $line = $('<div class="d-flex gap-1 align-items-center"></div>');
+        $line.append($('<span class="small text-muted text-nowrap"></span>').text('Compare'));
+        $line.append(selectInput(measuresOf(question), measure, function (value) {
+            writeRule(function (r) {
+                if (value) { r.measure = value; } else { delete r.measure; }
+                if (COLUMN_MEASURES.indexOf(value) < 0 || !columns.length) { delete r.column; }
+                if (!value || ROW_MEASURES.indexOf(value) >= 0) { delete r.where; }
+            }, true);
+        }));
+        if (columns.length && COLUMN_MEASURES.indexOf(measure) >= 0) {
+            $line.append(selectInput([{ value: '', text: 'Choose column' }].concat(columns.map(function (c) {
+                return { value: c.name, text: c.title || c.name };
+            })), rule.column, function (value) {
+                writeRule(function (r) { r.column = value || undefined; }, true);
+            }));
         }
+        $more.append($line);
 
-        const $remove = button('<i class="fa fa-xmark"></i>', 'btn-light', function () {
-            writeCase(function (c) { groupRules(c).splice(ruleIndex, 1); }, true);
-        }).attr('title', 'Remove condition');
-
-        return $row.append($field, $op, $value, $remove);
+        // Rows counted / totalled: all of them, or only those matching every filter
+        if (columns.length && measure && ROW_MEASURES.indexOf(measure) < 0) {
+            const filters = (rule.where && rule.where.all) || [];
+            const writeFilters = function (mutate) {
+                writeRule(function (r) {
+                    r.where = r.where && r.where.all ? r.where : { all: [] };
+                    mutate(r.where.all);
+                    if (!r.where.all.length) { delete r.where; }
+                }, true);
+            };
+            filters.forEach(function (filter, i) {
+                const $filter = $('<div class="wf-rule-row mt-1"></div>');
+                const filterColumn = columns.filter(function (c) { return c.name === filter.field; })[0];
+                $filter.append(selectInput([{ value: '', text: 'Column' }].concat(columns.map(function (c) {
+                    return { value: c.name, text: c.title || c.name };
+                })), filter.field, function (value) {
+                    writeFilters(function (all) { all[i].field = value; all[i].value = ''; });
+                }));
+                $filter.append(selectInput(OPERATORS, filter.op || 'eq', function (value) {
+                    writeFilters(function (all) { all[i].op = value; });
+                }));
+                $filter.append(ruleValueInput(filter.op, filter.value, choicesOf(filterColumn), function (value) {
+                    writeRule(function (r) { r.where.all[i].value = value; });
+                }));
+                $filter.append(button('<i class="fa fa-xmark"></i>', 'btn-light', function () {
+                    writeFilters(function (all) { all.splice(i, 1); });
+                }).attr('title', 'Remove row filter'));
+                $more.append($filter);
+            });
+            $more.append(button('<i class="fa fa-plus me-1"></i>' + (filters.length ? 'Row filter' : 'Only rows where…'), 'btn-link btn-sm p-0', function () {
+                writeFilters(function (all) { all.push({ field: '', op: 'eq', value: '' }); });
+            }));
+        }
+        return $more;
     }
 
     function groupRules(conditionCase) {
@@ -2141,8 +2460,16 @@
                     ctx.update(function (node) { node.params.stageFormTitle = value || undefined; });
                 }, { placeholder: 'e.g. Inspection report (default: the form name)' })));
                 $stage.append(checkbox('Start from the application\u2019s answers (questions with the same names, e.g. one row per plot) until it is first saved', !!p.stageFormFromApplication, function (on) {
-                    ctx.update(function (node) { node.params.stageFormFromApplication = on || undefined; });
+                    ctx.update(function (node) {
+                        node.params.stageFormFromApplication = on || undefined;
+                        if (!on) { delete node.params.stageFormMappings; }
+                    }, { rerender: true });
                 }, 'prefillFromApplication'));
+                if (p.stageFormFromApplication) {
+                    $stage.append(prefillMappingsEditor(ctx, p.stageFormId, p.stageFormMappings, function (list) {
+                        ctx.update(function (node) { node.params.stageFormMappings = list; });
+                    }));
+                }
                 $stage.append(suggestionsEditor(ctx, p.stageFormId, p.stageFormSuggestions, function (list) {
                     ctx.update(function (node) { node.params.stageFormSuggestions = list; });
                 }));
@@ -2394,20 +2721,54 @@
 
         notify: function (ctx, $body) {
             const p = ctx.node.params;
+            const to = M.notifyRecipients(p);
+            const write = function (mutate, rerender) {
+                ctx.update(function (node) {
+                    const params = node.params;
+                    // The older single choice becomes the list
+                    if (!params.to || !params.to.length) { params.to = M.notifyRecipients(params).slice(); }
+                    delete params.recipients;
+                    mutate(params);
+                }, rerender ? { rerender: true } : undefined);
+            };
             $body.append(nameField(ctx));
-            $body.append(group('Send to', selectInput([
-                { value: 'applicant', text: 'The applicant' }, { value: 'role', text: 'Users with role(s)' }
-            ], p.recipients || 'applicant', function (value) {
-                ctx.update(function (node) { node.params.recipients = value; }, { rerender: true });
-            }), null, 'notifyTo'));
-            if (p.recipients === 'role') {
-                const $roles = $('<div></div>');
-                ctx.lookups.roles().then(function (res) {
-                    $roles.append(checkList(lookupItems(res), p.roles, function (roles) {
-                        ctx.update(function (node) { node.params.roles = roles; });
-                    }));
-                });
-                $body.append(group('Roles', $roles));
+            $body.append(group('Send to', checkList([
+                { value: 'applicant', text: 'The applicant' },
+                { value: 'actor', text: 'The officer who took the action (e.g. who forwarded it)' },
+                { value: 'nextOfficer', text: 'The next officer (the one picked or assigned at the step after this; else that step\u2019s officers)' },
+                { value: 'stepOfficer', text: 'The officer of an earlier step' },
+                { value: 'role', text: 'Users with role(s)' },
+                { value: 'user', text: 'A specific user' }
+            ], to, function (values) {
+                write(function (params) {
+                    params.to = values;
+                    if (values.indexOf('role') < 0) { delete params.roles; delete params.permission; delete params.jurisdictionLevel; delete params.jurisdictionLevelName; delete params.zoneLevel; }
+                    if (values.indexOf('user') < 0) { delete params.userId; delete params.userName; }
+                    if (values.indexOf('stepOfficer') < 0) { delete params.stepNodeId; }
+                }, true);
+            }), 'Tick any number. Officer to officer: e.g. "the officer who took the action" and "the next officer". '
+                + 'Nobody is told twice, and the officer who acted only when ticked.', 'notifyTo'));
+
+            if (to.indexOf('stepOfficer') >= 0) {
+                const steps = ctx.nodes().filter(function (n) { return n.type === 'review' || n.type === 'generateDocument'; });
+                $body.append(group('Earlier step', selectInput([{ value: '', text: 'Choose the step\u2026' }].concat(steps.map(function (n) {
+                    return { value: n.id, text: n.name };
+                })), p.stepNodeId || '', function (value) {
+                    write(function (params) { params.stepNodeId = value || undefined; });
+                }), 'The officer who last acted at that step on this application (else who has it there now).'));
+            }
+            if (to.indexOf('role') >= 0) {
+                $body.append(group('Roles', rolesList(ctx, p.roles, function (roles) {
+                    write(function (params) { params.roles = roles; });
+                })));
+                $body.append(group('Also require permission (optional)', permissionSelect(ctx, p.permission, function (value) {
+                    write(function (params) { params.permission = value || undefined; });
+                })));
+                $body.append(group('Jurisdiction', jurisdictionSelect(ctx, p, function (mutate) { write(mutate); }),
+                    'Only users covering the application at this level, e.g. the District officers of the application\u2019s district. None: everyone with the role.'));
+            }
+            if (to.indexOf('user') >= 0) {
+                $body.append(group('User', userPicker(ctx, p, function (mutate, rerender) { write(mutate, rerender); })));
             }
             $body.append(group('Subject', textInput(p.subject, function (value) { ctx.update(function (node) { node.params.subject = value; }); })));
             $body.append(group('Message', textInput(p.message, function (value) {

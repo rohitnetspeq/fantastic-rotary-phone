@@ -210,8 +210,13 @@ namespace Platform.Infrastructure.Services.Licensing
                 result[licence.SubjectId] = info;
             }
             foreach (var info in result.Values)
-                info.DocumentLabel = page.Items.FirstOrDefault(l => l.Id == info.LicenceId) is { } owner && labels.TryGetValue(owner.ServiceCode, out var label)
-                    ? label : $"Download {info.Name}";
+            {
+                var owner = page.Items.FirstOrDefault(l => l.Id == info.LicenceId);
+                info.DocumentLabel = owner != null && labels.TryGetValue(owner.ServiceCode, out var label) ? label : $"Download {info.Name}";
+                // Officers of the application still get it; LicenceDocumentService checks again on download
+                info.CanDownload = owner == null || owner.HolderUserId != userId
+                    || (bySettings.GetValueOrDefault(owner.ServiceCode)?.ApplicantCanDownload ?? true);
+            }
             return result;
         }
 

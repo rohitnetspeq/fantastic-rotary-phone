@@ -302,6 +302,26 @@ namespace Platform.Licensing.Tests
             }
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Whether_the_holder_may_download_it_is_kept(bool applicantCanDownload)
+        {
+            var created = await WithAsync(s => s.SaveSettingsAsync(new LicenceSettingsDto
+            {
+                ServiceCode = "TRADE", Name = "Trade licence", NumberPattern = "TL/{seq:4}", ApplicantCanDownload = applicantCanDownload
+            }, "admin"));
+            Assert.True(created.Success, created.Message);
+            Assert.Equal(applicantCanDownload, (await WithAsync(s => s.GetSettingsAsync("TRADE")))!.ApplicantCanDownload);
+
+            var changed = await WithAsync(s => s.SaveSettingsAsync(new LicenceSettingsDto
+            {
+                ServiceCode = "TRADE", Name = "Trade licence", NumberPattern = "TL/{seq:4}", ApplicantCanDownload = !applicantCanDownload
+            }, "admin"));
+            Assert.True(changed.Success, changed.Message);
+            Assert.Equal(!applicantCanDownload, (await WithAsync(s => s.GetSettingsAsync("TRADE")))!.ApplicantCanDownload);
+        }
+
         private Task<LicensingResult<LicenceSettingsDto>> AllowChangesAsync(bool whileDue = false, bool keepNumber = false) => WithAsync(s => s.SaveSettingsAsync(new LicenceSettingsDto
         {
             ServiceCode = "TRADE", Name = "Trade licence", NumberPattern = "TL/{fy}/{seq:4}",

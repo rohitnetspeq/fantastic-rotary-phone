@@ -220,6 +220,24 @@ namespace Platform.Workflow.Services.Handlers
                 yield return ValidationIssue.Warning($"'{node.Name}': '{action.Label}' returns the application but accepts its bank receipt.", node.Id);
         }
 
+        /// <summary>"Start from the application's answers" mappings: each names both questions (and its columns both columns).</summary>
+        protected static IEnumerable<ValidationIssue> ValidatePrefillMappings(List<PrefillMapping>? mappings, bool prefills, WorkflowNode node, string where)
+        {
+            if (mappings == null || mappings.Count == 0)
+                yield break;
+            if (!prefills)
+                yield return ValidationIssue.Warning($"'{where}': its form does not start from the application's answers, so the answers mapped are not copied.", node.Id);
+            foreach (var mapping in mappings)
+            {
+                if (string.IsNullOrWhiteSpace(mapping.Field) || string.IsNullOrWhiteSpace(mapping.Source))
+                    yield return ValidationIssue.Error($"'{where}': every answer copied from the application needs both the report question and the application's question.", node.Id);
+                else if (mapping.Columns.Any(c => string.IsNullOrWhiteSpace(c.Field) || string.IsNullOrWhiteSpace(c.Source)))
+                    yield return ValidationIssue.Error($"'{where}': every column of '{mapping.Field}' copied from the application needs both columns.", node.Id);
+            }
+            if (mappings.GroupBy(m => m.Field?.Trim()).Any(g => g.Count() > 1))
+                yield return ValidationIssue.Error($"'{where}': a report question gets the application's answer from one question only.", node.Id);
+        }
+
         protected static IEnumerable<ValidationIssue> ValidateDocument(ActionDocumentParams? document, WorkflowNode node, string where)
         {
             if (document == null)
@@ -228,6 +246,8 @@ namespace Platform.Workflow.Services.Handlers
                 yield return ValidationIssue.Error($"'{where}': the document must be hidden, optional or required.", node.Id);
             if (document.Label?.Length > 100)
                 yield return ValidationIssue.Error($"'{where}': the document label is too long (at most 100 characters).", node.Id);
+            if (document.ReportFormId != null && string.IsNullOrWhiteSpace(document.ReportFormId))
+                yield return ValidationIssue.Error($"'{where}': pick the report offered for download with the upload, or choose none.", node.Id);
         }
 
         private static bool IsLocalPath(string? value, string prefix)

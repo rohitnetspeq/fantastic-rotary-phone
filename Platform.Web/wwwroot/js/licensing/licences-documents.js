@@ -24,6 +24,7 @@
         ['QR code', '<img src="{{ qr_image }}" alt="QR code" style="width:100px;height:100px;" />'],
         ['Verification address', '{{ verify_url }}'],
         ['Photo (file question)', '<img src="{{ data.photo | image }}" alt="Photo" style="width:110px;height:130px;object-fit:cover;" />'],
+        ['Choice text (dropdown, list)', '{{ data.question | label }}'],
         ['If an answer is …', '{% if data.question == "Value" %}\n  …\n{% else %}\n  …\n{% endif %}'],
         ['Table of rows (dynamic panel)', '<table>\n  <tr><th>#</th><th>Column</th></tr>\n  {% for row in data.rows %}\n  <tr><td>{{ forloop.index }}</td><td>{{ row.column }}</td></tr>\n  {% endfor %}\n</table>'],
         ['Total of a column', '{% assign total = data.rows | sum: "amount" %}{{ total | money }}'],
@@ -488,9 +489,11 @@
                 (res.data || []).forEach(function (f) {
                     const isFile = f.type === 'file' || f.type === 'signaturepad';
                     const isRows = f.type === 'paneldynamic' || f.type === 'matrixdynamic';
+                    // Choices print their text as the form showed it (the value stays for conditions)
+                    const isChoice = ['dropdown', 'radiogroup', 'checkbox', 'tagbox', 'imagepicker', 'ranking', 'rating', 'boolean'].indexOf(f.type) >= 0;
                     const code = isFile ? '<img src="{{ data.' + f.name + ' | image }}" alt="' + (f.title || f.name).replace(/"/g, '') + '" style="width:110px;" />'
                         : isRows ? '{% for row in data.' + f.name + ' %}{{ forloop.index }}. {% endfor %}'
-                        : '{{ data.' + f.name + ((f.inputType === 'date') ? ' | day' : '') + ' }}';
+                        : '{{ data.' + f.name + (f.inputType === 'date' ? ' | day' : isChoice ? ' | label' : '') + ' }}';
                     $fields.append($('<button type="button" class="btn btn-sm btn-light border"></button>').text(f.title || f.name).attr('title', code)
                         .on('click', function () { insert(code); }));
                 });

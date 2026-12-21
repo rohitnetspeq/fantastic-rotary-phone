@@ -85,7 +85,18 @@ namespace Platform.Workflow.Models.Dtos.Notifications
         public string? SubjectNumber { get; set; }
         public string? ApplicantUserId { get; set; }
         public string Recipients { get; set; } = "applicant";
+
+        /// <summary>Who is told (NotifyRecipients); empty in events queued before it existed: <see cref="Recipients"/>.</summary>
+        public List<string> To { get; set; } = new();
         public List<string> Roles { get; set; } = new();
+        public string? Permission { get; set; }
+        public string? JurisdictionLevel { get; set; }
+        public WfZoneLevel ZoneLevel { get; set; } = WfZoneLevel.State;
+        public string? StepNodeId { get; set; }
+        public string? UserId { get; set; }
+
+        /// <summary>The person who took the action that led to the Notify step (null: the system).</summary>
+        public string? ActorId { get; set; }
         public string? Subject { get; set; }
         public string Message { get; set; } = string.Empty;
     }

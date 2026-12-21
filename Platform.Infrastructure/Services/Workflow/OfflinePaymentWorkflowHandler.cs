@@ -10,12 +10,11 @@ using System.Text.Json;
 namespace Platform.Infrastructure.Services.Workflow
 {
     /// <summary>
-    /// Steps marked "Verifies offline payments" (designer): when their officer acts, the application's bank receipts
-    /// waiting for verification are accepted (the fee is paid) or rejected (with the officer's remarks, so the
-    /// applicant uploads another), as the button says (ActionDefinition.ReceiptOutcome). A button that says nothing:
-    /// approving accepts; return to the applicant, hold, or a button into a Rejected / Cancelled end rejects; other
-    /// buttons (send to a step, mark to, transfer, …) leave them waiting. Runs from the workflow.actionTaken event in
-    /// the background worker (API); safe to run more than once.
+    /// Steps marked "Verifies offline payments" (designer): the officer accepts or rejects a bank receipt with "Verify BR"
+    /// (BankReceiptDeskService), never by forwarding or returning. Only a button set in the designer to accept or reject
+    /// them (ActionDefinition.ReceiptOutcome) decides the receipts still waiting when it is taken; every other button
+    /// leaves them waiting. Runs from the workflow.actionTaken event in the background worker (API); safe to run more
+    /// than once.
     /// </summary>
     public class OfflinePaymentWorkflowHandler : IWorkflowEventHandler
     {
@@ -72,13 +71,7 @@ namespace Platform.Infrastructure.Services.Workflow
         {
             ReceiptOutcomes.Accept => true,
             ReceiptOutcomes.Reject => false,
-            ReceiptOutcomes.Leave => null,
-            _ => taken.ActionKind switch
-            {
-                ActionKinds.Applicant or ActionKinds.Hold => false,
-                ActionKinds.Wired => !taken.Rejects,
-                _ => null
-            }
+            _ => null
         };
     }
 }

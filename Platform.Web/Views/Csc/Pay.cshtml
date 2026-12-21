@@ -1,0 +1,56 @@
+@model Platform.Application.DTOs.CscGateDto
+@{
+    ViewData["Title"] = "VLE service fee";
+    ViewData["PageTitle"] = "VLE service fee";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var error = TempData["Error"] as string;
+    var applicationId = ViewData["ApplicationId"] as string ?? string.Empty;
+    var returnTo = ViewData["ReturnTo"] as string ?? "/Applications/Index";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/payments/payments.css" asp-append-version="true" />
+}
+
+<div class="pay-page mx-auto">
+    <a class="btn btn-link px-0 mb-2" href="@returnTo"><i class="fa fa-arrow-left me-1"></i>Back</a>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-4">
+            <i class="fa fa-wallet pay-result-icon text-primary"></i>
+            <h4 class="fw-semibold mt-2 mb-1">@Model.Label</h4>
+            <div class="fs-5">@PaymentHtml.Money(Model.Amount)</div>
+            <div class="small text-muted mt-1">Paid from the CSC wallet of CSC ID @Model.CscId</div>
+
+            @if (Model.Paid)
+            {
+                <div class="text-success mt-3"><i class="fa fa-circle-check me-1"></i>Paid@(string.IsNullOrEmpty(Model.PaidTxn) ? "" : " (CSC transaction " + Model.PaidTxn + ")"). You can pay the department's fee and submit.</div>
+                <a class="btn btn-primary-purple mt-3" href="@returnTo">Continue</a>
+            }
+            else
+            {
+                <p class="small text-muted mt-3 mb-0">
+                    You pay this once for this application. After paying, you come back to the application to pay the
+                    department's fee (if any) and submit it. Submitting it again later costs you nothing more.
+                </p>
+                @if (Model.PendingPaymentId != null)
+                {
+                    <div class="alert alert-warning small mt-3 mb-0 text-start">
+                        An earlier wallet payment is still waiting for CSC's answer.
+                        <a href="@Url.Action("Result", "Csc", new { id = Model.PendingPaymentId })">Check it</a> before paying again.
+                    </div>
+                }
+                <form method="post" action="@Url.Action("Start", "Csc")" class="mt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ApplicationId" value="@applicationId" />
+                    <input type="hidden" name="ReturnTo" value="@returnTo" />
+                    <button type="submit" class="btn btn-primary-purple"><i class="fa fa-wallet me-1"></i>Pay @PaymentHtml.Money(Model.Amount) from CSC wallet</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

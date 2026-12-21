@@ -89,11 +89,10 @@ namespace Platform.Infrastructure.Services.Payment
             if (receipt.Data is not { IsOffline: true, Status: PayStatus.AwaitingVerification })
                 return Result.Fail("This bank receipt has already been verified.");
 
-            // Only where the workflow lets this officer verify it here (a step that verifies it uses its own buttons)
+            // Only where the workflow lets this officer verify it: a Wait for Event step's receipt verifier, or the officer
+            // of a step that verifies offline payments (the application then stays at that step for its buttons)
             var access = await _workflow.GetOfflineReceiptAccessAsync(receipt.Data.SubjectId, receipt.Data.Purpose, userId, cancellationToken);
-            if (access.Mode == OfflineReceiptAccessModes.Step)
-                return Result.Fail($"Verify this receipt on the application, with the buttons of '{access.StepName}'.");
-            if (access.Mode != OfflineReceiptAccessModes.Desk)
+            if (access.Mode == OfflineReceiptAccessModes.None)
                 return Result.Fail("You cannot verify this bank receipt.");
 
             var result = await _payments.VerifyOfflineAsync(new VerifyOfflinePaymentRequest
@@ -108,6 +107,10 @@ namespace Platform.Infrastructure.Services.Payment
 
             _logger.LogInformation("Bank receipt {Receipt} of {Subject} {Outcome} at the desk by {User}",
                 receipt.Data.BankReference, receipt.Data.SubjectNumber ?? receipt.Data.SubjectId, approve ? "accepted" : "returned", userId);
+            if (access.Mode == OfflineReceiptAccessModes.Step)
+                return Result.Succeed(approve
+                    ? $"The bank receipt is accepted: the fee is paid. Take the action of '{access.StepName}' to move the application on."
+                    : "The bank receipt is rejected: the applicant is told why. Return the application to the applicant to upload a valid one.");
             return Result.Succeed(approve
                 ? "The bank receipt is accepted: the fee is paid."
                 : "The bank receipt is returned: the applicant is told why and uploads a valid one.");

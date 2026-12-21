@@ -17,6 +17,9 @@ namespace Platform.Application.Helpers
         public const string SessionId = "sid";
         public const string Issuer = "iss";
 
+        /// <summary>A VLE's CSC id (CSC Digital Seva), issued by Sikkim GO to people signed in through CSC Connect.</summary>
+        public const string CscId = "csc_id";
+
         /// <summary>The person's id here: Sikkim GO's sub (ClaimTypes.NameIdentifier carries the same value).</summary>
         public static string? UserId(ClaimsPrincipal? user) =>
             user?.FindFirst(Subject)?.Value ?? user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;

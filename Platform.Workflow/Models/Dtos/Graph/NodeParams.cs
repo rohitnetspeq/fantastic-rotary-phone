@@ -125,6 +125,23 @@ namespace Platform.Workflow.Models.Dtos.Graph
     }
 
     /// <summary>
+    /// "Start from the application's answers" for a question named differently in the report form: the report question
+    /// (<see cref="Field"/>) gets the application's answer (<see cref="Source"/>). For lists: with <see cref="Columns"/>,
+    /// one report row per application row, each column mapped the same way (cells with the same names are copied too).
+    /// </summary>
+    public class PrefillMapping
+    {
+        /// <summary>The report form's question (for a column: the report list's column).</summary>
+        public string Field { get; set; } = string.Empty;
+
+        /// <summary>The application's question (for a column: the application list's column); a dotted path reads into a group.</summary>
+        public string Source { get; set; } = string.Empty;
+
+        /// <summary>For a list: its columns mapped (empty: the rows are copied as they are).</summary>
+        public List<PrefillMapping> Columns { get; set; } = new();
+    }
+
+    /// <summary>
     /// A suggested answer of an officer form (a step's report form or a button's own form): worked out by the host from
     /// a formula when the form opens, filled in while the question is empty, and the officer may change it.
     /// </summary>
@@ -217,6 +234,13 @@ namespace Platform.Workflow.Models.Dtos.Graph
 
         /// <summary>Shown above the upload box, e.g. "Verification report".</summary>
         public string? Label { get; set; }
+
+        /// <summary>
+        /// Optional: a report form whose latest saved copy on the application is offered as "Download … PDF" above the
+        /// upload box, to sign and upload back (e.g. the plot-wise verification saved at an earlier button or step). The
+        /// button is disabled until that report has been saved.
+        /// </summary>
+        public string? ReportFormId { get; set; }
     }
 
     /// <summary>
@@ -290,6 +314,13 @@ namespace Platform.Workflow.Models.Dtos.Graph
         public string? FormTitle { get; set; }
 
         /// <summary>
+        /// Two-step button: after this "stay" button saves its own form, the dialog goes on to this other button of the
+        /// step (e.g. download the saved form, upload the signed copy with remarks). That button is not shown on its own;
+        /// once the form is saved, this button opens straight at the second step (with a way back to edit the form).
+        /// </summary>
+        public string? ThenAction { get; set; }
+
+        /// <summary>
         /// The action's own form opens with the latest answers saved for it on this application (e.g. an earlier step's
         /// inspection report, to correct it); otherwise empty. Each save is a new entry in the history, so the earlier
         /// versions are kept, and later steps read the latest (reports.&lt;formId&gt;).
@@ -301,6 +332,9 @@ namespace Platform.Workflow.Models.Dtos.Graph
         /// with their matching cells, e.g. one valuation row per plot the applicant entered), while it has nothing saved.
         /// </summary>
         public bool PrefillFromApplication { get; set; }
+
+        /// <summary>With <see cref="PrefillFromApplication"/>: questions (and list columns) named differently in the report form.</summary>
+        public List<PrefillMapping> PrefillMappings { get; set; } = new();
 
         /// <summary>Optional: suggested answers of the action's own form (see <see cref="FieldSuggestion"/>).</summary>
         public List<FieldSuggestion> Suggestions { get; set; } = new();
@@ -342,9 +376,10 @@ namespace Platform.Workflow.Models.Dtos.Graph
         public bool RequireDocumentsVerified { get; set; }
 
         /// <summary>
-        /// For returns and holds at a step that checks documents: the documents marked with a problem are sent back
-        /// (the applicant may change those uploads) and their statuses and remarks are added to the remarks. At least one
-        /// must be marked.
+        /// For returns and holds at a step that checks documents: a re-upload request. At least one document must be
+        /// marked with a problem, and the applicant may change only those (plus any fields picked). Any return or hold
+        /// sends the marked documents anyway (statuses and remarks join the remarks); without this a return of the whole
+        /// form stays whole.
         /// </summary>
         public bool ReturnCheckedDocuments { get; set; }
 
@@ -427,7 +462,9 @@ namespace Platform.Workflow.Models.Dtos.Graph
 
         /// <summary>
         /// For applicant returns and hold: optional custom status (utblWfStatuses, category Returned for correction or
-        /// On hold) shown while the application is with the applicant.
+        /// On hold) shown while the application is with the applicant. For stay: the status shown from then on while the
+        /// application waits at the step (category of the step's waiting status, e.g. "Report prepared – awaiting signed
+        /// copy"), until another action or step sets its own.
         /// </summary>
         public int? StatusCode { get; set; }
 
@@ -599,6 +636,9 @@ namespace Platform.Workflow.Models.Dtos.Graph
         /// their matching cells), until it is first saved; the officer completes the rest (e.g. a rate per plot).
         /// </summary>
         public bool StageFormFromApplication { get; set; }
+
+        /// <summary>With <see cref="StageFormFromApplication"/>: questions (and list columns) named differently in the report form.</summary>
+        public List<PrefillMapping> StageFormMappings { get; set; } = new();
 
         /// <summary>Optional: suggested answers of the step's report form (see <see cref="FieldSuggestion"/>).</summary>
         public List<FieldSuggestion> StageFormSuggestions { get; set; } = new();
@@ -795,15 +835,75 @@ namespace Platform.Workflow.Models.Dtos.Graph
         public string? Op { get; set; }
 
         public JsonElement? Value { get; set; }
+
+        /// <summary>
+        /// For a list answer (rows of a dynamic panel or matrix, a matrix's answered rows, chosen answers, files): what
+        /// is compared instead of the answer itself, one of <see cref="ConditionMeasures"/>. Null: the answer itself.
+        /// </summary>
+        public string? Measure { get; set; }
+
+        /// <summary>For sum / min / max / avg / anyRow / everyRow: the column (question) of each row; empty: the item itself.</summary>
+        public string? Column { get; set; }
+
+        /// <summary>Only the rows this holds for are measured; its fields are the row's columns (e.g. { field: "age", op: "gte", value: 18 }).</summary>
+        public ConditionExpression? Where { get; set; }
+    }
+
+    /// <summary>What a rule measures of a list answer (<see cref="ConditionExpression.Measure"/>).</summary>
+    public static class ConditionMeasures
+    {
+        /// <summary>The number of rows / items (matching the row filter).</summary>
+        public const string Count = "count";
+        public const string Sum = "sum";
+        public const string Min = "min";
+        public const string Max = "max";
+        public const string Avg = "avg";
+
+        /// <summary>At least one row's column holds the rule (op / value).</summary>
+        public const string AnyRow = "anyRow";
+
+        /// <summary>Every row's column holds the rule; false when there are no rows.</summary>
+        public const string EveryRow = "everyRow";
+
+        public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { Count, Sum, Min, Max, Avg, AnyRow, EveryRow };
     }
 
     public class NotifyParams
     {
-        /// <summary>applicant | role</summary>
-        public string Recipients { get; set; } = "applicant";
+        /// <summary>Older workflows: applicant | role. Used when <see cref="To"/> is empty.</summary>
+        public string Recipients { get; set; } = NotifyRecipients.Applicant;
+
+        /// <summary>Who is told, any of <see cref="NotifyRecipients"/> (e.g. the officer who acted and the next officer).</summary>
+        public List<string> To { get; set; } = new();
+
+        /// <summary>For role: the roles (optionally with <see cref="Permission"/>).</summary>
         public List<string> Roles { get; set; } = new();
+
+        /// <summary>For role: a permission they must also hold (optional).</summary>
+        public string? Permission { get; set; }
+
+        /// <summary>For role: only those covering the application at this jurisdiction level (code); null: everyone with the role.</summary>
+        public string? JurisdictionLevel { get; set; }
+
+        /// <summary>For role, older workflows: the zone level standing for <see cref="JurisdictionLevel"/>.</summary>
+        public WfZoneLevel ZoneLevel { get; set; } = WfZoneLevel.State;
+
+        /// <summary>For stepOfficer: the officer step whose officer is told (who last acted there, else who has it).</summary>
+        public string? StepNodeId { get; set; }
+
+        /// <summary>For user: the user told.</summary>
+        public string? UserId { get; set; }
+
+        /// <summary>For user: the user's name when picked (display only).</summary>
+        public string? UserName { get; set; }
+
         public string? Subject { get; set; }
         public string Message { get; set; } = string.Empty;
+
+        /// <summary>The recipients in effect: <see cref="To"/>, else the older single choice.</summary>
+        public IReadOnlyList<string> RecipientsOrDefault =>
+            To.Count > 0 ? To : new[] { string.IsNullOrWhiteSpace(Recipients) ? NotifyRecipients.Applicant : Recipients };
     }
 
     public class EndParams

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.28" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.28" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Platform.Infrastructure.Tests" />
+  </ItemGroup>
+
+  <!--
+    Platform.SsoServices is a self-contained, reusable library: it sends notifications and application statistics to the
+    sign-on server (Sikkim GO) on behalf of this service. Hosts plug in through ISsoNotificationQueue (what to send) and
+    ISsoStatisticsSource (the counts), so it must never reference another project.
+  -->
+  <Target Name="EnsureSsoServicesIsIndependent" BeforeTargets="Build" Condition="'@(ProjectReference)' != ''">
+    <Error Text="Platform.SsoServices must not reference other projects: @(ProjectReference). Use ISsoNotificationQueue / ISsoStatisticsSource instead." />
+  </Target>
+
+</Project>

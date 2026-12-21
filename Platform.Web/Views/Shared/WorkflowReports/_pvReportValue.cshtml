@@ -1,0 +1,32 @@
+@model Platform.Web.Models.PrintedForms.PrintedItem
+@* One answer of a saved report on screen: a signature, uploaded files (links when they can be opened) or text *@
+@if (Model.ImageSrc != null)
+{
+    <img class="wf-rs-signature" src="@Model.ImageSrc" alt="@Model.Label" />
+}
+else if (Model.Files.Count > 0)
+{
+    for (var i = 0; i < Model.Files.Count; i++)
+    {
+        var url = i < Model.FileUrls.Count ? Model.FileUrls[i] : null;
+        <span class="wf-rs-file">
+            <i class="fa fa-paperclip me-1"></i>
+            @if (url != null)
+            {
+                <a href="@url" target="_blank" rel="noopener">@Model.Files[i]</a>
+            }
+            else
+            {
+                @Model.Files[i]
+            }
+        </span>
+    }
+}
+else if (!string.IsNullOrEmpty(Model.Text))
+{
+    <span class="wf-rs-text">@Model.Text</span>
+}
+else
+{
+    <span class="wf-rs-empty">—</span>
+}

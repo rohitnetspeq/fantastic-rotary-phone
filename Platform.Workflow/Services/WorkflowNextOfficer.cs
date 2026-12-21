@@ -18,12 +18,13 @@ namespace Platform.Workflow.Services
             action.Kind is ActionKinds.Wired or ActionKinds.ChooseStep && action.PickNextOfficer is FieldModes.Optional or FieldModes.Required;
 
         /// <summary>
-        /// The officer step the button leads to: its arrow (wired) or the chosen step (send to step). Null when that is
-        /// not a review / generation step assigned by role or permission (nobody to pick from).
+        /// The officer step the button leads to: its arrow (wired; past Notify / Update Fields steps on the way) or the
+        /// chosen step (send to step). Null when that is not a review / generation step assigned by role or permission
+        /// (nobody to pick from).
         /// </summary>
         public static WorkflowNode? TargetStep(CompiledWorkflow workflow, WorkflowNode node, ActionDefinition action, string? chosenNodeId)
         {
-            var targetId = action.Kind == ActionKinds.ChooseStep ? chosenNodeId : workflow.FindTarget(node.Id, action.Key);
+            var targetId = action.Kind == ActionKinds.ChooseStep ? chosenNodeId : workflow.FindStepAfter(workflow.FindTarget(node.Id, action.Key));
             var target = string.IsNullOrEmpty(targetId) ? null : workflow.FindNode(targetId);
             return target != null && AssignOf(target) is { } assign && PicksFrom(assign) ? target : null;
         }

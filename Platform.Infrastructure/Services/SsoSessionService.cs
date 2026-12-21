@@ -351,6 +351,7 @@ namespace Platform.Infrastructure.Services
                 ProfileName = name ?? userName,
                 Email = email,
                 PhoneNumber = phone,
+                CscId = SsoClaims.Value(user, SsoClaims.CscId),
                 Roles = roles.ToArray()
             });
         }

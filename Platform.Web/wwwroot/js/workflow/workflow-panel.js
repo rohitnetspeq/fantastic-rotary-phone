@@ -47,6 +47,7 @@
                 mountStageForm();
                 mountReports();
                 registerActionForms();
+                mountDocumentChecks();
                 openRequestedAction();
                 openRequestedReceipt();
             }).fail(function () {
@@ -94,13 +95,14 @@
 
         /** Saved report forms, read-only below the application (above the step's form to fill, if any). */
         function mountReports() {
+            // Rendered by the panel (_pvWorkflowReports); moved below the application
             const $source = $panel.find('.wf-reports-source');
-            if (!window.WorkflowStageForm) {
-                return;
-            }
             const after = $panel.data('stage-form-after');
             const $after = after && $(after).length ? $(after).last() : $panel;
-            WorkflowStageForm.mountReports($source.length ? $source.data('reports') : [], $after);
+            $('#wfReports').remove();
+            if ($source.children().length) {
+                $source.children().first().attr('id', 'wfReports').insertAfter($after);
+            }
         }
 
         $(document).on('click', '#wfPanel .wf-stage-form-view', function () {
@@ -109,43 +111,190 @@
             }
         });
 
-        /* Document checks: a status (and remarks) saved per document; the panel reloads, so buttons that need every
-           document verified unlock. A problem status waits for its remarks when the step asks for them. */
-        function saveDocumentCheck($row) {
-            const $box = $row.closest('.wf-doc-checks');
-            const $status = $row.find('.wf-doc-status');
-            const $remarks = $row.find('.wf-doc-remarks');
-            const ok = String($status.find('option:selected').data('ok')) === 'true';
-            if ($status.val() && !ok && String($box.data('remarks-required')) === 'true' && !$.trim($remarks.val())) {
-                $remarks.addClass('is-invalid').trigger('focus');
+        /* Document checks: a strip under each uploaded document in the application (the form below the panel), with
+           Valid and Re-upload; Re-upload asks what is wrong. The step's first OK status is "Valid", its "other" status
+           (else its first problem status) is "Re-upload". A document the form does not show is listed in the panel.
+           After a save the panel reloads, so buttons that need every document verified unlock. SurveyJS may render the
+           form later or again, so the strips are placed again whenever the form changes. */
+        let docChecks = null;
+        let docObserver = null;
+
+        function docCheckStatuses(checks) {
+            const statuses = checks.statuses || [];
+            const ok = statuses.filter(function (s) { return s.ok; })[0] || null;
+            const problems = statuses.filter(function (s) { return !s.ok; });
+            const problem = problems.filter(function (s) { return s.key === 'other'; })[0] || problems[0] || null;
+            return { ok: ok, problem: problem };
+        }
+
+        function docFileUrl(value) {
+            return /^(\/|https?:)/i.test(value) ? value : '/Files/Serve?path=' + encodeURIComponent(value);
+        }
+
+        function docCheckedOn(value) {
+            if (!value) {
+                return '';
+            }
+            const date = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : value + 'Z');
+            return date.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function docStrip(doc, withFiles) {
+            const checks = docChecks.checks;
+            const pick = docCheckStatuses(checks);
+            const isOk = !!doc.status && doc.ok;
+            const isProblem = !!doc.status && !doc.ok;
+            const $strip = $('<div class="wf-doc-strip"></div>').attr('data-field', doc.field)
+                .toggleClass('is-ok', isOk).toggleClass('is-problem', isProblem);
+
+            const $head = $('<div class="d-flex flex-wrap align-items-center gap-2"></div>').appendTo($strip);
+            if (withFiles) {
+                $head.append($('<span class="fw-semibold"></span>').text(doc.title));
+                (doc.files || []).forEach(function (file) {
+                    $head.append($('<a target="_blank" rel="noopener"></a>').attr('href', docFileUrl(file.value))
+                        .append('<i class="fa fa-paperclip me-1"></i>', $('<span></span>').text(file.text)));
+                });
+            }
+            if (checks.canCheck) {
+                if (pick.ok) {
+                    $head.append($('<button type="button" class="btn btn-sm wf-doc-valid"></button>')
+                        .addClass(isOk ? 'btn-success' : 'btn-outline-success')
+                        .html('<i class="fa fa-check me-1"></i>' + (isOk ? 'Valid' : 'Mark valid')));
+                }
+                if (pick.problem) {
+                    $head.append($('<button type="button" class="btn btn-sm wf-doc-reupload"></button>')
+                        .addClass(isProblem ? 'btn-danger' : 'btn-outline-danger')
+                        .html('<i class="fa fa-rotate-left me-1"></i>' + (isProblem ? 'Re-upload requested' : 'Request re-upload')));
+                }
+                if (doc.status) {
+                    $head.append($('<button type="button" class="btn btn-link btn-sm p-0 text-muted wf-doc-clear">Clear</button>'));
+                }
+            } else {
+                $head.append($('<span class="badge"></span>')
+                    .addClass(isOk ? 'bg-success' : isProblem ? 'bg-danger' : 'bg-secondary')
+                    .text(isOk ? 'Valid' : isProblem ? 'Re-upload requested' : 'Not checked'));
+            }
+            if (doc.checkedOn) {
+                $head.append($('<span class="small text-muted"></span>').text(doc.checkedBy + ' · ' + docCheckedOn(doc.checkedOn)));
+            }
+            if (doc.changed) {
+                $head.append('<span class="badge bg-warning text-dark">Replaced since the last check</span>');
+            }
+
+            // What is wrong: shown for a document marked for re-upload, or once Request re-upload is clicked
+            const $problem = $('<div class="wf-doc-problem d-flex gap-2 mt-2"></div>').toggleClass('d-none', !isProblem).appendTo($strip);
+            if (checks.canCheck) {
+                $problem.append(
+                    $('<input type="text" class="form-control form-control-sm wf-doc-remarks" maxlength="1000" />')
+                        .val(isProblem ? (doc.remarks || '') : '')
+                        .attr('placeholder', 'What is wrong with this document? The applicant is told.'),
+                    // Only marks it: the step's return button sends the marked documents to the applicant
+                    $('<button type="button" class="btn btn-sm btn-danger text-nowrap wf-doc-reupload-save">Mark for re-upload</button>'));
+            } else if (doc.remarks) {
+                $problem.append($('<span class="small"></span>').text(doc.remarks));
+            }
+            (doc.otherSteps || []).forEach(function (note) {
+                $strip.append($('<div class="small text-muted mt-1"></div>').text(note));
+            });
+            return $strip;
+        }
+
+        /** Puts each document's strip under its question in the form; the rest go to the panel's list. */
+        function placeDocumentChecks() {
+            if (!docChecks) {
                 return;
             }
-            $remarks.removeClass('is-invalid');
-            $row.find('select, input').prop('disabled', true);
+            const form = document.getElementById('surveyContainer');
+            const $fallback = $panel.find('.wf-doc-checks-fallback');
+            const $list = $fallback.find('.wf-doc-checks-fallback-list');
+            let unplaced = 0;
+            docChecks.checks.documents.forEach(function (doc) {
+                const question = form ? $(form).find('.sd-question[data-name]').filter(function () { return this.getAttribute('data-name') === doc.field; })[0] : null;
+                if (question) {
+                    if (!$(question).children('.wf-doc-strip').length) {
+                        $list.children('.wf-doc-strip').filter(function () { return this.getAttribute('data-field') === doc.field; }).remove();
+                        $(question).append(docStrip(doc, false));
+                    }
+                    return;
+                }
+                unplaced++;
+                if (!$list.children('.wf-doc-strip').filter(function () { return this.getAttribute('data-field') === doc.field; }).length) {
+                    $list.append(docStrip(doc, true));
+                }
+            });
+            $fallback.toggleClass('d-none', unplaced === 0);
+        }
+
+        function mountDocumentChecks() {
+            $('.wf-doc-strip').remove();
+            const $source = $panel.find('.wf-doc-checks-source');
+            docChecks = $source.length ? { subjectId: $source.data('subject-id'), checks: $source.data('checks') } : null;
+            if (!docChecks || !(docChecks.checks.documents || []).length) {
+                docChecks = null;
+                return;
+            }
+            placeDocumentChecks();
+            const form = document.getElementById('surveyContainer');
+            if (form && !docObserver && window.MutationObserver) {
+                let timer = null;
+                docObserver = new MutationObserver(function () {
+                    clearTimeout(timer);
+                    timer = setTimeout(placeDocumentChecks, 100);
+                });
+                docObserver.observe(form, { childList: true, subtree: true });
+            }
+        }
+
+        function saveDocumentCheck($strip, status, remarks) {
+            const checks = docChecks.checks;
+            const problem = docCheckStatuses(checks).problem;
+            if (status && problem && status === problem.key && checks.problemRemarksRequired && !remarks) {
+                $strip.find('.wf-doc-problem').removeClass('d-none');
+                $strip.find('.wf-doc-remarks').addClass('is-invalid').trigger('focus');
+                return;
+            }
+            $strip.find('button, input').prop('disabled', true);
             $.ajax({
                 url: '/WorkflowTasks/CheckDocument',
                 type: 'POST',
                 contentType: 'application/json',
-                data: JSON.stringify({ subjectId: $box.data('subject-id'), field: $row.data('field'), status: $status.val() || null, remarks: $.trim($remarks.val()) || null }),
+                data: JSON.stringify({ subjectId: docChecks.subjectId, field: $strip.data('field'), status: status || null, remarks: remarks || null }),
                 headers: { RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() }
             }).done(function (res) {
                 if (res && res.success) {
                     load();
                 } else {
                     toastr.error((res && res.message) || 'The check could not be saved.');
-                    $row.find('select, input').prop('disabled', false);
+                    $strip.find('button, input').prop('disabled', false);
                 }
             }).fail(function () {
                 toastr.error('The check could not be saved.');
-                $row.find('select, input').prop('disabled', false);
+                $strip.find('button, input').prop('disabled', false);
             });
         }
-        $panel.on('change', '.wf-doc-status', function () { saveDocumentCheck($(this).closest('.wf-doc-check')); });
-        $panel.on('change', '.wf-doc-remarks', function () {
-            const $row = $(this).closest('.wf-doc-check');
-            if ($row.find('.wf-doc-status').val()) {
-                saveDocumentCheck($row);
+
+        // The strips sit in the form, outside the panel
+        $(document).on('click', '.wf-doc-strip .wf-doc-valid', function () {
+            const $strip = $(this).closest('.wf-doc-strip');
+            saveDocumentCheck($strip, docCheckStatuses(docChecks.checks).ok.key, null);
+        });
+        $(document).on('click', '.wf-doc-strip .wf-doc-reupload', function () {
+            const $strip = $(this).closest('.wf-doc-strip');
+            $strip.find('.wf-doc-problem').removeClass('d-none');
+            $strip.find('.wf-doc-remarks').trigger('focus');
+        });
+        $(document).on('click', '.wf-doc-strip .wf-doc-reupload-save', function () {
+            const $strip = $(this).closest('.wf-doc-strip');
+            saveDocumentCheck($strip, docCheckStatuses(docChecks.checks).problem.key, $.trim($strip.find('.wf-doc-remarks').val()));
+        });
+        $(document).on('keydown', '.wf-doc-strip .wf-doc-remarks', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                $(this).closest('.wf-doc-strip').find('.wf-doc-reupload-save').trigger('click');
             }
+        });
+        $(document).on('click', '.wf-doc-strip .wf-doc-clear', function () {
+            saveDocumentCheck($(this).closest('.wf-doc-strip'), null, null);
         });
 
         // A transfer waiting for approval: the approver approves (it is carried out) or rejects it, with remarks
@@ -244,12 +393,17 @@
                     $('<div class="invalid-feedback">Say why the bank receipt is not accepted.</div>')));
             }
 
+            // The same Accept / Reject wherever it is verified; the workflow's buttons never decide the receipt
             const $footer = $('<div class="modal-footer"></div>');
             const $accept = $('<button type="button" class="btn btn-success"><i class="fa fa-check me-1"></i>Accept BR/Receipt</button>');
             const $reject = $('<button type="button" class="btn btn-outline-danger"><i class="fa fa-xmark me-1"></i>Reject BR/Receipt</button>');
             if (verify) {
-                $footer.append($('<div class="small text-muted me-auto"></div>')
-                    .text('Accepting pays the fee and the application moves on. Rejecting asks the applicant to upload a valid receipt.'), $reject, $accept);
+                const $note = $('<div class="small text-muted me-auto"></div>')
+                    .text('Accepting marks the fee paid. Rejecting tells the applicant why, so they upload a valid receipt.');
+                if (receipt.stepName && !receipt.atStep) {
+                    $note.append($('<div></div>').text('You verify it as a receipt verifier of "' + receipt.stepName + '".'));
+                }
+                $footer.append($note, $reject, $accept);
             }
             $footer.append($('<button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>'));
 
@@ -272,7 +426,7 @@
                 $remarks.removeClass('is-invalid');
                 const confirmed = !approve ? Promise.resolve(true) : AppDialog.confirm({
                     title: 'Accept bank receipt',
-                    message: 'The fee is then paid and the application moves on.',
+                    message: 'The fee is then marked paid.',
                     confirmText: 'Accept'
                 });
                 confirmed.then(function (ok) {
@@ -453,16 +607,68 @@
                 window.location.href = WA.pageUrl(action, { subjectId: subjectId, formId: $panel.data('form-id') });
                 return;
             }
-            WA.open({
+            const options = {
                 subjectId: subjectId,
                 taskId: $button.data('task-id'),
                 action: action,
                 mode: $button.data('mode') || (['endAction', 'recall', 'reassign', 'takeBack'].indexOf(action.kind) >= 0 ? action.kind : 'action'),
                 formId: $panel.data('form-id'),
-                // The page's own status (header badge, legacy fields) changed too: reload it
-                onDone: function () { setTimeout(function () { window.location.reload(); }, 700); }
-            });
+                onDone: reloadPage
+            };
+            const $second = action.thenAction
+                ? $panel.find('.wf-second-step').filter(function () { return $(this).data('action').key === action.thenAction; }).first()
+                : $();
+            if (!$second.length) {
+                WA.open(options);
+                return;
+            }
+            twoSteps(options, $second.data('action'), $second.data('task-id'));
         });
+
+        // The page's own status (header badge, legacy fields) changed too: reload it
+        function reloadPage() { setTimeout(function () { window.location.reload(); }, 700); }
+
+        /**
+         * A two-step button: step 1 saves its own form (e.g. the plot-wise verification), step 2 is the other button
+         * (download the saved form, upload the signed copy with remarks). Once the form is saved, the button opens at
+         * step 2, with a link back to change the form.
+         */
+        function twoSteps(options, second, secondTaskId) {
+            const first = options.action;
+            const firstTitle = first.formTitle || first.label;
+            const steps = [firstTitle, second.label];
+            const openFirst = function () {
+                WA.open($.extend({}, options, {
+                    step: { index: 1, names: steps, submitText: 'Save and continue' },
+                    onDone: function () { afterClose(openSecond); }
+                }));
+            };
+            const openSecond = function () {
+                WA.open($.extend({}, options, {
+                    taskId: secondTaskId,
+                    action: second,
+                    step: { index: 2, names: steps, backText: 'Change the ' + firstTitle, back: function () { afterClose(openFirst); } },
+                    onDone: reloadPage,
+                    // The form was saved: the page shows it even when step 2 is left for later
+                    onClose: reloadPage
+                }));
+            };
+            if (first.ownFormSaved) {
+                openSecond();
+            } else {
+                openFirst();
+            }
+        }
+
+        /** Runs next once the action dialog has finished closing (it is reused by the next step). */
+        function afterClose(next) {
+            const $modal = $('#wfActionModal');
+            if ($modal.is(':visible')) {
+                $modal.one('hidden.bs.modal', next);
+            } else {
+                next();
+            }
+        }
 
         load();
     });

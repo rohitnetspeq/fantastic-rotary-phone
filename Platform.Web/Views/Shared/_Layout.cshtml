@@ -1,4 +1,5 @@
 ﻿@inject Platform.Web.Services.Branding.IBrandingProvider BrandingProvider
+@inject Microsoft.Extensions.Options.IOptionsSnapshot<Platform.Web.Configuration.GovernmentPortalTheme> PortalTheme
 @inject Platform.Web.Services.Permission.IUserPermissions Permissions
 @{
     var brand = await BrandingProvider.GetAsync();
@@ -9,6 +10,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@brand.Title</title>
+    <link rel="icon" href="@Url.Content(PortalTheme.Value.LogoDarkPath)" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link href="~/font-awesome/css/all.min.css" rel="stylesheet" />

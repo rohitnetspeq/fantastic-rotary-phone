@@ -32,6 +32,8 @@
     <ProjectReference Include="..\Platform.Payment\Platform.Payment.csproj" />
     <ProjectReference Include="..\Platform.Licensing\Platform.Licensing.csproj" />
     <ProjectReference Include="..\Platform.Caching\Platform.Caching.csproj" />
+    <ProjectReference Include="..\Platform.SsoServices\Platform.SsoServices.csproj" />
+    <ProjectReference Include="..\Platform.Csc\Platform.Csc.csproj" />
   </ItemGroup>
 
 </Project>

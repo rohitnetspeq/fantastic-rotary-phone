@@ -2,7 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Platform.Application.Interfaces;
 using Platform.Infrastructure.Services;
+using Platform.Infrastructure.Services.Applications;
 using Platform.Infrastructure.Services.Payment;
+using Platform.Infrastructure.Services.SsoServices;
+using Platform.SsoServices;
 using Platform.Infrastructure.Services.Workflow;
 using Platform.Infrastructure.Services.Workflow.Otp;
 using Platform.Workflow;
@@ -54,6 +57,10 @@ public static class WorkflowExtensions
         services.AddScoped<IWorkflowFormCatalog, WorkflowFormCatalog>();
         services.AddScoped<IWorkflowMigrationSource, WorkflowMigrationSource>();
         services.AddScoped<IWorkflowNotifier, WorkflowNotifier>();
+        // Notifications and application statistics to the sign-on server (section "SsoServices"; off by default)
+        services.AddSsoServices(configuration);
+        services.AddScoped<SsoWorkflowNotifications>();
+        services.AddSsoStatisticsSource<WorkflowSsoStatisticsSource>();
         services.AddScoped<IWorkflowZoneCatalog, WorkflowZoneCatalog>();
         services.AddScoped<IWorkflowMasterCatalog, WorkflowMasterCatalog>();
         services.AddScoped<IApplicationWorkflowBridge, ApplicationWorkflowBridge>();
@@ -77,6 +84,10 @@ public static class WorkflowExtensions
         services.AddScoped<IWorkflowFieldSuggestions, WorkflowFieldSuggestions>();
 
         services.AddOtpProviders(configuration);
+
+        // Taking over an application with the applicant's one-time code (section "ApplicationHandover"; off by default)
+        services.Configure<ApplicationHandoverOptions>(configuration.GetSection(ApplicationHandoverOptions.Section));
+        services.AddScoped<IApplicationHandoverService, ApplicationHandoverService>();
 
         // Answers of the application form ("data.<question>") that workflow steps and actions may set
         services.AddScoped<IWorkflowSubjectAnswers, WorkflowSubjectAnswers>();

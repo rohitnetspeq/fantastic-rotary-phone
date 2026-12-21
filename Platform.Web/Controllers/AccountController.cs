@@ -16,63 +16,40 @@ namespace Platform.Web.Controllers
     public class AccountController : Controller
     {
         private readonly SsoSignInOptions _sso;
-        private readonly IConfiguration _configuration;
-
-        public AccountController(IOptions<SsoSignInOptions> sso, IConfiguration configuration)
+        public AccountController(IOptions<SsoSignInOptions> sso)
         {
-            _configuration = configuration;
             _sso = sso.Value;
         }
 
         /// <summary>Starts a sign-in at Sikkim GO (OpenID Connect); it sends the person back to /signin-oidc.</summary>
         [HttpGet("signin/sso")]
         [AllowAnonymous]
-        public IActionResult SsoSignInStart(string? returnUrl)
+        public IActionResult SsoSignInStart()
         {
             if (!_sso.IsConfigured)
                 return RedirectToAction(nameof(Login));
             return Challenge(new AuthenticationProperties
             {
-                RedirectUri = Url.Action(nameof(SignedIn), new { returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null })
+                RedirectUri = Url.Action(nameof(SignedIn))
             }, SsoSignIn.Scheme);
         }
 
-        /// <summary>Where a person lands after signing in: the page they asked for, else their start page.</summary>
+        /// <summary>Sends signed-in users with an application role to their dashboard.</summary>
         [HttpGet("signed-in")]
         [Authorize]
-        public IActionResult SignedIn(string? returnUrl)
+        public IActionResult SignedIn()
         {
             // Signed in with Sikkim GO but no role in this application: Access Denied (Logout is there)
             var roles = UserRoleClaims.GetRoles(User);
             if (roles.Count == 0)
                 return RedirectToAction("AccessDenied", "Home");
-            if (!string.IsNullOrEmpty(returnUrl))
-                return RedirectToLocal(returnUrl);
-            return RedirectToLocal(StartPage(roles));
-        }
-
-        /// <summary>
-        /// Where a person goes after signing in when no page was asked for: the first of their roles listed in the Web
-        /// app's "StartPages" section ({ "Super Admin": "/Admin/Masters/Index" }), else "StartPages:Default", else "/".
-        /// </summary>
-        private string StartPage(IEnumerable<string> roles)
-        {
-            var pages = _configuration.GetSection("StartPages");
-            foreach (var role in roles.Where(r => !string.IsNullOrWhiteSpace(r)))
-            {
-                var page = pages[role];
-                if (!string.IsNullOrWhiteSpace(page) && Url.IsLocalUrl(page))
-                    return page;
-            }
-            var fallback = pages["Default"];
-            return !string.IsNullOrWhiteSpace(fallback) && Url.IsLocalUrl(fallback) ? fallback : "/";
+            return RedirectToAction("Index", "Dashboard", new { area = "" });
         }
 
         [HttpGet("login")]
         [AllowAnonymous]
-        public IActionResult Login(string returnUrl, bool signedOut = false)
+        public IActionResult Login(bool signedOut = false)
         {
-            ViewBag.ReturnUrl = returnUrl;
             ViewBag.SignedOut = signedOut;
             ViewBag.SsoName = _sso.IsConfigured ? _sso.Name : null;
 
@@ -80,17 +57,8 @@ namespace Platform.Web.Controllers
             // person just signed out (going there again would sign them straight back in). Otherwise the page shows the
             // "Sign in with Sikkim GO" button.
             if (_sso.IsConfigured && _sso.AutoRedirect && !signedOut && TempData.Peek("Error") == null)
-                return RedirectToAction(nameof(SsoSignInStart), new { returnUrl });
+                return RedirectToAction(nameof(SsoSignInStart));
             return View();
-        }
-
-        private ActionResult RedirectToLocal(string returnUrl)
-        {
-            if (Url.IsLocalUrl(returnUrl))
-            {
-                return Redirect(returnUrl);
-            }
-            return RedirectToAction("index", "home");
         }
 
         [HttpPost("logout")]

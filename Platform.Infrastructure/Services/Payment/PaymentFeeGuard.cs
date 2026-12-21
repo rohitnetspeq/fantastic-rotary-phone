@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Platform.Payment.Interfaces;
 using Platform.Payment.Models.Dtos;
 using Platform.Workflow.Interfaces.Adapters;
+using Platform.Workflow.Models.Constants;
 
 namespace Platform.Infrastructure.Services.Payment
 {
@@ -21,11 +22,23 @@ namespace Platform.Infrastructure.Services.Payment
 
         public async Task<string?> CheckAsync(WorkflowActionGuardContext context, CancellationToken cancellationToken = default)
         {
-            if (!context.Action.RequirePaidFees && !context.Action.RequireFeeAssessment)
+            // A return for the payment only: the receipt is rejected with "Verify BR" first (buttons do not reject it),
+            // so the applicant can upload another
+            var paymentReturn = context.Action.ApplicantMayChange == ApplicantChangeScopes.Payment && context.Action.ReceiptOutcome == null;
+            if (!context.Action.RequirePaidFees && !context.Action.RequireFeeAssessment && !paymentReturn)
                 return null;
 
             // Resolved here: the payment service's adapters depend on the workflow (a constructor cycle hangs startup)
             var payments = _services.GetRequiredService<IPaymentService>();
+
+            if (paymentReturn)
+            {
+                var now = await payments.GetPaymentStatesAsync(new[] { context.SubjectId }, cancellationToken);
+                if (now.TryGetValue(context.SubjectId, out var waiting) && waiting.State == SubjectPaymentStates.AwaitingVerification)
+                    return $"Bank receipt {waiting.ReceiptNumber} is awaiting verification: reject it with \"Verify BR\" first, then '{context.Action.Label}'.";
+                if (!context.Action.RequirePaidFees && !context.Action.RequireFeeAssessment)
+                    return null;
+            }
 
             // The step's fee must be assessed here first (e.g. forward after the inspection)
             if (context.Action.RequireFeeAssessment && context.FeeAssessment is { } assessing && !string.IsNullOrWhiteSpace(assessing.Purpose)

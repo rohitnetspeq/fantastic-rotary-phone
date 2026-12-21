@@ -306,6 +306,28 @@ namespace Platform.Application.DTOs
 
         /// <summary>The latest bank receipt was rejected (nothing newer uploaded): the officer's remarks.</summary>
         public string? OfflineRejectedReason { get; set; }
+
+        /// <summary>
+        /// The VLE service fee (CSC wallet), for a VLE only: paid before the fee above and before submitting. Null for
+        /// everyone else or when it is turned off (Csc:Enabled).
+        /// </summary>
+        public CscGateDto? Csc { get; set; }
+    }
+
+    /// <summary>The signed-in VLE's service fee of an application, paid from their CSC wallet.</summary>
+    public class CscGateDto
+    {
+        public bool Required { get; set; }
+        public bool Paid { get; set; }
+        public decimal Amount { get; set; }
+        public string Label { get; set; } = "VLE service fee";
+        public string? CscId { get; set; }
+
+        /// <summary>CSC's transaction of the payment, once paid.</summary>
+        public string? PaidTxn { get; set; }
+
+        /// <summary>An earlier wallet payment is still waiting for CSC's answer.</summary>
+        public Guid? PendingPaymentId { get; set; }
     }
 
     /// <summary>The bank receipt of a fee paid offline (payment-gate.js), relayed to api/payments/offline.</summary>

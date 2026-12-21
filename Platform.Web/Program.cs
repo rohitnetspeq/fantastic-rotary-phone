@@ -1,14 +1,18 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.StaticFiles;
-using Rotativa.AspNetCore;
 using Platform.DynamicDashboard.UI.Extensions;
 using Platform.Http.Abstractions;
+using Platform.Web.Configuration;
 using Platform.Web.Middleware;
 using Platform.Web.Services;
 using Platform.Web.Services.Menu;
 using Platform.Web.Services.Permission;
+using Rotativa.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<GovernmentPortalTheme>(
+    builder.Configuration.GetSection(GovernmentPortalTheme.SectionName));
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
@@ -48,6 +52,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 
 builder.Services.AddScoped<IWorkflowActionDialog, WorkflowActionDialog>();
+builder.Services.AddScoped<Platform.Web.Services.PrintedForms.IPrintedFormBuilder, Platform.Web.Services.PrintedForms.PrintedFormBuilder>();
 // Your own code tells the workflow and payments what it did (docs/custom_code.md); server-to-server calls carry Integrations:Key
 builder.Services.AddHttpClient(WorkflowTrigger.HttpClientName, client =>
 {
@@ -99,7 +104,7 @@ app.MapControllerRoute(
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.UseMiddleware<AuthorizationExceptionMiddleware>();
 

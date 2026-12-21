@@ -237,6 +237,8 @@ namespace Platform.Workflow.Services
                     RemarksMode = WorkflowActionCatalog.RemarksMode(action),
                     DocumentMode = opensPage ? FieldModes.Hidden : WorkflowActionCatalog.DocumentMode(action.Document),
                     DocumentLabel = action.Document?.Label,
+                    DocumentReportFormId = opensPage ? null : WorkflowActionCatalog.DocumentReportFormId(action.Document),
+                    BlockedReason = opensPage ? null : WorkflowActionCatalog.MissingDocumentReport(action.Document, state, action.Label),
                     ConfirmMessage = action.ConfirmMessage,
                     PageUrl = edits ? (string.IsNullOrWhiteSpace(action.PageUrl) ? EndActionBehaviours.EditPageUrl : action.PageUrl) : opensPage ? action.PageUrl : null,
                     EditableFields = edits ? action.EditableFields.Where(f => !string.IsNullOrWhiteSpace(f)).Select(f => f.Trim()).ToList() : new List<string>(),
@@ -860,19 +862,26 @@ namespace Platform.Workflow.Services
                     detail.StageFormTitle = review.StageFormTitle;
                     detail.FormAccess = review.FormAccess;
                     if (review.DocumentChecks is { } checks)
+                    {
+                        // On a step officers pull from, documents are checked once the application is pulled
+                        var needsPull = WorkflowActionCatalog.NeedsPull(task, node);
                         detail.DocumentChecks = new DocumentChecksDto
                         {
-                            CanCheck = canAct,
+                            CanCheck = canAct && !needsPull,
                             ProblemRemarksRequired = checks.ProblemRemarksRequired,
                             Statuses = checks.StatusesOrDefault.ToList(),
                             Documents = await DocumentsAsync(task.Instance, workflow, node, checks, cancellationToken)
                         };
+                        detail.DocumentChecks.Notice = canAct && needsPull
+                            ? "Pull the application to check its documents."
+                            : detail.DocumentChecks.CanCheck ? ReuploadNotice(detail.DocumentChecks.Documents, _actions.GetTaskActions(task, node)) : null;
+                    }
                     if (review.FormAccess == "editable" && detail.EditableFields.Count == 0)
                         detail.EditableFields = review.EditableFields;
                     if (detail.StageFormId != null)
                     {
                         detail.StageFormDataJson = await LastStageFormAsync(task.InstanceId, node.Id, detail.StageFormId, cancellationToken)
-                            ?? (review.StageFormFromApplication ? await ApplicationAnswersAsync(task.Instance, detail.StageFormId, cancellationToken) : null);
+                            ?? (review.StageFormFromApplication ? await ApplicationAnswersAsync(task.Instance, detail.StageFormId, review.StageFormMappings, cancellationToken) : null);
                         if (canAct && review.StageFormSuggestions.Count > 0)
                             (detail.StageFormDataJson, detail.StageFormSuggestedFields) = await SuggestAsync(task.Instance, state, detail.StageFormId,
                                 review.StageFormSuggestions, detail.StageFormDataJson, userId, cancellationToken);
@@ -1036,29 +1045,32 @@ namespace Platform.Workflow.Services
         }
 
         /// <summary>
-        /// The application's answers to the questions a report form has too (same names, top level; a list keeps its
-        /// rows), as the form's starting answers; null when none match.
+        /// The report form's starting answers from the application's (same names, top level, a list with its rows, then
+        /// the step's or button's mappings for questions named differently); null when nothing matches.
         /// </summary>
-        private async Task<string?> ApplicationAnswersAsync(utblWfInstance instance, string formId, CancellationToken cancellationToken)
+        private async Task<string?> ApplicationAnswersAsync(utblWfInstance instance, string formId, IReadOnlyList<PrefillMapping> mappings,
+            CancellationToken cancellationToken)
         {
             var dataJson = (await _subjects.GetSubjectAsync(instance.SubjectId, cancellationToken))?.DataJson;
             if (string.IsNullOrWhiteSpace(dataJson))
                 return null;
-            var names = (await _forms.GetFieldsAsync(formId, cancellationToken)).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
-            try
-            {
-                using var data = JsonDocument.Parse(dataJson);
-                if (data.RootElement.ValueKind != JsonValueKind.Object)
-                    return null;
-                var answers = new System.Text.Json.Nodes.JsonObject();
-                foreach (var answer in data.RootElement.EnumerateObject().Where(p => names.Contains(p.Name)))
-                    answers[answer.Name] = System.Text.Json.Nodes.JsonNode.Parse(answer.Value.GetRawText());
-                return answers.Count == 0 ? null : answers.ToJsonString();
-            }
-            catch (JsonException)
-            {
+            return WorkflowPrefill.Build(dataJson, await _forms.GetFieldsAsync(formId, cancellationToken), mappings);
+        }
+
+        /// <summary>
+        /// Marking a document for re-upload does not send it yet: the officer's return (or hold) button does. Names that
+        /// button, or says the step has none. Null while nothing is marked.
+        /// </summary>
+        private static string? ReuploadNotice(IReadOnlyList<DocumentCheckItemDto> documents, IReadOnlyList<ActionDefinition> actions)
+        {
+            var marked = documents.Count(d => d.Status != null && !d.Ok);
+            if (marked == 0)
                 return null;
-            }
+            var what = marked == 1 ? "1 document is marked for re-upload" : $"{marked} documents are marked for re-upload";
+            var buttons = actions.Where(WorkflowActionCatalog.SendsBackDocuments).Select(a => $"'{a.Label}'").Distinct().ToList();
+            return buttons.Count == 0
+                ? $"{what}, but this step has no button that returns the application to the applicant, so it cannot be sent yet."
+                : $"{what}. {(marked == 1 ? "It reaches" : "They reach")} the applicant when you click {string.Join(" or ", buttons)}.";
         }
 
         private async Task<List<DocumentCheckItemDto>> DocumentsAsync(utblWfInstance instance, CompiledWorkflow workflow, WorkflowNode node,
@@ -1090,6 +1102,8 @@ namespace Platform.Workflow.Services
                     else if (action.Kind is ActionKinds.Applicant or ActionKinds.Hold && documents.All(d => d.Status == null || d.Ok))
                         blocked = "Mark the documents that need replacing (a status that is not Verified) first.";
                 }
+                if (blocked == null && action.Kind != ActionKinds.OpenPage)
+                    blocked = WorkflowActionCatalog.MissingDocumentReport(action.Document, state, action.Label);
 
                 var dto = new AvailableActionDto
                 {
@@ -1101,6 +1115,10 @@ namespace Platform.Workflow.Services
                     RemarksMode = WorkflowActionCatalog.RemarksMode(workflow, node.Id, action),
                     DocumentMode = action.Kind == ActionKinds.OpenPage ? FieldModes.Hidden : WorkflowActionCatalog.DocumentMode(action.Document),
                     DocumentLabel = action.Document?.Label,
+                    DocumentReportFormId = action.Kind == ActionKinds.OpenPage ? null : WorkflowActionCatalog.DocumentReportFormId(action.Document),
+                    ThenAction = string.IsNullOrWhiteSpace(action.ThenAction) ? null : action.ThenAction,
+                    OwnFormSaved = !string.IsNullOrWhiteSpace(action.FormId)
+                        && state.Reports.Keys.Any(k => string.Equals(k, action.FormId, StringComparison.OrdinalIgnoreCase)),
                     PickFields = action.PickFields,
                     PickableFields = action.PickFields ? action.PickableFields : new List<string>(),
                     StageFormMode = WorkflowActionCatalog.StageFormMode(node, action),
@@ -1148,11 +1166,13 @@ namespace Platform.Workflow.Services
                 }
 
                 // Correcting a report: its own form opens with the latest answers saved for it
-                if (action.PrefillForm && !string.IsNullOrWhiteSpace(action.FormId) && state.Reports.TryGetValue(action.FormId, out var answers))
+                // (a two-step button's form too: opened again, it is to change what was saved)
+                if ((action.PrefillForm || !string.IsNullOrWhiteSpace(action.ThenAction)) && !string.IsNullOrWhiteSpace(action.FormId)
+                    && state.Reports.TryGetValue(action.FormId, out var answers))
                     dto.FormDataJson = answers.GetRawText();
                 // Or from the application's answers (e.g. one row per plot the applicant entered)
                 if (dto.FormDataJson == null && action.PrefillFromApplication && !string.IsNullOrWhiteSpace(action.FormId))
-                    dto.FormDataJson = await ApplicationAnswersAsync(task.Instance, action.FormId, cancellationToken);
+                    dto.FormDataJson = await ApplicationAnswersAsync(task.Instance, action.FormId, action.PrefillMappings, cancellationToken);
                 // Suggested answers worked out by the host (e.g. the fee with the late fine), which the officer may change
                 if (action.Suggestions.Count > 0 && !string.IsNullOrWhiteSpace(action.FormId))
                     (dto.FormDataJson, dto.SuggestedFields) = await SuggestAsync(task.Instance, state, action.FormId, action.Suggestions, dto.FormDataJson, null, cancellationToken);
@@ -1170,6 +1190,16 @@ namespace Platform.Workflow.Services
                 }
 
                 result.Add(dto);
+            }
+
+            // Two-step buttons: the second step is opened from the first (a second step not offered now: a plain button)
+            foreach (var first in result.Where(a => a.ThenAction != null))
+            {
+                var second = result.FirstOrDefault(a => a.Key == first.ThenAction && a != first);
+                if (second == null)
+                    first.ThenAction = null;
+                else
+                    second.SecondStepOf = first.Key;
             }
             return result;
         }

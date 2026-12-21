@@ -17,6 +17,7 @@ namespace Platform.Infrastructure.Permissions
         public const string ManagePermissions = PlatformPermissions.Manage;
         public const string ManageBranding = PlatformPermissions.ManageBranding;
         public const string ViewAllApplications = PlatformPermissions.ViewAllApplications;
+        public const string TakeOverApplications = PlatformPermissions.TakeOverApplications;
 
         /// <summary>
         /// Keys code checks that no endpoint carries, with their name in the permission matrix: seeded as rows without a
@@ -32,7 +33,8 @@ namespace Platform.Infrastructure.Permissions
         {
             [ManagePermissions] = "Manage permissions",
             [ManageBranding] = "Manage branding",
-            [ViewAllApplications] = "See all applications"
+            [ViewAllApplications] = "See all applications",
+            [TakeOverApplications] = "Take over applications (applicant's OTP)"
         };
 
         private static readonly Dictionary<string, string> ByAction = new(StringComparer.OrdinalIgnoreCase)
@@ -40,7 +42,9 @@ namespace Platform.Infrastructure.Permissions
             // The people and roles the permission screens list
             ["Account.Users"] = ManagePermissions,
             ["Account.UserByID"] = ManagePermissions,
-            ["SiteBranding.Save"] = ManageBranding
+            ["SiteBranding.Save"] = ManageBranding,
+            ["ApplicationHandover.SendCode"] = TakeOverApplications,
+            ["ApplicationHandover.Verify"] = TakeOverApplications
         };
 
         /// <summary>The key of a platform configuration endpoint, or null for any other.</summary>

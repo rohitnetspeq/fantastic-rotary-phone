@@ -228,6 +228,7 @@
             $('#licDocSize').val(r.documentPageSize || 'A4');
             $('#licDocLandscape').val(r.documentLandscape ? 'true' : 'false');
             $('#licDocLabel').val(r.documentLabel || '');
+            $('#licApplicantDownload').prop('checked', r.applicantCanDownload !== false);
             $('#licIssueAction').val(r.issueActionKey || '');
             $('#licExtend').prop('checked', !!r.extensionsAllowed);
             $('#licExtendFields').val(r.extensionFields || '');
@@ -316,6 +317,7 @@
                 documentPageSize: $('#licDocSize').val(),
                 documentLandscape: $('#licDocLandscape').val() === 'true',
                 documentLabel: $('#licDocLabel').val().trim() || null,
+                applicantCanDownload: $('#licApplicantDownload').is(':checked'),
                 issueActionKey: $('#licIssueOn').val() === '5' ? $('#licIssueAction').val().trim() || null : null,
                 templateCode: $('#licDocTemplate').val() || null,
                 variants: window.LicDocs ? window.LicDocs.readVariants($('#licVariants')) : [],

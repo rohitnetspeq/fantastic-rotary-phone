@@ -17,6 +17,9 @@ namespace Platform.Application.DTOs
 
         public string? Email { get; set; }
         public string? PhoneNumber { get; set; }
+
+        /// <summary>A VLE's CSC id (csc_id), null for everyone else.</summary>
+        public string? CscId { get; set; }
         public string[] Roles { get; set; } = Array.Empty<string>();
     }
 }

@@ -1,0 +1,79 @@
+@model Platform.Application.DTOs.WorkflowPanelDto
+@using Platform.Application.DTOs
+@inject Platform.Web.Services.PrintedForms.IPrintedFormBuilder Builder
+@*
+    "Processing details": the saved reports this user may see, below the application (workflow-panel.js moves it there).
+    One section per report, laid out like its PDF but for the screen: a heading with who saved it, when, and
+    Print / PDF; the answers as a flat grid, repeated entries (e.g. plots) as one table. Each report folds up, and its
+    earlier versions open on demand.
+*@
+@functions {
+    private string Meta(WorkflowReportDto report) =>
+        string.Join(" · ", new[] { report.ActionLabel, report.ActorName, report.PerformedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt") }
+            .Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+@{
+    async Task Body(WorkflowReportDto report)
+    {
+        var sections = await Builder.BuildSectionsAsync(report.Form.SchemaJson, report.Form.DataJson);
+        if (sections.Count == 0)
+        {
+            <div class="wf-rs-empty">Nothing was filled in.</div>
+            return;
+        }
+        foreach (var part in sections)
+        {
+            if (sections.Count > 1 && !string.IsNullOrWhiteSpace(part.Title))
+            {
+                <div class="wf-rs-page">@part.Title</div>
+            }
+            @await Html.PartialAsync("~/Views/Shared/WorkflowReports/_pvReportAnswers.cshtml", part.Items)
+        }
+    }
+
+    void Links(WorkflowReportDto report)
+    {
+        if (!report.Form.Print.Enabled)
+            return;
+        <span class="wf-rs-links">
+            <a href="@Url.Action("PrintReport", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId, entryId = report.EntryId })" target="_blank" rel="noopener"><i class="fa fa-print me-1"></i>Print</a>
+            <a href="@Url.Action("ReportPdf", "WorkflowTasks", new { area = "", subjectId = Model.SubjectId, entryId = report.EntryId })"><i class="fa fa-file-pdf me-1"></i>PDF</a>
+        </span>
+    }
+}
+<div class="card border-0 shadow-sm mt-3 wf-reports">
+    <div class="card-header bg-white d-flex align-items-center gap-2">
+        <i class="fa fa-layer-group text-primary"></i>
+        <span class="fw-semibold">Processing details</span>
+        <span class="text-muted small">@Model.Reports.Count @(Model.Reports.Count == 1 ? "report" : "reports")</span>
+    </div>
+    <div class="card-body p-0">
+        @foreach (var report in Model.Reports)
+        {
+            <details class="wf-rs" open>
+                <summary class="wf-rs-head">
+                    <i class="fa fa-chevron-right wf-rs-caret"></i>
+                    <span class="wf-rs-title">@report.Form.Title</span>
+                    <span class="wf-rs-meta">@Meta(report)</span>
+                    @{ Links(report); }
+                </summary>
+                <div class="wf-rs-body">
+                    @{ await Body(report); }
+                    @if (report.Earlier.Count > 0)
+                    {
+                        <details class="wf-rs-earlier">
+                            <summary>Earlier versions (@report.Earlier.Count)</summary>
+                            @foreach (var old in report.Earlier)
+                            {
+                                <div class="wf-rs-version">
+                                    <div class="wf-rs-meta mb-2">@Meta(old) @{ Links(old); }</div>
+                                    @{ await Body(old); }
+                                </div>
+                            }
+                        </details>
+                    }
+                </div>
+            </details>
+        }
+    </div>
+</div>

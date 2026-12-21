@@ -213,6 +213,8 @@ namespace Platform.Workflow.Services
                 if (action.EnabledWhen != null && !await AllowsAsync(run, action.EnabledWhen, cancellationToken))
                     throw new WorkflowException(WorkflowErrorCode.Validation,
                         string.IsNullOrWhiteSpace(action.EnabledWhenMessage) ? $"'{action.Label}' is not available yet for this application." : action.EnabledWhenMessage.Trim());
+                if (WorkflowActionCatalog.MissingDocumentReport(action.Document, run.State, action.Label) is { } missingReport)
+                    throw new WorkflowException(WorkflowErrorCode.Validation, missingReport);
 
                 if (action.Otp != null)
                 {
@@ -227,13 +229,14 @@ namespace Platform.Workflow.Services
                 var remarksMode = WorkflowActionCatalog.RemarksMode(run.Workflow, node.Id, action);
                 if (remarksMode == FieldModes.Hidden)
                     request.Remarks = null;
-                else if (remarksMode == FieldModes.Required && string.IsNullOrWhiteSpace(request.Remarks))
-                    throw new WorkflowException(WorkflowErrorCode.Validation, $"Remarks are required for '{action.Label}'.");
                 if (action.RemarksMinLength is > 0 and var minimum && !string.IsNullOrWhiteSpace(request.Remarks) && request.Remarks.Trim().Length < minimum)
                     throw new WorkflowException(WorkflowErrorCode.Validation, $"Write meaningful remarks for '{action.Label}': at least {minimum} characters.");
 
-                // Every document verified, or the documents marked sent back (their problems join the remarks)
+                // Every document verified, or the documents marked sent back (their problems join the remarks, and
+                // count as the remarks a return requires)
                 await ApplyDocumentRulesAsync(run, node, action, request, cancellationToken);
+                if (remarksMode == FieldModes.Required && string.IsNullOrWhiteSpace(request.Remarks))
+                    throw new WorkflowException(WorkflowErrorCode.Validation, $"Remarks are required for '{action.Label}'.");
 
                 run.ActionKey = action.Key;
                 run.Remarks = request.Remarks;
@@ -263,6 +266,10 @@ namespace Platform.Workflow.Services
                 // A jurisdiction change sets them once the new answers are in (they may copy data.district to a column).
                 if (action.Kind != ActionKinds.Jurisdiction)
                     await QueueFieldsAsync(run, action.SetFields, cancellationToken);
+
+                // Later buttons of the step may wait for it (actions.<key>); cleared when the step is entered again
+                if (action.Kind is not (ActionKinds.Pull or ActionKinds.Release))
+                    run.State.TakenActions[action.Key] = new TakenAction { NodeId = node.Id, TakenOn = DateTime.UtcNow };
 
                 switch (action.Kind)
                 {
@@ -314,7 +321,10 @@ namespace Platform.Workflow.Services
                         Release(run, task, node, action, request);
                         break;
                     case ActionKinds.Stay:
-                        // Recorded (remarks, report form, document, field updates, the actionTaken event); the task stays open
+                        // Recorded (remarks, report form, document, field updates, the actionTaken event); the task stays open,
+                        // optionally under the button's own status (e.g. "Report prepared – awaiting signed copy")
+                        if (action.StatusCode != null)
+                            run.State.HostStatusCode = action.StatusCode;
                         AddAudit(run, AuditEvents.Action, task, node.Id, node.Id, action.Key, action.Label, request.Remarks, ActorTypeFor(run, actor));
                         break;
                     default:
@@ -463,6 +473,8 @@ namespace Platform.Workflow.Services
 
                 if (WorkflowActionCatalog.RemarksMode(action) == FieldModes.Required && string.IsNullOrWhiteSpace(request.Remarks))
                     throw new WorkflowException(WorkflowErrorCode.Validation, "Remarks are required.");
+                if (!opensPage && WorkflowActionCatalog.MissingDocumentReport(action.Document, run.State, action.Label) is { } missingReport)
+                    throw new WorkflowException(WorkflowErrorCode.Validation, missingReport);
                 var document = opensPage ? null : CheckDocument(action.Document, action.Label, request.Document);
 
                 if (reopens)
@@ -597,6 +609,43 @@ namespace Platform.Workflow.Services
                 return await FinishAsync(run, cancellationToken);
             });
 
+        public Task<WorkflowResult<ActionOutcomeDto>> ChangeApplicantAsync(ChangeApplicantRequest request, WorkflowActor actor, CancellationToken cancellationToken = default) =>
+            RunAsync(async () =>
+            {
+                if (string.IsNullOrEmpty(actor.UserId))
+                    throw new WorkflowException(WorkflowErrorCode.Forbidden, "You must be signed in to act on this application.");
+                if (string.IsNullOrWhiteSpace(request.NewApplicantUserId))
+                    throw new WorkflowException(WorkflowErrorCode.Validation, "Name the new applicant.");
+
+                var instance = await LoadActiveInstanceAsync(request.SubjectId, cancellationToken);
+                var run = await LoadRunAsync(instance, actor, cancellationToken);
+                var previous = instance.ApplicantUserId;
+                var next = request.NewApplicantUserId.Trim();
+                if (previous == next)
+                    return await FinishAsync(run, cancellationToken);
+
+                instance.ApplicantUserId = next;
+                // The applicant's open steps (corrections, payments, their own actions) wait for the new applicant
+                var open = await _db.utblWfTasks
+                    .Where(t => t.InstanceId == instance.Id && (t.TaskType == WfTaskType.Applicant || t.TaskType == WfTaskType.External)
+                        && (t.Status == WfTaskStatus.Pending || t.Status == WfTaskStatus.Claimed) && t.AssignedToId == previous)
+                    .ToListAsync(cancellationToken);
+                foreach (var task in open)
+                {
+                    task.AssignedToId = next;
+                    if (task.ClaimedById == previous)
+                        task.ClaimedById = next;
+                }
+
+                var from = (await _directory.GetUserAsync(previous, cancellationToken))?.DisplayName ?? previous;
+                var to = (await _directory.GetUserAsync(next, cancellationToken))?.DisplayName ?? next;
+                var remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
+                run.Remarks = remarks;
+                AddAudit(run, AuditEvents.ApplicantChanged, open.FirstOrDefault(), instance.CurrentNodeId, instance.CurrentNodeId, null,
+                    $"Applicant changed from {from} to {to}", remarks, WfActorType.Applicant);
+                return await FinishAsync(run, cancellationToken);
+            });
+
         public Task<WorkflowResult<ActionOutcomeDto>> TakeBackAsync(TakeBackRequest request, WorkflowActor actor, CancellationToken cancellationToken = default) =>
             RunAsync(async () =>
             {
@@ -684,18 +733,20 @@ namespace Platform.Workflow.Services
             ExecuteActionRequest request, WorkflowActor actor, string targetNodeId, CancellationToken cancellationToken)
         {
             var target = run.Workflow.GetNode(targetNodeId);
+            // The step it goes to, past Notify / Update Fields steps on the way (they still run, from the target)
+            var stepId = run.Workflow.FindStepAfter(target.Id) ?? target.Id;
             var picked = await NextOfficerAsync(run, node, action, request, actor, cancellationToken);
 
             if (action.FinalApproval)
                 MarkApproved(run, actor);
 
-            CompleteTask(task, actor, action.Key, target.Id, request.Remarks, request.IdempotencyKey);
+            CompleteTask(task, actor, action.Key, stepId, request.Remarks, request.IdempotencyKey);
             await CancelChildTasksAsync(task.Id, cancellationToken);
-            AddAudit(run, AuditEvents.Action, task, node.Id, target.Id, action.Key,
+            AddAudit(run, AuditEvents.Action, task, node.Id, stepId, action.Key,
                 picked == null ? action.Label : $"{action.Label} (to {picked.Value.Name})", request.Remarks, ActorTypeFor(run, actor));
 
             // The officer picked for the next step wins over the one who had it before (return stack)
-            var preferredAssignee = UpdateReturnStack(run.State, node, actor.UserId, target.Id);
+            var preferredAssignee = UpdateReturnStack(run.State, node, actor.UserId, stepId);
             await AdvanceAsync(run, target.Id, picked?.UserId ?? preferredAssignee, cancellationToken);
         }
 
@@ -732,8 +783,9 @@ namespace Platform.Workflow.Services
         {
             var paymentOnly = action.ApplicantMayChange == ApplicantChangeScopes.Payment;
             var fields = action.PickFields && !paymentOnly ? request.ReturnedFields ?? new List<string>() : new List<string>();
-            // The documents marked with a problem are among what the applicant may change
-            if (!paymentOnly && run.ReturnDocumentFields is { Count: > 0 } documents)
+            // The documents marked with a problem are among what the applicant may change. A return of the whole form
+            // (no fields picked, the button not limited to the documents) stays whole: they are in it already.
+            if (!paymentOnly && run.ReturnDocumentFields is { Count: > 0 } documents && (action.ReturnCheckedDocuments || fields.Count > 0))
                 fields = fields.Union(documents, StringComparer.OrdinalIgnoreCase).ToList();
             var fieldsJson = fields.Count > 0 ? WorkflowJson.Serialize(fields) : null;
 

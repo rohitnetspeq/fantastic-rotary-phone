@@ -25,6 +25,9 @@ namespace Platform.Domain.Entities
 
         /// <summary>For officer reports: the applicant sees saved reports of this form (e.g. an objection to answer).</summary>
         public bool ApplicantCanView { get; set; }
+
+        /// <summary>How its printable page / PDF looks (FormPrintSettingsDto as JSON); null = the defaults.</summary>
+        public string? PrintSettingsJson { get; set; }
         public string SchemaJson { get; set; } = string.Empty;
         public string CreatedById { get; set; } = string.Empty;
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;

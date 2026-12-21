@@ -152,6 +152,9 @@ namespace Platform.Application.DTOs
 
         /// <summary>The other documents issued for it that the user may download (ID card, permit…).</summary>
         public List<ApplicationDocumentInfoDto> Documents { get; set; } = new();
+
+        /// <summary>How the form prints (Download PDF / Print); not a column of the procedure.</summary>
+        public FormPrintSettingsDto Print { get; set; } = new();
     }
     public class SubmitFormDto
     {

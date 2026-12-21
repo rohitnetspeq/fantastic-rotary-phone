@@ -34,6 +34,7 @@ namespace Platform.Infrastructure.Data
         public DbSet<utblFormAutosave> utblFormAutosaves { get; set; } = null!;
         public DbSet<utblGenSiteBranding> utblGenSiteBrandings { get; set; } = null!;
         public DbSet<utblUserProfile> utblUserProfiles { get; set; } = null!;
+        public DbSet<utblAppHandover> utblAppHandovers { get; set; } = null!;
         public DbSet<utblFormBuilderFileAttachment> utblFormBuilderFileAttachments { get; set; } = null!;
 
         // Zones
@@ -93,7 +94,7 @@ namespace Platform.Infrastructure.Data
             builder.Entity<EmployeeListItemDto>().ToView("EmployeeListItemDto").HasNoKey();
             builder.Entity<FormDefinitionDto>().ToView("FormDefinitionDtos").HasNoKey();
             builder.Entity<ApplicationListItemDto>().ToView("ApplicationListItemDto").HasNoKey().Ignore(x => x.Workflow).Ignore(x => x.Licence);
-            builder.Entity<FormEditDto>().ToView("FormEditDto").HasNoKey().Ignore(x => x.Licence).Ignore(x => x.Documents);
+            builder.Entity<FormEditDto>().ToView("FormEditDto").HasNoKey().Ignore(x => x.Licence).Ignore(x => x.Documents).Ignore(x => x.Print);
 
             builder.Entity<ApplicationExportDto>().HasNoKey().ToView(null);
 

@@ -30,7 +30,10 @@ namespace Platform.Application.DTOs
         /// <summary>The user's Wait for Event fee was paid at the bank; its receipt waits for an officer (no "Pay").</summary>
         public bool ReceiptAwaitingVerification { get; set; }
 
-        /// <summary>The user verifies the bank receipt this application waits for (a Wait for Event step's receipt verifier).</summary>
+        /// <summary>
+        /// The user verifies a bank receipt of this application: a Wait for Event step's receipt verifier, or the officer
+        /// of a step that verifies offline payments (offers "Verify BR").
+        /// </summary>
         public bool CanVerifyReceipt { get; set; }
 
         /// <summary>On an Applicant Action step: correction | upload | acknowledge (null on a reviewer's return).</summary>
@@ -87,6 +90,18 @@ namespace Platform.Application.DTOs
         /// <summary>hidden | optional | required: a document attached with the action (e.g. verification report).</summary>
         public string DocumentMode { get; set; } = "hidden";
         public string? DocumentLabel { get; set; }
+
+        /// <summary>A report form whose latest saved copy is offered for download above the upload box (to sign and upload back).</summary>
+        public string? DocumentReportFormId { get; set; }
+
+        /// <summary>Two-step button: the button its dialog goes on to once its form is saved.</summary>
+        public string? ThenAction { get; set; }
+
+        /// <summary>This button is the second step of that button: not shown on its own.</summary>
+        public string? SecondStepOf { get; set; }
+
+        /// <summary>The button's own form is saved already (a two-step button opens at its second step).</summary>
+        public bool OwnFormSaved { get; set; }
 
         /// <summary>"Change jurisdiction" (transfer): the levels it may change, top first, with the values now.</summary>
         public List<WorkflowTransferLevelDto> TransferLevels { get; set; } = new();
@@ -177,6 +192,7 @@ namespace Platform.Application.DTOs
     public class WorkflowDocumentChecksDto
     {
         public bool CanCheck { get; set; }
+        public string? Notice { get; set; }
         public bool ProblemRemarksRequired { get; set; }
         public List<WorkflowDocumentStatusDto> Statuses { get; set; } = new();
         public List<WorkflowDocumentCheckDto> Documents { get; set; } = new();
@@ -330,10 +346,20 @@ namespace Platform.Application.DTOs
         public string? ReceiptName { get; set; }
 
         /// <summary>
-        /// Verified with its own Accept / Return buttons (a Wait for Event step's receipt verifier, as at Bank Receipts);
-        /// otherwise by the step's buttons.
+        /// The user verifies it with the dialog's Accept / Reject buttons: a Wait for Event step's receipt verifier (as at
+        /// Bank Receipts), or the officer of a step that verifies offline payments (<see cref="AtStep"/>). Otherwise it
+        /// is only shown (e.g. the applicant's own receipt).
         /// </summary>
         public bool VerifyHere { get; set; }
+
+        /// <summary>
+        /// Verified by the officer of the step the application is at ("Officers of this step verify fees paid offline"):
+        /// accepting leaves the application at the step for its buttons; rejecting returns it to the applicant.
+        /// </summary>
+        public bool AtStep { get; set; }
+
+        /// <summary>The step whose settings let the user verify it (shown in the dialog).</summary>
+        public string? StepName { get; set; }
     }
 
     /// <summary>A step's fee assessment in the workflow panel (the officer who can act changes it as the step allows).</summary>
@@ -510,6 +536,9 @@ namespace Platform.Application.DTOs
 
     public class WorkflowHistoryEntryDto
     {
+        /// <summary>The history entry (a saved report is downloaded by it).</summary>
+        public long Id { get; set; }
+
         public string Label { get; set; } = string.Empty;
         public string ActorName { get; set; } = string.Empty;
         public DateTime PerformedOn { get; set; }
@@ -528,6 +557,9 @@ namespace Platform.Application.DTOs
     /// <summary>A saved report form: who saved it, when, with which action; Earlier = previous versions of the same step.</summary>
     public class WorkflowReportDto
     {
+        /// <summary>The history entry it was saved with (a saved report is downloaded by it).</summary>
+        public long EntryId { get; set; }
+
         public WorkflowStageFormDto Form { get; set; } = new();
         public string ActorName { get; set; } = string.Empty;
         public DateTime PerformedOn { get; set; }
@@ -552,5 +584,8 @@ namespace Platform.Application.DTOs
 
         /// <summary>Questions filled with a suggested value (DataJson has them), which the officer may change.</summary>
         public List<string> SuggestedFields { get; set; } = new();
+
+        /// <summary>How it prints (Download PDF / Print of a saved report).</summary>
+        public FormPrintSettingsDto Print { get; set; } = new();
     }
 }

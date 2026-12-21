@@ -1,6 +1,7 @@
 @model Platform.Application.DTOs.SiteBrandingDto
+@inject Microsoft.Extensions.Options.IOptionsSnapshot<Platform.Web.Configuration.GovernmentPortalTheme> PortalTheme
 @*
-    The site's logo (Admin → Branding), or its initials while none is uploaded. ViewData["BrandClass"] is the box's
+    The site's logo (Admin → Branding), else the portal logo (GovernmentPortal:LogoDarkPath). ViewData["BrandClass"] is the box's
     class on the page (brand-icon in the sidebar, brand-logo on the sign-in pages).
 *@
 @{
@@ -12,5 +13,5 @@
 }
 else
 {
-    <div class="@css">@Model.Initials</div>
+    <div class="@css has-logo"><img src="@Url.Content(PortalTheme.Value.LogoDarkPath)" alt="@Model.ShortName" /></div>
 }

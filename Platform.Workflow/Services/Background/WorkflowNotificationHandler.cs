@@ -173,17 +173,106 @@ namespace Platform.Workflow.Services.Background
             notification.Title = Fill(string.IsNullOrWhiteSpace(payload.Subject) ? "Update on application {number}" : payload.Subject, number);
             notification.Message = Fill(payload.Message, number);
 
-            if (payload.Recipients == "role")
+            var to = payload.To.Count > 0 ? payload.To : new List<string> { payload.Recipients };
+            var recipients = new List<WorkflowUser>();
+            foreach (var kind in to.Distinct())
             {
-                var users = await _directory.FindEligibleUsersAsync(new AssignmentRule { Roles = payload.Roles }, new ZoneRef(), cancellationToken);
-                notification.Recipients = users.Take(_options.MaxPoolRecipients).ToList();
+                switch (kind)
+                {
+                    case NotifyRecipients.Applicant:
+                        notification.ToApplicant = true;
+                        recipients.AddRange(await UsersAsync(new[] { payload.ApplicantUserId }, cancellationToken));
+                        break;
+                    case NotifyRecipients.Actor:
+                        recipients.AddRange(await UsersAsync(new[] { payload.ActorId }, cancellationToken));
+                        break;
+                    case NotifyRecipients.NextOfficer:
+                        recipients.AddRange(await NextOfficersAsync(workflowEvent, payload.Id, cancellationToken));
+                        break;
+                    case NotifyRecipients.StepOfficer:
+                        recipients.AddRange(await StepOfficerAsync(payload.Id, payload.StepNodeId, cancellationToken));
+                        break;
+                    case NotifyRecipients.Role:
+                        recipients.AddRange(await RoleUsersAsync(payload, cancellationToken));
+                        break;
+                    case NotifyRecipients.User:
+                        recipients.AddRange(await UsersAsync(new[] { payload.UserId }, cancellationToken));
+                        break;
+                }
             }
-            else
-            {
-                notification.ToApplicant = true;
-                notification.Recipients = await UsersAsync(new[] { payload.ApplicantUserId }, cancellationToken);
-            }
+
+            // The person who acted is told only when chosen (not as one of a role, the next officer or an earlier step's)
+            notification.Recipients = recipients
+                .Where(u => !string.IsNullOrEmpty(u.UserId) && (u.UserId != payload.ActorId || to.Contains(NotifyRecipients.Actor)))
+                .GroupBy(u => u.UserId).Select(g => g.First())
+                .ToList();
             return notification;
+        }
+
+        /// <summary>
+        /// The officer the application went to: the officer task the same operation created after the Notify step (the
+        /// next step's), its holder or else its pool; on an "also do" arrow (no new task) the officer task open now.
+        /// </summary>
+        private async Task<List<WorkflowUser>> NextOfficersAsync(WorkflowOutboxEvent workflowEvent, Guid instanceId, CancellationToken cancellationToken)
+        {
+            var officerTasks = _db.utblWfTasks.AsNoTracking()
+                .Where(t => t.InstanceId == instanceId && t.TaskType == WfTaskType.Official && t.ParentTaskId == null);
+            // Same operation: queued just before the task; a later step's task (e.g. after the applicant) is not it
+            var until = workflowEvent.CreatedOn.AddMinutes(1);
+            var task = await officerTasks
+                    .Where(t => t.CreatedOn >= workflowEvent.CreatedOn && t.CreatedOn <= until)
+                    .OrderBy(t => t.CreatedOn)
+                    .FirstOrDefaultAsync(cancellationToken)
+                ?? await officerTasks
+                    .Where(t => t.Status == WfTaskStatus.Pending || t.Status == WfTaskStatus.Claimed || t.Status == WfTaskStatus.Waiting)
+                    .OrderByDescending(t => t.CreatedOn)
+                    .FirstOrDefaultAsync(cancellationToken);
+            if (task == null)
+                return new List<WorkflowUser>();
+
+            var holder = task.AssignedToId ?? task.ClaimedById ?? (task.Status == WfTaskStatus.Completed ? task.CompletedById : null);
+            if (!string.IsNullOrEmpty(holder))
+                return await UsersAsync(new[] { holder }, cancellationToken);
+
+            var users = await _directory.FindEligibleUsersAsync(WorkflowEngine.RuleFromTask(task), WorkflowEngine.ZoneFromTask(task), cancellationToken);
+            return users.Take(Math.Max(1, _options.MaxPoolRecipients)).ToList();
+        }
+
+        /// <summary>The officer who last acted at an earlier step; else the one who has it there now.</summary>
+        private async Task<List<WorkflowUser>> StepOfficerAsync(Guid instanceId, string? nodeId, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrEmpty(nodeId))
+                return new List<WorkflowUser>();
+            var tasks = await _db.utblWfTasks.AsNoTracking()
+                .Where(t => t.InstanceId == instanceId && t.NodeId == nodeId && t.TaskType == WfTaskType.Official && t.ParentTaskId == null)
+                .OrderByDescending(t => t.CompletedOn ?? t.CreatedOn)
+                .Select(t => new { t.Status, t.CompletedById, t.AssignedToId, t.ClaimedById })
+                .ToListAsync(cancellationToken);
+            var officer = tasks.Where(t => t.Status == WfTaskStatus.Completed).Select(t => t.CompletedById).FirstOrDefault(id => !string.IsNullOrEmpty(id))
+                ?? tasks.Select(t => t.AssignedToId ?? t.ClaimedById).FirstOrDefault(id => !string.IsNullOrEmpty(id));
+            return await UsersAsync(new[] { officer }, cancellationToken);
+        }
+
+        /// <summary>Users with the roles / permission; with a jurisdiction level, only those covering the application there.</summary>
+        private async Task<List<WorkflowUser>> RoleUsersAsync(NotifyEventPayload payload, CancellationToken cancellationToken)
+        {
+            var rule = await _directory.Jurisdictions.AtLevelAsync(new AssignmentRule
+            {
+                Roles = payload.Roles,
+                PermissionKey = payload.Permission,
+                ZoneLevel = payload.ZoneLevel
+            }, payload.JurisdictionLevel, cancellationToken);
+
+            var zone = new ZoneRef();
+            if (!string.IsNullOrEmpty(payload.JurisdictionLevel) || payload.ZoneLevel != WfZoneLevel.State)
+            {
+                var instance = await _db.utblWfInstances.AsNoTracking().FirstOrDefaultAsync(i => i.Id == payload.Id, cancellationToken);
+                if (instance == null)
+                    return new List<WorkflowUser>();
+                zone = await _directory.Jurisdictions.InstanceZoneAsync(instance, cancellationToken);
+            }
+            var users = await _directory.FindEligibleUsersAsync(rule, zone, cancellationToken);
+            return users.Take(Math.Max(1, _options.MaxPoolRecipients)).ToList();
         }
 
         /// <summary>A message to named users (e.g. a transfer awaiting their approval).</summary>

@@ -66,6 +66,15 @@ else if (offersActions && (wf!.Actions.Count > 0 || showGenerate))
             Take action
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
+            @if (wf.CanVerifyReceipt)
+            {
+                @* The bank receipt the user verifies: the application opens with the receipt dialog (Accept / Reject) *@
+                <li>
+                    <a class="dropdown-item" href="@viewUrl#verifyReceipt" title="Accept or reject the bank receipt the applicant uploaded">
+                        <i class="fa fa-file-invoice me-1"></i>Verify BR
+                    </a>
+                </li>
+            }
             @foreach (var action in wf.Actions)
             {
                 <li>
@@ -90,9 +99,9 @@ else if (offersActions && (wf!.Actions.Count > 0 || showGenerate))
     </div>
 }
 
-@if (wf is { CanVerifyReceipt: true })
+@if (wf is { CanVerifyReceipt: true } && !(offersActions && !awaitingEvent && (wf.Actions.Count > 0 || showGenerate)))
 {
-    @* A Wait for Event step's receipt verifier: the application opens with the receipt dialog (Accept / Reject) *@
+    @* No "Take action" menu to hold it: the application opens with the receipt dialog (Accept / Reject) *@
     <div class="btn-group btn-group-sm" role="group">
         <a href="@viewUrl#verifyReceipt" class="btn btn-primary-purple" title="Accept or reject the bank receipt the applicant uploaded">
             <i class="fa fa-file-invoice me-1"></i>Verify BR
@@ -119,7 +128,7 @@ else if (offersActions && (wf!.Actions.Count > 0 || showGenerate))
     </button>
 }
 
-@if (app.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false } issued)
+@if (app.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false, CanDownload: true } issued)
 {
     @* The licence / certificate of this application: the service's own document (Admin → Licences → Document) *@
     <a class="btn btn-sm btn-outline-success" href="/Certificates/Download/@issued.LicenceId" target="_blank" rel="noopener"

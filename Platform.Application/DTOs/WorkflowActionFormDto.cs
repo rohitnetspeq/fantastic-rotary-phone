@@ -130,6 +130,14 @@ namespace Platform.Application.DTOs
         public string DocumentMode { get; set; } = "hidden";
         public string? DocumentLabel { get; set; }
 
+        /// <summary>
+        /// The saved report offered above the upload box, to download, sign and upload back: its history entry and title
+        /// (filled from the action, not posted). Not printable: its form's print settings turn Download PDF off.
+        /// </summary>
+        public long? DocumentReportEntryId { get; set; }
+        public string? DocumentReportTitle { get; set; }
+        public bool DocumentReportPrintable { get; set; }
+
         /// <summary>hidden | optional | required: a report form is saved with this action (filled from the action, not posted).</summary>
         public string StageFormMode { get; set; } = "hidden";
 

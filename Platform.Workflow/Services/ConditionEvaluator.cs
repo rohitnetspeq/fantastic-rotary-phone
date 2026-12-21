@@ -23,8 +23,62 @@ namespace Platform.Workflow.Services
                 return true; // empty group
 
             var actual = Resolve(context, expression.Field);
-            return Compare(actual, (expression.Op ?? "eq").Trim(), expression.Value);
+            var op = (expression.Op ?? "eq").Trim();
+            if (string.IsNullOrWhiteSpace(expression.Measure))
+                return Compare(actual, op, expression.Value);
+
+            var rows = Rows(actual, expression.Where);
+            var column = expression.Column ?? string.Empty;
+            switch (expression.Measure.Trim())
+            {
+                case ConditionMeasures.AnyRow:
+                    return rows.Any(row => Compare(Resolve(row, column), op, expression.Value));
+                case ConditionMeasures.EveryRow:
+                    return rows.Count > 0 && rows.All(row => Compare(Resolve(row, column), op, expression.Value));
+                case ConditionMeasures.Count:
+                    return Compare(Number(rows.Count), op, expression.Value);
+                case ConditionMeasures.Sum:
+                case ConditionMeasures.Min:
+                case ConditionMeasures.Max:
+                case ConditionMeasures.Avg:
+                    var numbers = rows.Select(row => AsNumber(Resolve(row, column))).OfType<decimal>().ToList();
+                    decimal? measured = expression.Measure.Trim() switch
+                    {
+                        ConditionMeasures.Sum => numbers.Sum(),
+                        _ when numbers.Count == 0 => null, // nothing to take the smallest / largest / average of: "is empty"
+                        ConditionMeasures.Min => numbers.Min(),
+                        ConditionMeasures.Max => numbers.Max(),
+                        _ => numbers.Average()
+                    };
+                    return Compare(measured == null ? null : Number(measured.Value), op, expression.Value);
+                default:
+                    return false;
+            }
         }
+
+        /// <summary>
+        /// The rows / items of a list answer: an array's items (dynamic panel or matrix rows, chosen answers, files), an
+        /// object's values (a matrix's answered rows), a single answer as one item; filtered by <paramref name="where"/>.
+        /// </summary>
+        private static List<JsonElement> Rows(JsonElement? answer, ConditionExpression? where)
+        {
+            IEnumerable<JsonElement> items = answer?.ValueKind switch
+            {
+                JsonValueKind.Array => answer.Value.EnumerateArray(),
+                JsonValueKind.Object => answer.Value.EnumerateObject().Select(p => p.Value),
+                null or JsonValueKind.Null or JsonValueKind.Undefined => Enumerable.Empty<JsonElement>(),
+                _ => IsEmpty(answer) ? Enumerable.Empty<JsonElement>() : new[] { answer.Value }
+            };
+            items = items.Where(item => !IsEmpty(item));
+            if (where != null)
+                items = items.Where(item => Evaluate(where, item));
+            return items.ToList();
+        }
+
+        private static JsonElement Number(decimal value) => JsonSerializer.SerializeToElement(value);
+
+        private static decimal? AsNumber(JsonElement? value) =>
+            decimal.TryParse(AsString(value), NumberStyles.Number, CultureInfo.InvariantCulture, out var number) ? number : null;
 
         /// <summary>Resolves a dotted path ("data.address.district", "data.items.0.name").</summary>
         public static JsonElement? Resolve(JsonElement root, string path)

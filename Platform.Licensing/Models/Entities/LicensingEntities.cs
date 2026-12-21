@@ -180,6 +180,9 @@ namespace Platform.Licensing.Models.Entities
         public bool DocumentLandscape { get; set; }
         public string? DocumentLabel { get; set; }
 
+        /// <summary>The holder may download the document (otherwise officers of the application and administrators only).</summary>
+        public bool ApplicantCanDownload { get; set; } = true;
+
         /// <summary>A designed template (utblLicTemplates.Code) instead of a Razor view.</summary>
         public string? TemplateCode { get; set; }
 

@@ -115,6 +115,12 @@ namespace Platform.Web.Services
             model.RemarksRequired = model.RemarksMode == Required;
             model.DocumentMode = model.Mode is ActionMode or EndActionMode && action.DocumentMode is Optional or Required ? action.DocumentMode : Hidden;
             model.DocumentLabel = string.IsNullOrWhiteSpace(action.DocumentLabel) ? "Document" : action.DocumentLabel;
+            // The report to sign and upload back: its latest saved copy (the history is newest first)
+            var report = model.DocumentMode == Hidden || string.IsNullOrWhiteSpace(action.DocumentReportFormId) ? null
+                : panel.Data.History.FirstOrDefault(h => string.Equals(h.StageForm?.FormId, action.DocumentReportFormId, StringComparison.OrdinalIgnoreCase));
+            model.DocumentReportEntryId = report?.Id;
+            model.DocumentReportTitle = report?.StageForm!.Title;
+            model.DocumentReportPrintable = report?.StageForm!.Print.Enabled ?? false;
             model.PickFields = action.PickFields;
             model.StageFormMode = model.Mode == ActionMode && action.StageFormMode is Optional or Required ? action.StageFormMode : Hidden;
             model.ActionFormId = model.StageFormMode == Hidden ? null : action.FormId;
@@ -123,7 +129,7 @@ namespace Platform.Web.Services
             model.OtpSettings = model.Mode == ActionMode ? action.Otp : null;
             model.RemarksMinLength = model.Mode == ActionMode ? action.RemarksMinLength : null;
             model.Appointment = model.Mode == ActionMode ? action.Appointment : null;
-            if (model.Mode == ActionMode && action.BlockedReason != null)
+            if (model.Mode is ActionMode or EndActionMode && action.BlockedReason != null)
                 return action.BlockedReason;
             model.StepOptions = action.TargetSteps.Select(s => new WorkflowOptionDto { Value = s.NodeId, Text = s.Name }).ToList();
             model.IsTransfer = action.Kind == "jurisdiction";

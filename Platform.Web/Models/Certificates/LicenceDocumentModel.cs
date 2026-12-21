@@ -8,7 +8,8 @@ namespace Platform.Web.Models.Certificates
     /// <summary>
     /// The model of every licence / certificate partial view (Admin → Licences → Document view), the same for all
     /// services: the licence, the details fixed when it was recorded, and helpers to print them. A service's view picks
-    /// what it prints, e.g. <c>@Model.Answer("tradeName")</c>, <c>@Model.Rows("partners")</c>, <c>@Model.Approval("Approve")</c>.
+    /// what it prints, e.g. <c>@Model.Answer("tradeName")</c>, <c>@Model.Label("district")</c>, <c>@Model.Rows("partners")</c>,
+    /// <c>@Model.Approval("Approve")</c>.
     /// </summary>
     public sealed class LicenceDocumentModel
     {
@@ -58,6 +59,16 @@ namespace Platform.Web.Models.Certificates
         /// <summary>Like <see cref="Answer"/>, with <paramref name="fallback"/> when not answered.</summary>
         public string AnswerOr(string path, string fallback = "—") => Answer(path) is { Length: > 0 } text ? text : fallback;
 
+        /// <summary>
+        /// A choice answer's text as the form showed it (dropdown, master list, Yes/No labels; snapshot "labels"):
+        /// "district", or in a row "plots.0.landType" (rows counted from 0). The answer itself when no text was kept.
+        /// </summary>
+        public string? Label(string path) =>
+            Find("labels", path) is { ValueKind: JsonValueKind.String } label && label.GetString() is { Length: > 0 } text ? text : Answer(path);
+
+        /// <summary>Like <see cref="Label"/>, with <paramref name="fallback"/> when not answered.</summary>
+        public string LabelOr(string path, string fallback = "—") => Label(path) is { Length: > 0 } text ? text : fallback;
+
         /// <summary>The rows of a list question (dynamic panel / matrix), each readable with <see cref="Cell"/>.</summary>
         public IReadOnlyList<JsonElement> Rows(string path) =>
             Find(path) is { ValueKind: JsonValueKind.Array } rows ? rows.EnumerateArray().ToList() : Array.Empty<JsonElement>();
@@ -96,15 +107,23 @@ namespace Platform.Web.Models.Certificates
 
         // ------------------------------------------------------------------ reading the snapshot
 
-        private JsonElement? Find(string path)
+        /// <summary>A path into the answers ("data") or their texts ("labels"); a number picks a row of a list.</summary>
+        private JsonElement? Find(string path) => Find("data", path);
+
+        private JsonElement? Find(string root, string path)
         {
-            if (string.IsNullOrWhiteSpace(path) || !_snapshot.TryGetProperty("data", out var data))
+            if (string.IsNullOrWhiteSpace(path) || !_snapshot.TryGetProperty(root, out var current))
                 return null;
             var parts = path.Trim().Split('.', StringSplitOptions.RemoveEmptyEntries);
-            var current = data;
             foreach (var part in parts.SkipWhile((p, i) => i == 0 && p == "data"))
             {
-                if (current.ValueKind != JsonValueKind.Object || !current.TryGetProperty(part, out current))
+                if (current.ValueKind == JsonValueKind.Array && int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var index))
+                {
+                    if (index >= current.GetArrayLength())
+                        return null;
+                    current = current[index];
+                }
+                else if (current.ValueKind != JsonValueKind.Object || !current.TryGetProperty(part, out current))
                     return null;
             }
             return current;
