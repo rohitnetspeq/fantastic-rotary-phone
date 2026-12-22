@@ -14,10 +14,12 @@ namespace Platform.Web.Controllers
         private readonly IHttpService _httpService;
         private readonly ILogger<FormsController> _logger;
         private readonly IMemoryCache _memoryCache;
+        private readonly IConfiguration _configuration;
         private const string DashboardCacheVersionKey = "Dashboard:CacheVersion";
 
-        public FormsController(IHttpService httpService, ILogger<FormsController> logger, IMemoryCache memoryCache)
+        public FormsController(IHttpService httpService, ILogger<FormsController> logger, IMemoryCache memoryCache, IConfiguration configuration)
         {
+            _configuration = configuration;
             _httpService = httpService;
             _logger = logger;
             _memoryCache = memoryCache;
@@ -33,6 +35,8 @@ namespace Platform.Web.Controllers
                 var forms = (response?.Data ?? new List<FormListItem>())
                     .Select(f => new FormDefinitionDto { Id = f.Id, Name = f.Name, Description = f.Description, Version = f.Version, Status = "Published" })
                     .ToList();
+                ViewBag.Instructions = forms.Where(f => !string.IsNullOrEmpty(f.Id)).DistinctBy(f => f.Id)
+                    .ToDictionary(f => f.Id!, f => InstructionsController.ViewNameFor(_configuration, f.Id));
                 return View(forms);
             }
             catch (Exception ex) when (ex is not UnauthorizedApiException)
@@ -46,8 +50,13 @@ namespace Platform.Web.Controllers
 
         // Display form for submission
         [HttpGet]
-        public async Task<IActionResult> Submit(string id, string? applicationId)
+        public async Task<IActionResult> Submit(string id, string? applicationId, int? ack)
         {
+            // A new application of a form with instructions ("Instructions:Forms") opens them first
+            var instructions = InstructionsController.ViewNameFor(_configuration, id);
+            if (instructions != null && string.IsNullOrEmpty(applicationId) && ack != 1)
+                return RedirectToAction("Index", "Instructions", new { name = instructions, formId = id });
+
             try
             {
                 TempData["ReturnTo"] = Request.Headers.Referer.ToString() ?? "/";

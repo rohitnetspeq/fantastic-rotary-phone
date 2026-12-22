@@ -1,0 +1,27 @@
+@model Platform.Web.Models.Instructions.InstructionsPageModel
+@{
+    ViewData["Title"] = "Before you apply";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/instructions/instructions.css" asp-append-version="true" />
+}
+
+<div class="container-fluid instr-page" data-instr-page data-proceed-url="@Model.ProceedUrl">
+    <partial name="@Model.ContentView" />
+
+    <div class="instr-actions">
+        @if (!string.IsNullOrEmpty(Model.ProceedUrl))
+        {
+            <a href="@Model.ProceedUrl" class="btn btn-primary disabled" data-instr-proceed aria-disabled="true">
+                Agree and proceed to the form<i class="fas fa-arrow-right ms-1"></i>
+            </a>
+        }
+    </div>
+    <p class="instr-hint text-muted small text-end" data-instr-hint hidden></p>
+</div>
+
+@section Scripts {
+    <script src="~/js/instructions/instructions.js" asp-append-version="true"></script>
+}

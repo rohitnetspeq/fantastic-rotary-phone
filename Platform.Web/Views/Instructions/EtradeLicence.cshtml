@@ -1,0 +1,77 @@
+@using Platform.Web.Models.Instructions
+@*
+    e-Trade Licence (UDD): instructions shown before the application form. Static content — edit it here.
+    Map the form to it in appsettings: "Instructions": { "Forms": { "<e-Trade form id>": "EtradeLicence" } }.
+    Formats go in wwwroot/downloads/etrade (files not there are not listed).
+*@
+
+@{
+    var formats = new List<InstructionDownload>
+    {
+        new("NOC of the house owner", "~/downloads/etrade/house-owner-noc.pdf"),
+        new("Panchayat / Councillor recommendation", "~/downloads/etrade/recommendation.pdf"),
+        new("Undertaking", "~/downloads/etrade/undertaking.pdf", "Individual / firm"),
+        new("Board resolution (specimen)", "~/downloads/etrade/board-resolution.docx", "Registered company")
+    };
+    var declaration = new InstructionDeclaration
+    {
+        Points =
+        {
+            "I have read the instructions, the document checklist and the fee rules for the e-Trade Licence.",
+            "The information and documents I will submit are true, valid and my own.",
+            "I will allow the Inspector to inspect the premises.",
+            "I understand that a false declaration can lead to rejection or cancellation of the licence."
+        }
+    };
+}
+
+
+<div class="instr-card">
+    <h4 class="mb-1">e-Trade Licence – before you apply</h4>
+    <p class="text-muted mb-0">
+        For individuals / firms and registered companies, for the activities notified by the Urban Development Department.
+        Read the instructions, keep the documents ready and download the formats before filling in the form.
+    </p>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">A</span>Documents to keep ready</h5>
+    <p class="text-muted">Upload PDF, JPG or PNG files, up to 5 MB each. The form lists exactly what applies to you.</p>
+    <p class="fw-semibold mb-1">Individual / firm</p>
+    <ul>
+        <li>Photo, and one of SSC / COI / RC</li>
+        <li>Building Occupancy Certificate, NOC of the house owner (format below)</li>
+        <li>Panchayat / Councillor recommendation and undertaking (formats below)</li>
+        <li>Fire &amp; Emergency Services NOC, unemployed certificate</li>
+    </ul>
+    <p class="fw-semibold mb-1">Registered company</p>
+    <ul>
+        <li>Land Parcha of the premises, Certificate of Incorporation, MoA, board resolution, company PAN</li>
+        <li>PVR, Pollution Control Board clearance, Law Department enlistment, Fire NOC</li>
+    </ul>
+    <div class="instr-note small">
+        Plus licences or NOCs for the item, for example FSSAI for food, Animal Husbandry for meat shops, Traffic Police
+        for garages and car parks.
+    </div>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">B</span>Downloadable formats</h5>
+    <p class="text-muted">Download, fill in, sign and upload the scanned copy with your application.</p>
+    <partial name="~/Views/Shared/Instructions/_pvInstructionDownloads.cshtml" model="formats" />
+    <p class="small text-muted mt-2 mb-0">Formats as per the Sikkim Trade License and Miscellaneous Provision Rules, 2011.</p>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">C</span>Fees and how it is processed</h5>
+    <ol class="mb-0">
+        <li>An Inspector of your circle checks the documents, visits the site and assesses the licence fee and garbage fee.</li>
+        <li>The application is reviewed and approved; if anything needs correction it is returned to you with remarks.</li>
+        <li>Pay online, or by challan at the bank and upload the Bank Receipt.</li>
+        <li>Once the payment is verified, download your QR-verifiable licence. It is valid for the financial year (1 April – 31 March).</li>
+    </ol>
+</div>
+
+<div class="instr-card">
+    <partial name="~/Views/Shared/Instructions/_pvInstructionDeclaration.cshtml" model="declaration" />
+</div>
