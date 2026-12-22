@@ -58,6 +58,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ATOGRegistration.SsoService
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ATOGRegistration.Csc", "ATOGRegistration.Csc\ATOGRegistration.Csc.csproj", "{D7A48859-F3D8-4EFA-8AC5-E2708D39A320}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ATOGRegistration.CMS", "ATOGRegistration.CMS\ATOGRegistration.CMS.csproj", "{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -320,6 +322,18 @@ Global
 		{D7A48859-F3D8-4EFA-8AC5-E2708D39A320}.Release|x64.Build.0 = Release|Any CPU
 		{D7A48859-F3D8-4EFA-8AC5-E2708D39A320}.Release|x86.ActiveCfg = Release|Any CPU
 		{D7A48859-F3D8-4EFA-8AC5-E2708D39A320}.Release|x86.Build.0 = Release|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Debug|x64.Build.0 = Debug|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Debug|x86.Build.0 = Debug|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Release|x64.ActiveCfg = Release|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Release|x64.Build.0 = Release|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Release|x86.ActiveCfg = Release|Any CPU
+		{C6EA7FE7-5CA3-4548-927D-ED6EA081333C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

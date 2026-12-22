@@ -542,6 +542,54 @@
     }
 
     /**
+     * The applicant's mobile, email and name as questions of the application form (Notify step: forms filled by a VLE
+     * or an officer for a citizen), and whether the filing account's contact is used too (applicantContact).
+     */
+    function applicantContactEditor(ctx, p, write) {
+        const $wrap = $('<div class="wf-applicant-contact"></div>');
+        if (!ctx.fieldFormId()) {
+            return $wrap.append(noFieldForm(ctx));
+        }
+        const $rows = $('<div></div>').append($('<div class="wf-empty"></div>').text('Loading fields…')).appendTo($wrap);
+        const picker = function (fields, key, label) {
+            const items = [{ value: '', text: label + ': the account’s' }].concat(fields.map(function (f) {
+                return { value: f.name, text: (f.title || f.name) + (f.title && f.title !== f.name ? ' (' + f.name + ')' : '') };
+            }));
+            if (p[key] && !fields.some(function (f) { return f.name === p[key]; })) {
+                items.push({ value: p[key], text: p[key] + ' (not in the form)' });
+            }
+            return $('<div class="mb-1"></div>').append(
+                $('<div class="form-text mt-0"></div>').text(label),
+                selectInput(items, p[key] || '', function (value) {
+                    write(function (params) {
+                        if (value) { params[key] = value; } else { delete params[key]; }
+                        if (!params.applicantMobileField && !params.applicantEmailField) { delete params.applicantContact; }
+                    }, true);
+                }));
+        };
+        ctx.lookups.fields().then(function (fields) {
+            const plain = (fields || []).filter(function (f) { return !(f.columns && f.columns.length); });
+            $rows.empty().append(
+                picker(plain, 'applicantMobileField', 'Mobile number'),
+                picker(plain, 'applicantEmailField', 'Email'),
+                picker(plain, 'applicantNameField', 'Name ({name}, {applicant})'));
+            if (p.applicantMobileField || p.applicantEmailField) {
+                $rows.append($('<div class="mb-1"></div>').append(
+                    $('<div class="form-text mt-0"></div>').text('The filing account’s own mobile / email'),
+                    selectInput([
+                        { value: '', text: 'Only where the form has none (the form’s first)' },
+                        { value: 'formOnly', text: 'Never (e.g. not the VLE’s or officer’s own number)' },
+                        { value: 'both', text: 'Also (the form’s and the account’s)' }
+                    ], p.applicantContact || '', function (value) {
+                        write(function (params) { if (value) { params.applicantContact = value; } else { delete params.applicantContact; } });
+                    })));
+            }
+            $rows.find('select').prop('disabled', !!ctx.readOnly);
+        }, function () { $rows.empty().append($('<div class="wf-empty"></div>').text('The form’s questions could not be loaded.')); });
+        return $wrap;
+    }
+
+    /**
      * Date questions (inputType date / datetime-local) of the application form ("data.<name>") and of the report forms
      * this workflow's steps use ("reports.<formId>.<name>", e.g. notice dates RC records).
      */
@@ -2745,10 +2793,18 @@
                     if (values.indexOf('role') < 0) { delete params.roles; delete params.permission; delete params.jurisdictionLevel; delete params.jurisdictionLevelName; delete params.zoneLevel; }
                     if (values.indexOf('user') < 0) { delete params.userId; delete params.userName; }
                     if (values.indexOf('stepOfficer') < 0) { delete params.stepNodeId; }
+                    if (values.indexOf('applicant') < 0) {
+                        delete params.applicantMobileField; delete params.applicantEmailField; delete params.applicantNameField; delete params.applicantContact;
+                    }
                 }, true);
             }), 'Tick any number. Officer to officer: e.g. "the officer who took the action" and "the next officer". '
                 + 'Nobody is told twice, and the officer who acted only when ticked.', 'notifyTo'));
 
+            if (to.indexOf('applicant') >= 0) {
+                $body.append(group('Applicant’s contact', applicantContactEditor(ctx, p, write),
+                    'For forms filled on behalf of a citizen (VLE, officer): the questions holding the applicant’s mobile and email are texted '
+                    + 'and emailed. None chosen: the contact of the account that filed the application. The Sikkim GO app message goes to that account.'));
+            }
             if (to.indexOf('stepOfficer') >= 0) {
                 const steps = ctx.nodes().filter(function (n) { return n.type === 'review' || n.type === 'generateDocument'; });
                 $body.append(group('Earlier step', selectInput([{ value: '', text: 'Choose the step\u2026' }].concat(steps.map(function (n) {
@@ -2770,10 +2826,38 @@
             if (to.indexOf('user') >= 0) {
                 $body.append(group('User', userPicker(ctx, p, function (mutate, rerender) { write(mutate, rerender); })));
             }
-            $body.append(group('Subject', textInput(p.subject, function (value) { ctx.update(function (node) { node.params.subject = value; }); })));
-            $body.append(group('Message', textInput(p.message, function (value) {
-                ctx.update(function (node) { node.params.message = value; });
-            }, { multiline: true }), 'Delivered by the notification worker. {number} is replaced by the application number.'));
+            const channels = p.channels || [];
+            $body.append(group('Send by', checkList([
+                { value: 'email', text: 'Email' },
+                { value: 'sms', text: 'SMS' },
+                { value: 'app', text: 'Sikkim GO app and portal' }
+            ], channels, function (values) {
+                write(function (params) {
+                    if (values.length) { params.channels = values; } else { delete params.channels; }
+                    if (values.length && values.indexOf('sms') < 0) { delete params.smsText; delete params.smsTemplateId; }
+                }, true);
+            }), 'None ticked: every channel that is switched on for the site. A ticked channel still needs switching on there (email, SMS gateway, Sikkim GO).', 'notifyChannels'));
+
+            const fillIns = '{number}, {service}, {applicant}, {name} (the person told), {actor} (who acted), {action} (the button), '
+                + '{remarks}, {date}, {link}, {appointment.date}, {appointment.time}, {appointment.title}, {appointment.officer}, '
+                + 'and any answer or report value, e.g. {data.plotNo} or {reports.<form id>.visitDate}.';
+            const emailOrApp = !channels.length || channels.indexOf('email') >= 0 || channels.indexOf('app') >= 0;
+            if (emailOrApp) {
+                $body.append(group('Subject', textInput(p.subject, function (value) { ctx.update(function (node) { node.params.subject = value; }); })));
+                $body.append(group('Message', textInput(p.message, function (value) {
+                    ctx.update(function (node) { node.params.message = value; });
+                }, { multiline: true }), 'The email and Sikkim GO message. Fill-ins: ' + fillIns));
+            }
+            if (!channels.length || channels.indexOf('sms') >= 0) {
+                $body.append(group('SMS text (DLT)', textInput(p.smsText, function (value) {
+                    ctx.update(function (node) { node.params.smsText = value || undefined; });
+                }, { multiline: true, placeholder: 'e.g. Dear Applicant, your application {number} is {action}. Reason: {remarks}. Govt of Sikkim' }),
+                'Word for word as registered on DLT, with the same fill-ins where the template has its variables (each is cut to 30 characters). '
+                + 'Empty: the site’s SMS text for Notify steps, if any. A {link} must be whitelisted on DLT.', 'notifySms'));
+                $body.append(group('DLT template id', textInput(p.smsTemplateId, function (value) {
+                    ctx.update(function (node) { node.params.smsTemplateId = value || undefined; });
+                }), 'The template id DLT gave this text.'));
+            }
         },
 
         end: function (ctx, $body) {

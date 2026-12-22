@@ -95,6 +95,7 @@
                     <option value="1">Easebuzz</option>
                     <option value="2">Razorpay</option>
                     <option value="3">BillDesk</option>
+                    <option value="4">State Bank of Sikkim (SBSePAY)</option>
                     <option value="10">Other bank (configured API)</option>
                 </select>
                 <span asp-validation-for="Gateway" class="text-danger small"></span>
@@ -108,12 +109,12 @@
                 <span asp-validation-for="Environment" class="text-danger small"></span>
             </div>
             <div class="col-md-6">
-                <label asp-for="MerchantKey" class="form-label" data-gw-label-1="Merchant key" data-gw-label-2="Key id" data-gw-label-3="Merchant id (mercid)" data-gw-label-10="Merchant id"></label>
+                <label asp-for="MerchantKey" class="form-label" data-gw-label-1="Merchant key" data-gw-label-2="Key id" data-gw-label-3="Merchant id (mercid)" data-gw-label-4="Merchant code" data-gw-label-10="Merchant id"></label>
                 <input asp-for="MerchantKey" class="form-control" maxlength="100" autocomplete="off" />
                 <span asp-validation-for="MerchantKey" class="text-danger small"></span>
             </div>
             <div class="col-md-6">
-                <label asp-for="Secret" class="form-label" data-gw-label-1="Salt" data-gw-label-2="Key secret" data-gw-label-3="Signing key (HMAC secret)" data-gw-label-10="Secret key, {secret} (only if the bank gave one)">Secret</label>
+                <label asp-for="Secret" class="form-label" data-gw-label-1="Salt" data-gw-label-2="Key secret" data-gw-label-3="Signing key (HMAC secret)" data-gw-label-4="Salt" data-gw-label-10="Secret key, {secret} (only if the bank gave one)">Secret</label>
                 <input asp-for="Secret" type="password" class="form-control" autocomplete="new-password" value="" />
                 <div class="form-text pay-secret-hint">@Stored(Model.HasSecret, "Required.")</div>
                 <span asp-validation-for="Secret" class="text-danger small"></span>
@@ -124,8 +125,8 @@
                 <div class="form-text pay-secret-hint">@Stored(Model.HasWebhookSecret, "Set the same secret on the Razorpay webhook.")</div>
                 <span asp-validation-for="WebhookSecret" class="text-danger small"></span>
             </div>
-            <div class="col-md-6 pay-gw pay-gw-3 pay-gw-10">
-                <label asp-for="ClientId" class="form-label" data-gw-label-3="Client id" data-gw-label-10="Client id, {clientId} (optional)"></label>
+            <div class="col-md-6 pay-gw pay-gw-3 pay-gw-4 pay-gw-10">
+                <label asp-for="ClientId" class="form-label" data-gw-label-3="Client id" data-gw-label-4="Major head code (4 digits, e.g. 0030)" data-gw-label-10="Client id, {clientId} (optional)"></label>
                 <input asp-for="ClientId" class="form-control" maxlength="100" />
                 <span asp-validation-for="ClientId" class="text-danger small"></span>
             </div>
@@ -151,8 +152,8 @@
                 <input asp-for="EncryptionKeyId" class="form-control" maxlength="100" />
                 <span asp-validation-for="EncryptionKeyId" class="text-danger small"></span>
             </div>
-            <div class="col-md-6 pay-gw pay-gw-1 pay-gw-3 pay-gw-10">
-                <label asp-for="ItemCode" class="form-label" data-gw-label-1="Sub-merchant id (optional)" data-gw-label-3="Item code (default DIRECT)" data-gw-label-10="Item / sub-merchant code, {itemCode} (optional)">Item code</label>
+            <div class="col-md-6 pay-gw pay-gw-1 pay-gw-3 pay-gw-4 pay-gw-10">
+                <label asp-for="ItemCode" class="form-label" data-gw-label-1="Sub-merchant id (optional)" data-gw-label-3="Item code (default DIRECT)" data-gw-label-4="Sub major head (e.g. 800.01)" data-gw-label-10="Item / sub-merchant code, {itemCode} (optional)">Item code</label>
                 <input asp-for="ItemCode" class="form-control" maxlength="50" />
                 <span asp-validation-for="ItemCode" class="text-danger small"></span>
             </div>
@@ -185,13 +186,13 @@
                             <input asp-for="ApiUrl" class="form-control form-control-sm" maxlength="500" data-default-url="apiUrl" />
                             <span asp-validation-for="ApiUrl" class="text-danger small"></span>
                         </div>
-                        <div class="col-md-6 pay-gw pay-gw-1 pay-gw-2">
-                            <label asp-for="PaymentPageUrl" class="form-label small mb-0" data-gw-label-1="Payment page URL" data-gw-label-2="Checkout script URL"></label>
+                        <div class="col-md-6 pay-gw pay-gw-1 pay-gw-2 pay-gw-4">
+                            <label asp-for="PaymentPageUrl" class="form-label small mb-0" data-gw-label-1="Payment page URL" data-gw-label-2="Checkout script URL" data-gw-label-4="Payment request URL (PaymentRequestGOS)"></label>
                             <input asp-for="PaymentPageUrl" class="form-control form-control-sm" maxlength="500" data-default-url="paymentPageUrl" />
                             <span asp-validation-for="PaymentPageUrl" class="text-danger small"></span>
                         </div>
-                        <div class="col-md-6 pay-gw pay-gw-1">
-                            <label asp-for="StatusApiUrl" class="form-label small mb-0">Transaction status URL</label>
+                        <div class="col-md-6 pay-gw pay-gw-1 pay-gw-4">
+                            <label asp-for="StatusApiUrl" class="form-label small mb-0" data-gw-label-1="Transaction status URL" data-gw-label-4="Transaction query API URL (GetStatus)">Transaction status URL</label>
                             <input asp-for="StatusApiUrl" class="form-control form-control-sm" maxlength="500" data-default-url="statusApiUrl" />
                             <span asp-validation-for="StatusApiUrl" class="text-danger small"></span>
                         </div>

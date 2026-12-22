@@ -4,6 +4,7 @@ using Microsoft.Extensions.Caching.Memory;
 using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Http.Abstractions;
 using ATOGRegistration.Shared.Models;
+using ATOGRegistration.Web.Models.Instructions;
 
 namespace ATOGRegistration.Web.Controllers
 {
@@ -13,11 +14,14 @@ namespace ATOGRegistration.Web.Controllers
         private readonly IHttpService _httpService;
         private readonly ILogger<ApplicationsController> _logger;
         private readonly IMemoryCache _memoryCache;
+        private readonly IConfiguration _configuration;
 
         private const string DashboardCacheVersionKey = "Dashboard:CacheVersion";
 
-        public ApplicationsController(IHttpService httpService, ILogger<ApplicationsController> logger, IMemoryCache memoryCache)
+        public ApplicationsController(IHttpService httpService, ILogger<ApplicationsController> logger, IMemoryCache memoryCache,
+            IConfiguration configuration)
         {
+            _configuration = configuration;
             _httpService = httpService;
             _logger = logger;
             _memoryCache = memoryCache;
@@ -118,7 +122,8 @@ namespace ATOGRegistration.Web.Controllers
                 // Renewing by paying the fee only, or the renewal application's form
                 var url = data.PaymentPurpose != null
                     ? $"/Payments/Pay?applicationId={Uri.EscapeDataString(data.ApplicationId)}&purpose={Uri.EscapeDataString(data.PaymentPurpose)}"
-                    : $"/Forms/Edit?id={Uri.EscapeDataString(data.FormDefinitionId)}&applicationId={Uri.EscapeDataString(data.ApplicationId)}";
+                    : InstructionsController.Before(_configuration, Url, data.FormDefinitionId, InstructionKinds.Renewal,
+                        $"/Forms/Edit?id={Uri.EscapeDataString(data.FormDefinitionId)}&applicationId={Uri.EscapeDataString(data.ApplicationId)}");
                 return Json(new { success = true, message = response.Message, url });
             }
             catch (Exception ex)
@@ -146,7 +151,8 @@ namespace ATOGRegistration.Web.Controllers
                 {
                     success = true,
                     message = response.Message,
-                    url = $"/Forms/Edit?id={Uri.EscapeDataString(data.FormDefinitionId)}&applicationId={Uri.EscapeDataString(data.ApplicationId)}"
+                    url = InstructionsController.Before(_configuration, Url, data.FormDefinitionId, InstructionKinds.Change,
+                        $"/Forms/Edit?id={Uri.EscapeDataString(data.FormDefinitionId)}&applicationId={Uri.EscapeDataString(data.ApplicationId)}")
                 });
             }
             catch (Exception ex)
@@ -174,7 +180,8 @@ namespace ATOGRegistration.Web.Controllers
                 {
                     success = true,
                     message = response.Message,
-                    url = $"/Forms/Edit?id={Uri.EscapeDataString(data.FormDefinitionId)}&applicationId={Uri.EscapeDataString(data.ApplicationId)}"
+                    url = InstructionsController.Before(_configuration, Url, data.FormDefinitionId, InstructionKinds.Extension,
+                        $"/Forms/Edit?id={Uri.EscapeDataString(data.FormDefinitionId)}&applicationId={Uri.EscapeDataString(data.ApplicationId)}")
                 });
             }
             catch (Exception ex)

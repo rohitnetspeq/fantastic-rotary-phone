@@ -14,10 +14,12 @@ namespace ATOGRegistration.Web.Controllers
         private readonly IHttpService _httpService;
         private readonly ILogger<FormsController> _logger;
         private readonly IMemoryCache _memoryCache;
+        private readonly IConfiguration _configuration;
         private const string DashboardCacheVersionKey = "Dashboard:CacheVersion";
 
-        public FormsController(IHttpService httpService, ILogger<FormsController> logger, IMemoryCache memoryCache)
+        public FormsController(IHttpService httpService, ILogger<FormsController> logger, IMemoryCache memoryCache, IConfiguration configuration)
         {
+            _configuration = configuration;
             _httpService = httpService;
             _logger = logger;
             _memoryCache = memoryCache;
@@ -33,6 +35,8 @@ namespace ATOGRegistration.Web.Controllers
                 var forms = (response?.Data ?? new List<FormListItem>())
                     .Select(f => new FormDefinitionDto { Id = f.Id, Name = f.Name, Description = f.Description, Version = f.Version, Status = "Published" })
                     .ToList();
+                ViewBag.Instructions = forms.Where(f => !string.IsNullOrEmpty(f.Id)).DistinctBy(f => f.Id)
+                    .ToDictionary(f => f.Id!, f => InstructionsController.ViewNameFor(_configuration, f.Id));
                 return View(forms);
             }
             catch (Exception ex) when (ex is not UnauthorizedApiException)
@@ -46,8 +50,13 @@ namespace ATOGRegistration.Web.Controllers
 
         // Display form for submission
         [HttpGet]
-        public async Task<IActionResult> Submit(string id, string? applicationId)
+        public async Task<IActionResult> Submit(string id, string? applicationId, int? ack)
         {
+            // A new application of a form with instructions ("Instructions:Forms") opens them first
+            var instructions = InstructionsController.ViewNameFor(_configuration, id);
+            if (instructions != null && string.IsNullOrEmpty(applicationId) && ack != 1)
+                return RedirectToAction("Index", "Instructions", new { name = instructions, formId = id });
+
             try
             {
                 TempData["ReturnTo"] = Request.Headers.Referer.ToString() ?? "/";
@@ -284,8 +293,8 @@ namespace ATOGRegistration.Web.Controllers
         }
 
         /// <summary>
-        /// The application's form printed (Views/Shared/PrintedForm; settings per form in Admin ? Workflows ? Report
-        /// forms ? Print): the printable page, or with pdf=true its PDF. Read like ViewSubmission, so the same users may.
+        /// The application's form printed (Views/Shared/PrintedForm; settings and layout per form, and for officers apart,
+        /// in Admin ? Workflows ? Report forms ? Print): the printable page, or with pdf=true its PDF. Read like ViewSubmission, so the same users may.
         /// </summary>
         [HttpGet]
         public async Task<IActionResult> PrintSubmission(string id, string applicationId, bool pdf,
@@ -300,17 +309,17 @@ namespace ATOGRegistration.Web.Controllers
                 return NotFound();
 
             var model = await builder.BuildAsync(form.Name, form.SchemaJson, form.DataJson, form.Print);
+            model.FormId = form.FormDefinitionId;
             model.PdfUrl = Url.Action(nameof(PrintSubmission), new { id, applicationId, pdf = true });
-            if (form.Print.ShowApplicationDetails)
+            // Always known to a template (application.number…); the standard layout shows them when set to
+            var details = new List<(string Label, string? Value, string Key)>
             {
-                var details = new List<(string Label, string? Value)>
-                {
-                    ("Application no.", form.ApplicationNumber), ("Applicant", form.Beneficiary), ("Status", form.StatusDisplayName),
-                    ("District", form.DistrictName), ("Block", form.BlockName), ("GPU", form.GPUName)
-                };
-                model.Details = details.Where(d => !string.IsNullOrWhiteSpace(d.Value))
-                    .Select(d => new ATOGRegistration.Web.Models.PrintedForms.PrintedDetail(d.Label, d.Value!)).ToList();
-            }
+                ("Application no.", form.ApplicationNumber, "number"), ("Applicant", form.Beneficiary, "applicant"), ("Status", form.StatusDisplayName, "status"),
+                ("District", form.DistrictName, "district"), ("Block", form.BlockName, "block"), ("GPU", form.GPUName, "gpu")
+            };
+            model.Details = details.Where(d => !string.IsNullOrWhiteSpace(d.Value))
+                .Select(d => new ATOGRegistration.Web.Models.PrintedForms.PrintedDetail(d.Label, d.Value!, d.Key)).ToList();
+            await builder.ApplyLayoutAsync(model);
 
             return pdf
                 ? await ATOGRegistration.Web.Services.PrintedForms.PrintedFormResults.PdfAsync(this, environment, _logger, model,

@@ -5,7 +5,8 @@ namespace ATOGRegistration.Web.Models.PrintedForms
     /// <summary>
     /// A saved form laid out for printing (Views/Shared/PrintedForm): an officer report or the applicant's form, built
     /// from the form's own questions and answers by <see cref="Services.PrintedForms.PrintedFormBuilder"/>, shown as a
-    /// printable page or downloaded as a PDF (Rotativa).
+    /// printable page or downloaded as a PDF (Rotativa). Laid out by the form's settings: the standard layout, a template
+    /// designed in Admin (<see cref="TemplateHtml"/>) or a view of the site (Views/PrintedForms/{name}).
     /// </summary>
     public class PrintedFormModel
     {
@@ -34,9 +35,21 @@ namespace ATOGRegistration.Web.Models.PrintedForms
         public string? PdfUrl { get; set; }
 
         public DateTime PrintedOn { get; set; } = DateTime.Now;
+
+        /// <summary>The form definition (its print template is read by this id).</summary>
+        public string? FormId { get; set; }
+
+        /// <summary>The form's schema and answers (a template's answers are read from them).</summary>
+        public string SchemaJson { get; set; } = "{}";
+        public string? DataJson { get; set; }
+
+        /// <summary>Template layout: the filled-in template, made safe (null: the standard layout).</summary>
+        public string? TemplateHtml { get; set; }
+        public string? TemplateCss { get; set; }
     }
 
-    public record PrintedDetail(string Label, string Value);
+    /// <param name="Key">The name templates use for it under <c>application</c> (number, service, applicant…).</param>
+    public record PrintedDetail(string Label, string Value, string? Key = null);
 
     public class PrintedSection
     {
@@ -66,6 +79,9 @@ namespace ATOGRegistration.Web.Models.PrintedForms
     {
         public PrintedItemKind Kind { get; set; }
         public string Label { get; set; } = string.Empty;
+
+        /// <summary>The question's name in the answers (templates use it: <c>answers.&lt;name&gt;</c>); null for notes.</summary>
+        public string? Name { get; set; }
 
         /// <summary>Answer: the answer as text (null: unanswered). Note: the text.</summary>
         public string? Text { get; set; }

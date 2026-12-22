@@ -6,6 +6,9 @@ namespace ATOGRegistration.Payment.Models.Enums
         Razorpay = 2,
         BillDesk = 3,
 
+        /// <summary>State Bank of Sikkim (SBSePAY): pipe string with a salted SHA-256 checksum, no webhooks (SbsGateway).</summary>
+        Sbs = 4,
+
         /// <summary>
         /// Any gateway with an HTTP API, described on its account (utblPayMerchant.ApiConfigJson) instead of code, e.g. a
         /// state bank's own API without webhooks or a salt (ConfiguredGateway).

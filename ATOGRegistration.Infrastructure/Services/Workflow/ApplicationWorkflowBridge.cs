@@ -154,6 +154,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                     : Result<WorkflowPanelDto?>.Fail(instance.Message ?? "Workflow error.");
 
             var data = instance.Data!;
+            _viewerIsApplicant = data.ApplicantUserId == userId;
             var panel = new WorkflowPanelDto
             {
                 SubjectId = applicationId,
@@ -463,6 +464,9 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
         private readonly Dictionary<(string, int?), FormSchema?> _schemas = new();
         private readonly Dictionary<string, FormPrintSettingsDto> _printSettings = new();
 
+        /// <summary>The panel is read by the applicant: saved reports print in the applicant's version.</summary>
+        private bool _viewerIsApplicant;
+
         /// <summary>
         /// The form to fill (latest published version) or a saved report (the version it was filled with, so renamed or
         /// removed questions still show their answers).
@@ -483,7 +487,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 Title = string.IsNullOrWhiteSpace(title) ? schema.Name : title,
                 SchemaJson = schema.SchemaJson,
                 DataJson = dataJson,
-                Print = print
+                Print = print.ForViewer(_viewerIsApplicant)
             };
         }
 

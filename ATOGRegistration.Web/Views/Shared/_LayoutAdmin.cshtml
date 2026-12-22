@@ -89,6 +89,18 @@
                 </div>
                 <nav class="authenticated-nav" aria-label="Application navigation" id="appSidebarNav">
                     @await Component.InvokeAsync("SidebarMenu", new { context = ViewData["MenuContext"] as string ?? "Admin" })
+                    @if (User.IsInRole(ATOGRegistration.Application.Helpers.AppRoles.SuperAdmin))
+                    {
+                        var cmsActive = path.StartsWith("/admin/websitepolicies", StringComparison.OrdinalIgnoreCase)
+                            || path.StartsWith("/admin/landingsections", StringComparison.OrdinalIgnoreCase);
+                        <a class="nav-link-custom" data-bs-toggle="collapse" href="#cmsMenuGroup" role="button" aria-controls="cmsMenuGroup" aria-expanded="@(cmsActive ? "true" : "false")">
+                            <i class="fa fa-folder-open" aria-hidden="true"></i><span>CMS</span><i class="fa fa-chevron-down ms-auto small" aria-hidden="true"></i>
+                        </a>
+                        <div class="collapse @(cmsActive ? "show" : "")" id="cmsMenuGroup">
+                            <a asp-area="Admin" asp-controller="LandingSections" asp-action="Index" class="nav-link-custom ps-4" aria-current="@(path.StartsWith("/admin/landingsections", StringComparison.OrdinalIgnoreCase) ? "page" : null)"><i class="fa fa-puzzle-piece" aria-hidden="true"></i><span>Landing Sections</span></a>
+                            <a asp-area="Admin" asp-controller="WebsitePolicies" asp-action="Index" class="nav-link-custom ps-4" aria-current="@(path.StartsWith("/admin/websitepolicies", StringComparison.OrdinalIgnoreCase) ? "page" : null)"><i class="fa fa-file-lines" aria-hidden="true"></i><span>Website Policies</span></a>
+                        </div>
+                    }
                 </nav>
             </div>
         </aside>

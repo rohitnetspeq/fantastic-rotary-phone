@@ -1,11 +1,25 @@
 @model ATOGRegistration.Web.Models.PrintedForms.PrintedFormModel
 @*
     The page a saved form prints from (officer reports and the applicant's form): the printable page with Print /
-    Download PDF, and what the PDF (Rotativa) is made from. The layout itself is _pvPrintedForm; how it looks is set per
-    form in Admin → Workflows → Report forms → Print (FormPrintSettingsDto).
+    Download PDF, and what the PDF (Rotativa) is made from. The body is the form's template, its own view or the standard
+    _pvPrintedForm; which, and how it looks, is set per form (and for officers apart) in Admin → Workflows → Report forms
+    → Print (FormPrintSettingsDto).
 *@
+@using Microsoft.AspNetCore.Mvc.ViewEngines
+@inject ICompositeViewEngine ViewEngine
 @{
     Layout = null;
+    // The body: the form's filled-in template, its view of the site (Views/PrintedForms/{name}.cshtml, given this model),
+    // or the standard layout (also when the view is missing)
+    var settings = Model.Settings;
+    string? viewPath = null;
+    if (Model.TemplateHtml == null && settings.Layout == ATOGRegistration.Application.DTOs.PrintLayouts.View
+        && !string.IsNullOrWhiteSpace(settings.ViewName) && System.Text.RegularExpressions.Regex.IsMatch(settings.ViewName, @"^[A-Za-z0-9_\-]+$"))
+    {
+        var path = $"~/Views/PrintedForms/{settings.ViewName}.cshtml";
+        if (ViewEngine.GetView(null, path, isMainPage: false).Success)
+            viewPath = path;
+    }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -42,7 +56,22 @@
         </div>
     }
     <div class="pf-sheet">
-        @await Html.PartialAsync("~/Views/Shared/PrintedForm/_pvPrintedForm.cshtml", Model)
+        @if (Model.TemplateHtml != null)
+        {
+            if (!string.IsNullOrEmpty(Model.TemplateCss))
+            {
+                <style>@Html.Raw(Model.TemplateCss)</style>
+            }
+            <div class="pf-template">@Html.Raw(Model.TemplateHtml)</div>
+        }
+        else if (viewPath != null)
+        {
+            @await Html.PartialAsync(viewPath, Model)
+        }
+        else
+        {
+            @await Html.PartialAsync("~/Views/Shared/PrintedForm/_pvPrintedForm.cshtml", Model)
+        }
         @* The PDF prints the footer on every page (wkhtmltopdf); the page shows it once *@
         @if (!Model.ForPdf && !string.IsNullOrEmpty(Model.Settings.FooterText))
         {

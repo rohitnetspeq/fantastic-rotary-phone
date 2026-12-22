@@ -118,7 +118,7 @@ namespace ATOGRegistration.Workflow.Services.Handlers
     }
 
     /// <summary>
-    /// Waits for an event the web application reports (payment, inspection report, NOC…). Anywhere in the flow; passes
+    /// Waits for an event the web application reports (payment, inspection report, NOC�). Anywhere in the flow; passes
     /// straight through when the event was already reported or "already done when" holds.
     /// </summary>
     public class WaitForEventHandler : WorkflowNodeHandlerBase
@@ -185,17 +185,17 @@ namespace ATOGRegistration.Workflow.Services.Handlers
                     yield return ValidationIssue.Error($"'{node.Name}': '{label}' remarks must be hidden, optional or required.", node.Id);
                 if (action.StageFormMode is FieldModes.Optional or FieldModes.Required && string.IsNullOrWhiteSpace(action.FormId))
                     yield return ValidationIssue.Error($"'{node.Name}': '{label}' can only ask for its own form here (a wait has no step form).", node.Id);
-                foreach (var issue in ValidateDocument(action.Document, node, $"{node.Name} → {label}"))
+                foreach (var issue in ValidateDocument(action.Document, node, $"{node.Name} ? {label}"))
                     yield return issue;
                 foreach (var issue in ValidateOtp(action, node))
                     yield return issue;
                 foreach (var issue in ValidateAppointment(action, node))
                     yield return issue;
-                foreach (var issue in ValidateSuggestions(action.Suggestions, !string.IsNullOrWhiteSpace(action.FormId), node, $"{node.Name} → {label}"))
+                foreach (var issue in ValidateSuggestions(action.Suggestions, !string.IsNullOrWhiteSpace(action.FormId), node, $"{node.Name} ? {label}"))
                     yield return issue;
-                foreach (var issue in ValidateCustom(action.Custom, node, $"{node.Name} → {label}"))
+                foreach (var issue in ValidateCustom(action.Custom, node, $"{node.Name} ? {label}"))
                     yield return issue;
-                foreach (var issue in ValidateFieldUpdates(action.SetFields, node, $"{node.Name} → {label}"))
+                foreach (var issue in ValidateFieldUpdates(action.SetFields, node, $"{node.Name} ? {label}"))
                     yield return issue;
             }
         }
@@ -360,8 +360,15 @@ namespace ATOGRegistration.Workflow.Services.Handlers
         public override IEnumerable<ValidationIssue> Validate(WorkflowNode node, CompiledWorkflow workflow)
         {
             var settings = ReadParams<NotifyParams>(node);
-            if (string.IsNullOrWhiteSpace(settings.Message))
+            foreach (var unknown in settings.Channels.Where(c => !NotifyChannels.All.Contains(c)))
+                yield return ValidationIssue.Error($"'{node.Name}': unknown channel '{unknown}'.", node.Id);
+            var smsOnly = settings.Channels.Count > 0 && settings.Channels.All(c => c == NotifyChannels.Sms);
+            if (string.IsNullOrWhiteSpace(settings.Message) && !(smsOnly && !string.IsNullOrWhiteSpace(settings.SmsText)))
                 yield return ValidationIssue.Error($"'{node.Name}': enter the notification message.", node.Id);
+            if (settings.Channels.Contains(NotifyChannels.Sms) && string.IsNullOrWhiteSpace(settings.SmsText))
+                yield return ValidationIssue.Warning($"'{node.Name}': no SMS text of its own, so the SMS is the host's text for Notify steps (none set there: no SMS).", node.Id);
+            if (!string.IsNullOrWhiteSpace(settings.SmsText) && string.IsNullOrWhiteSpace(settings.SmsTemplateId))
+                yield return ValidationIssue.Warning($"'{node.Name}': enter the DLT template id of the SMS text; most gateways refuse an SMS without it.", node.Id);
             var to = settings.RecipientsOrDefault;
             foreach (var unknown in to.Where(r => !NotifyRecipients.All.Contains(r)))
                 yield return ValidationIssue.Error($"'{node.Name}': unknown recipient '{unknown}'.", node.Id);
@@ -372,11 +379,30 @@ namespace ATOGRegistration.Workflow.Services.Handlers
             if (to.Contains(NotifyRecipients.StepOfficer)
                 && workflow.FindNode(settings.StepNodeId)?.Type is not (NodeTypes.Review or NodeTypes.GenerateDocument))
                 yield return ValidationIssue.Error($"'{node.Name}': select the officer step whose officer is told.", node.Id);
+            if (!string.IsNullOrWhiteSpace(settings.ApplicantContact) && !NotifyApplicantContact.All.Contains(settings.ApplicantContact))
+                yield return ValidationIssue.Error($"'{node.Name}': unknown applicant contact '{settings.ApplicantContact}'.", node.Id);
+            var fromForm = NotifyParams.FormPath(settings.ApplicantMobileField) != null || NotifyParams.FormPath(settings.ApplicantEmailField) != null;
+            if (fromForm && !to.Contains(NotifyRecipients.Applicant))
+                yield return ValidationIssue.Warning($"'{node.Name}': the applicant's contact questions are only used when the applicant is told.", node.Id);
+            if (settings.ApplicantContact == NotifyApplicantContact.FormOnly && !fromForm)
+                yield return ValidationIssue.Error($"'{node.Name}': choose the form questions holding the applicant's mobile or email.", node.Id);
         }
 
-        public override Task<NodeResult> EnterAsync(INodeExecutionContext context)
+        public override async Task<NodeResult> EnterAsync(INodeExecutionContext context)
         {
             var settings = context.GetParams<NotifyParams>();
+            // Values the texts read ({data.plotNo}, {reports.<form>.visitDate}�), as they are now
+            var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in NotifyFillIns.StepPaths(settings.Subject, settings.Message, settings.SmsText))
+                values[path] = NotifyFillIns.Text(await context.ResolveAsync(path));
+
+            // The applicant's contact as answered in the form (filled on their behalf by a VLE or an officer)
+            var toApplicant = settings.RecipientsOrDefault.Contains(NotifyRecipients.Applicant);
+            async Task<string?> AnswerAsync(string? field) =>
+                toApplicant && NotifyParams.FormPath(field) is { } path ? ContactText(await context.ResolveAsync(path)) : null;
+            var applicantFromForm = toApplicant
+                && (NotifyParams.FormPath(settings.ApplicantMobileField) != null || NotifyParams.FormPath(settings.ApplicantEmailField) != null);
+
             context.EnqueueOutbox(OutboxEvents.Notify, new
             {
                 context.Instance.Id,
@@ -392,11 +418,32 @@ namespace ATOGRegistration.Workflow.Services.Handlers
                 settings.StepNodeId,
                 settings.UserId,
                 ActorId = context.Actor.UserId,
+                ActorName = context.Actor.DisplayName,
+                context.ActionLabel,
+                context.Remarks,
                 settings.Subject,
-                settings.Message
+                settings.Message,
+                settings.Channels,
+                SmsText = string.IsNullOrWhiteSpace(settings.SmsText) ? null : settings.SmsText.Trim(),
+                SmsTemplateId = string.IsNullOrWhiteSpace(settings.SmsTemplateId) ? null : settings.SmsTemplateId.Trim(),
+                ApplicantFromForm = applicantFromForm,
+                ApplicantMobile = await AnswerAsync(settings.ApplicantMobileField),
+                ApplicantEmail = await AnswerAsync(settings.ApplicantEmailField),
+                ApplicantName = await AnswerAsync(settings.ApplicantNameField),
+                ApplicantContact = string.IsNullOrWhiteSpace(settings.ApplicantContact) ? null : settings.ApplicantContact.Trim(),
+                Values = values
             });
-            return Task.FromResult(NodeResult.Continue(OutputKeys.Next));
+            return NodeResult.Continue(OutputKeys.Next);
         }
+
+        /// <summary>An answer as typed (a mobile number may be a number in the data); never read as a date.</summary>
+        private static string? ContactText(System.Text.Json.JsonElement? element) => element?.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.String => element.Value.GetString()?.Trim() is { Length: > 0 } text ? text : null,
+            System.Text.Json.JsonValueKind.Number => element.Value.GetRawText(),
+            System.Text.Json.JsonValueKind.Object => NotifyFillIns.Text(element)?.Trim(),
+            _ => null
+        };
     }
 
     /// <summary>Terminal step with an outcome.</summary>
@@ -466,13 +513,13 @@ namespace ATOGRegistration.Workflow.Services.Handlers
                     yield return ValidationIssue.Error($"'{node.Name}': after-end action '{label}' must reject or cancel the application.", node.Id);
                 if (action.Roles.Count == 0 && string.IsNullOrWhiteSpace(action.Permission))
                     yield return ValidationIssue.Error($"'{node.Name}': choose who may use the after-end action '{label}' (roles or a permission).", node.Id);
-                foreach (var issue in ValidateDocument(action.Document, node, $"{node.Name} → {label}"))
+                foreach (var issue in ValidateDocument(action.Document, node, $"{node.Name} ? {label}"))
                     yield return issue;
                 if (action.Behaviour == EndActionBehaviours.OpenPage && action.Custom?.IsEmpty == false)
                     yield return ValidationIssue.Error($"'{node.Name}': after-end action '{label}' opens a page; custom form/submit addresses do not apply.", node.Id);
-                foreach (var issue in ValidateCustom(action.Custom, node, $"{node.Name} → {label}"))
+                foreach (var issue in ValidateCustom(action.Custom, node, $"{node.Name} ? {label}"))
                     yield return issue;
-                foreach (var issue in ValidateFieldUpdates(action.SetFields, node, $"{node.Name} → {label}"))
+                foreach (var issue in ValidateFieldUpdates(action.SetFields, node, $"{node.Name} ? {label}"))
                     yield return issue;
             }
         }

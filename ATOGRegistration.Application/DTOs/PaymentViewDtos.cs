@@ -39,8 +39,8 @@ namespace ATOGRegistration.Application.DTOs
         [StringLength(200, ErrorMessage = "At most 200 characters.")]
         public string DisplayName { get; set; } = string.Empty;
 
-        /// <summary>1 Easebuzz, 2 Razorpay, 3 BillDesk.</summary>
-        [Range(1, 3, ErrorMessage = "Choose the gateway.")]
+        /// <summary>1 Easebuzz, 2 Razorpay, 3 BillDesk, 4 State Bank of Sikkim, 10 configured bank API.</summary>
+        [Range(1, 10, ErrorMessage = "Choose the gateway.")]
         public int Gateway { get; set; } = 1;
 
         /// <summary>0 test, 1 live.</summary>
@@ -389,7 +389,7 @@ namespace ATOGRegistration.Application.DTOs
     }
 
     // The Web app's view of /api/payments/* (ATOGRegistration.Payment). Enums travel as numbers:
-    //   gateway 1 Easebuzz, 2 Razorpay, 3 BillDesk
+    //   gateway 1 Easebuzz, 2 Razorpay, 3 BillDesk, 4 State Bank of Sikkim, 10 configured, 20 own code
     //   status  0 created, 1 pending, 2 success, 3 failed, 4 cancelled
 
     public class PaymentFeeLineDto

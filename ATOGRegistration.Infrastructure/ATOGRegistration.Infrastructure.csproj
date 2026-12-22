@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ATOGRegistration.Application\ATOGRegistration.Application.csproj" />
+    <ProjectReference Include="..\ATOGRegistration.CMS\ATOGRegistration.CMS.csproj" />
     <ProjectReference Include="..\ATOGRegistration.Domain\ATOGRegistration.Domain.csproj" />
     <ProjectReference Include="..\ATOGRegistration.DynamicDashboard.Contracts\ATOGRegistration.DynamicDashboard.Contracts.csproj" />
     <ProjectReference Include="..\ATOGRegistration.DynamicDashboard\ATOGRegistration.DynamicDashboard.csproj" />

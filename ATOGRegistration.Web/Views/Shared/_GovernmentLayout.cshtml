@@ -1,11 +1,19 @@
 @using Microsoft.Extensions.Options
 @using ATOGRegistration.Web.Configuration
+@using ATOGRegistration.Web.Services.CMS
 @inject IOptionsSnapshot<GovernmentPortalTheme> PortalTheme
+@inject LandingSectionClient LandingSections
 @{
     var theme = PortalTheme.Value;
     var activeTheme = theme.GetTheme();
     var activeSlug = theme.GetThemeSlug();
     var lang = theme.DefaultLanguage;
+    var isHomePage = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
+    var homeSections = isHomePage ? "" : Url.Action("Index", "Home", new { area = "" });
+    var publishedLandingSections = await LandingSections.PublishedAsync(Context.RequestAborted);
+    var navigationSections = publishedLandingSections.Where(x => x.ShowInNavigation).ToList();
+    var skipTarget = isHomePage && publishedLandingSections.Count > 0 ? "#cms-" + publishedLandingSections[0].Key : (isHomePage ? "#main-content" : "#main-content");
 }
 <!DOCTYPE html>
 <html lang="@lang" data-font-size="normal">
@@ -24,6 +32,7 @@
     <!-- GIGW 3.0 Standardized Portal Stylesheet & Departmental Themes -->
     <link rel="stylesheet" href="~/css/gigw-template.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/landing-cms.css" asp-append-version="true" />
         <!-- Small-screen (app-like) presentation; must load after the base portal styles -->
         <link rel="stylesheet" href="~/css/gigw-mobile.css" asp-append-version="true" />
     <link href="~/lib/toastr/toastr.min.css" rel="stylesheet" />
@@ -31,7 +40,7 @@
 </head>
 <body data-theme="@activeSlug" class="d-flex flex-column min-vh-100">
     <!-- GIGW 3.0 Skip Links for Accessibility -->
-    <a class="gov-skip-link" href="#service-overview">Skip to Main Content</a>
+    <a class="gov-skip-link" href="@skipTarget">Skip to Main Content</a>
     <a class="gov-skip-link" href="#govNavbar">Skip to Navigation</a>
 
     <!-- Top Indian Flag Ribbon (GIGW Official Website Header Element) -->
@@ -52,7 +61,7 @@
                 <!-- Right: Accessibility Toolbar -->
                 <div class="d-flex align-items-center gap-2">
                     <!-- India.gov.in Standard: Visible Skip to Main Content Link -->
-                    <a href="#service-overview" class="gov-top-link d-inline-flex align-items-center gap-1" title="Skip to Main Content" aria-label="Skip to main content">
+                    <a href="@skipTarget" class="gov-top-link d-inline-flex align-items-center gap-1" title="Skip to Main Content" aria-label="Skip to main content">
                         <i class="fas fa-arrow-down small" aria-hidden="true"></i>
                         <span>Skip to Main Content</span>
                     </a>
@@ -138,21 +147,10 @@
                             <i class="fas fa-home me-1" aria-hidden="true"></i> Home
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#service-overview">Guidelines &amp; Requirements</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#how-to-apply">How to Apply</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#downloads-resources">Notifications</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#faq-section">FAQs</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#help-contacts">Helpline</a>
-                    </li>
+                    @foreach (var cmsSection in navigationSections)
+                    {
+                        <li class="nav-item"><a class="nav-link" href="@(homeSections)#cms-@(cmsSection.Key)">@(string.IsNullOrWhiteSpace(cmsSection.NavigationLabel) ? cmsSection.Title : cmsSection.NavigationLabel)</a></li>
+                    }
                 </ul>
             </div>
         </div>
@@ -187,26 +185,23 @@
 
                 <!-- Col 2: Citizen Quick Services -->
                 <div class="col-lg-3 col-md-6">
-                    <h4 class="footer-heading">Citizen Services</h4>
+                    <h4 class="footer-heading d-flex align-items-center gap-1" title="Other @theme.DepartmentName Services">
+                        <span>Other</span>
+                        <span class="d-inline-block text-truncate" style="max-width: 150px;">@theme.DepartmentName</span>
+                        <span>Services</span>
+                    </h4>
                     <ul class="gov-footer-list small">
-                        <li><a asp-controller="Account" asp-action="Login"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Apply for New Registration</a></li>
-                        <li><a asp-controller="Account" asp-action="Login"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>License Renewal Application</a></li>
-                        <li><a href="#downloads-resources"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Official Forms &amp; Checklist</a></li>
-                        <li><a href="#fees-timelines"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Service Fee Structure</a></li>
-                        <li><a href="#faq-section"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Citizen FAQ &amp; Guidance</a></li>
+                        <li><a href="#"><i class="fas fa-external-link-alt me-2 text-warning" aria-hidden="true"></i>Tourism Permission</a></li>
+                        <li><a href="#"><i class="fas fa-external-link-alt me-2 text-warning" aria-hidden="true"></i>Travel Agent / Tour Operator, Dealer, Outdoor Photographer Services</a></li>
+                        <li><a href="#"><i class="fas fa-external-link-alt me-2 text-warning" aria-hidden="true"></i>Adventure Tour Operator & Guide Registration</a></li>
                     </ul>
                 </div>
 
                 <!-- Col 3: GIGW 3.0 Mandatory Website Policies -->
                 <div class="col-lg-3 col-md-6">
                     <h4 class="footer-heading">Website Policies</h4>
-                    <ul class="gov-footer-list small" data-global-policy-list>
-                        <li><a href="#termsModal" data-bs-toggle="modal"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Terms &amp; Conditions</a></li>
-                        <li><a href="#privacyModal" data-bs-toggle="modal"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Privacy Policy</a></li>
-                        <li><a href="#hyperlinkModal" data-bs-toggle="modal"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Hyperlinking Policy</a></li>
-                        <li><a href="#copyrightModal" data-bs-toggle="modal"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Copyright Policy</a></li>
-                        <li><a href="#disclaimerModal" data-bs-toggle="modal"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Disclaimer &amp; Disclaimer Notice</a></li>
-                        <li><a href="#accessibilityModal" data-bs-toggle="modal"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>Accessibility Statement</a></li>
+                    <ul class="gov-footer-list small">
+                        @await Component.InvokeAsync("WebsitePolicyLinks")
                     </ul>
                 </div>
 
@@ -332,89 +327,14 @@
         </div>
     </div>
 
-    <!-- Accessibility Statement Modal -->
-    <div class="modal fade" id="accessibilityModal" tabindex="-1" aria-labelledby="accessibilityModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="accessibilityModalLabel">Accessibility Statement</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body small">
-                    <p>The Government of Sikkim is committed to ensuring that its portals and services are accessible to all citizens, including individuals with visual, auditory, cognitive, or physical impairments.</p>
-                    <p>This website follows the Guidelines for Indian Government Websites (GIGW 3.0) and adheres to WCAG 2.1 Level AA criteria. Features include:</p>
-                    <ul>
-                        <li>Skip to Main Content &amp; Skip to Navigation keyboard links</li>
-                        <li>High Contrast color scheme for low-vision readability</li>
-                        <li>Font size scaling without breaking page layout</li>
-                        <li>Descriptive text equivalents (alt attributes) for visual elements</li>
-                        <li>Logical heading hierarchy and landmark HTML5 semantics</li>
-                    </ul>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Policy Modals Placeholder Container -->
-    <div class="modal fade" id="cmsGlobalPolicyModal" tabindex="-1" aria-labelledby="cmsGlobalPolicyTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="cmsGlobalPolicyTitle">Website policy</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close policy"></button></div><div class="modal-body small" data-global-policy-content></div><div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button></div></div></div>
-    </div>
-    <div class="modal fade" id="privacyModal" tabindex="-1" aria-labelledby="privacyModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" id="privacyModalLabel">Privacy Policy</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body small">This portal does not automatically capture personal information without citizen consent. Information collected is used solely for the fulfillment of the requested public service in accordance with the Sikkim Information Technology &amp; Data Protection Rules.</div>
-                <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button></div>
-            </div>
-        </div>
-    </div>
-    <div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" id="termsModalLabel">Terms &amp; Conditions</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body small">This portal is designed, developed, and maintained by DITEC / NIC for @theme.DepartmentName, Government of Sikkim. Citizens agree to provide accurate information when submitting statutory applications.</div>
-                <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button></div>
-            </div>
-        </div>
-    </div>
-    <div class="modal fade" id="hyperlinkModal" tabindex="-1" aria-labelledby="hyperlinkModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" id="hyperlinkModalLabel">Hyperlinking Policy</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body small">Prior permission is required before hyperlinks are directed from any website to this portal. External links provided on this portal are for citizen convenience only; Government of Sikkim is not responsible for the contents or reliability of external websites.</div>
-                <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button></div>
-            </div>
-        </div>
-    </div>
-    <div class="modal fade" id="copyrightModal" tabindex="-1" aria-labelledby="copyrightModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" id="copyrightModalLabel">Copyright Policy</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body small">Material featured on this portal may be reproduced free of charge after obtaining permission from the @theme.DepartmentName, provided the material is reproduced accurately and not used in a derogatory or misleading context.</div>
-                <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button></div>
-            </div>
-        </div>
-    </div>
-    <div class="modal fade" id="disclaimerModal" tabindex="-1" aria-labelledby="disclaimerModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" id="disclaimerModalLabel">Disclaimer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body small">While every effort has been made to ensure accuracy and currency of the content on this website, the same should not be construed as a statement of law or used for any legal purposes. In case of any ambiguity, users are advised to verify with the department or relevant official gazette.</div>
-                <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button></div>
-            </div>
-        </div>
-    </div>
-
     <!-- Mobile app-style bottom tab bar (hidden from tablet width up, where the top navigation is used) -->
     <nav class="gov-bottom-nav d-md-none" aria-label="Quick navigation">
         <a class="gov-bottom-nav-item" data-spy-target="top" asp-controller="Home" asp-action="Index"><i class="fas fa-home" aria-hidden="true"></i><span>Home</span></a>
-        <a class="gov-bottom-nav-item" data-spy-target="service-overview" href="#service-overview"><i class="fas fa-th-large" aria-hidden="true"></i><span>Guidelines</span></a>
-        <a class="gov-bottom-nav-item" data-spy-target="how-to-apply" href="#how-to-apply"><i class="fas fa-list-ol" aria-hidden="true"></i><span>Apply</span></a>
-        <a class="gov-bottom-nav-item" data-spy-target="downloads-resources" href="#downloads-resources"><i class="fas fa-bell" aria-hidden="true"></i><span>Notices</span></a>
-        <a class="gov-bottom-nav-item" data-spy-target="faq-section" href="#faq-section"><i class="fas fa-question-circle" aria-hidden="true"></i><span>Help</span></a>
+        @foreach (var cmsSection in navigationSections.Take(4))
+        {
+            var label = string.IsNullOrWhiteSpace(cmsSection.NavigationLabel) ? cmsSection.Title : cmsSection.NavigationLabel;
+            <a class="gov-bottom-nav-item" data-spy-target="cms-@(cmsSection.Key)" href="@(homeSections)#cms-@(cmsSection.Key)"><i class="fas fa-th-large" aria-hidden="true"></i><span>@label</span></a>
+        }
     </nav>
 
     <!-- Scripts -->
@@ -508,8 +428,8 @@
                     });
                 };
                 var visible = {};
-                var order = ['top', 'service-overview', 'how-to-apply', 'downloads-resources', 'faq-section', 'help-contacts'];
-                var tabFor = function (id) { return id === 'help-contacts' ? 'faq-section' : id; };
+                var order = ['top', @Html.Raw(string.Join(", ", navigationSections.Take(4).Select(x => "'cms-" + x.Key + "'")))];
+                var tabFor = function (id) { return id || 'top'; };
                 var observer = new IntersectionObserver(function (entries) {
                     entries.forEach(function (entry) { visible[entry.target.id || 'top'] = entry.isIntersecting; });
                     var current = order.filter(function (id) { return visible[id]; }).pop();

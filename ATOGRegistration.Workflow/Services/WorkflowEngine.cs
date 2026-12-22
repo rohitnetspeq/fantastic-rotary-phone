@@ -165,7 +165,7 @@ namespace ATOGRegistration.Workflow.Services
             });
 
         private static string? Shorten(string? text, int max) =>
-            text == null || text.Length <= max ? text : text[..(max - 1)] + "â€¦";
+            text == null || text.Length <= max ? text : text[..(max - 1)] + "…";
 
         public async Task<WorkflowResult<ActionOutcomeDto>> ExecuteActionAsync(ExecuteActionRequest request, WorkflowActor actor, CancellationToken cancellationToken = default)
         {
@@ -239,6 +239,7 @@ namespace ATOGRegistration.Workflow.Services
                     throw new WorkflowException(WorkflowErrorCode.Validation, $"Remarks are required for '{action.Label}'.");
 
                 run.ActionKey = action.Key;
+                run.ActionLabel = action.Label;
                 run.Remarks = request.Remarks;
                 run.Document = CheckDocument(action.Document, action.Label, request.Document);
                 // Who may fill the step's report form first: an officer not mapped to it is told so, not asked to fill it.
@@ -322,7 +323,7 @@ namespace ATOGRegistration.Workflow.Services
                         break;
                     case ActionKinds.Stay:
                         // Recorded (remarks, report form, document, field updates, the actionTaken event); the task stays open,
-                        // optionally under the button's own status (e.g. "Report prepared â€“ awaiting signed copy")
+                        // optionally under the button's own status (e.g. "Report prepared – awaiting signed copy")
                         if (action.StatusCode != null)
                             run.State.HostStatusCode = action.StatusCode;
                         AddAudit(run, AuditEvents.Action, task, node.Id, node.Id, action.Key, action.Label, request.Remarks, ActorTypeFor(run, actor));
@@ -331,7 +332,7 @@ namespace ATOGRegistration.Workflow.Services
                         throw new WorkflowException(WorkflowErrorCode.InvalidState, $"Unsupported action kind '{action.Kind}'.");
                 }
 
-                // "Also do" arrow of an action the engine routes (return, hold, mark-toâ€¦): notifications, field updates
+                // "Also do" arrow of an action the engine routes (return, hold, mark-to…): notifications, field updates
                 // (a jurisdiction change runs them itself, before it may move to another district's workflow)
                 if (ActionKinds.HasSideOutput(action.Kind) && action.Kind != ActionKinds.Jurisdiction)
                     await RunSideEffectsAsync(run, node.Id, action.Key, cancellationToken);
@@ -482,6 +483,7 @@ namespace ATOGRegistration.Workflow.Services
                     // Undo: back to a step (default: the one that finished it), approval revoked
                     var (targetId, officerId) = ReopenTarget(run, action);
                     run.ActionKey = action.Key;
+                    run.ActionLabel = action.Label;
                     run.Remarks = request.Remarks;
                     run.Document = document;
                     AddAudit(run, AuditEvents.Reopened, null, instance.CurrentNodeId, targetId, action.Key, action.Label, request.Remarks);
@@ -521,6 +523,7 @@ namespace ATOGRegistration.Workflow.Services
                     run.State.HostStatusCode = action.StatusCode;
                 }
                 run.ActionKey = action.Key;
+                run.ActionLabel = action.Label;
                 run.Remarks = request.Remarks;
                 run.Document = document;
                 AddAudit(run, AuditEvents.EndAction, null, instance.CurrentNodeId, null, action.Key, action.Label, request.Remarks);

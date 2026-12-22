@@ -2,6 +2,7 @@ using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Http.Abstractions;
 using ATOGRegistration.Web.Models.PrintedForms;
+using ATOGRegistration.Web.Models.Certificates;
 using ATOGRegistration.Web.Services.Branding;
 using System.Globalization;
 using System.Text.Json;
@@ -18,6 +19,12 @@ namespace ATOGRegistration.Web.Services.PrintedForms
     public interface IPrintedFormBuilder
     {
         Task<PrintedFormModel> BuildAsync(string title, string schemaJson, string? dataJson, FormPrintSettingsDto settings);
+
+        /// <summary>
+        /// Once the details are in: a form printed with a template gets it filled in (by the API, then made safe); if
+        /// that fails the standard layout is printed. A view layout is picked by the page itself.
+        /// </summary>
+        Task ApplyLayoutAsync(PrintedFormModel model);
 
         /// <summary>Just the answers, one section per page (no branding): e.g. a saved report shown on the application page.</summary>
         Task<List<PrintedSection>> BuildSectionsAsync(string schemaJson, string? dataJson, bool showPageTitles = true, bool showUnanswered = false);
@@ -44,13 +51,41 @@ namespace ATOGRegistration.Web.Services.PrintedForms
             {
                 Title = string.IsNullOrWhiteSpace(settings.Title) ? title : settings.Title!,
                 Settings = settings,
-                Branding = await _branding.GetAsync()
+                Branding = await _branding.GetAsync(),
+                SchemaJson = schemaJson,
+                DataJson = dataJson
             };
             if (model.Branding.HasLogo && await _branding.GetLogoAsync() is { Content.Length: > 0 } logo)
                 model.LogoDataUri = $"data:{logo.ContentType};base64,{Convert.ToBase64String(logo.Content)}";
 
             model.Pages = await BuildSectionsAsync(schemaJson, dataJson, settings.ShowPageTitles, settings.ShowUnanswered);
             return model;
+        }
+
+        public async Task ApplyLayoutAsync(PrintedFormModel model)
+        {
+            var settings = model.Settings;
+            if (settings.Layout != PrintLayouts.Template || string.IsNullOrWhiteSpace(model.FormId))
+                return;
+
+            try
+            {
+                var everything = await BuildSectionsAsync(model.SchemaJson, model.DataJson, settings.ShowPageTitles, showUnanswered: true);
+                var response = await _httpService.PostAsync<ApiResponseDto<RenderedPrintTemplateDto>>("api/workflow/report-forms/print/render",
+                    new RenderPrintTemplateDto { FormId = model.FormId, Audience = settings.Audience, Model = PrintedFormTemplateModel.Build(model, everything) });
+                if (response is { Success: true, Data: not null })
+                {
+                    model.TemplateHtml = DocumentTemplateHtml.Safe(response.Data.Html);
+                    model.TemplateCss = DocumentTemplateHtml.Css(response.Data.Css);
+                    return;
+                }
+                _logger.LogWarning("The print template of form {FormId} was not filled in ({Message}): printed with the standard layout",
+                    model.FormId, response?.Message);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                _logger.LogWarning(ex, "The print template of form {FormId} could not be filled in: printed with the standard layout", model.FormId);
+            }
         }
 
         public async Task<List<PrintedSection>> BuildSectionsAsync(string schemaJson, string? dataJson, bool showPageTitles = true, bool showUnanswered = false)
@@ -108,6 +143,14 @@ namespace ATOGRegistration.Web.Services.PrintedForms
 
         private static PrintedItem? Element(JsonObject element, JsonObject data, Walk walk)
         {
+            var item = ElementItem(element, data, walk);
+            if (item != null)
+                item.Name ??= ValueName(element);
+            return item;
+        }
+
+        private static PrintedItem? ElementItem(JsonObject element, JsonObject data, Walk walk)
+        {
             var type = Str(element["type"]) ?? "text";
             var label = Label(element);
             var value = data[ValueName(element)];
@@ -136,7 +179,7 @@ namespace ATOGRegistration.Web.Services.PrintedForms
                     foreach (var field in (element["items"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
                     {
                         var name = Str(field["name"]) ?? string.Empty;
-                        item.Children.Add(new PrintedItem { Label = Text(field["title"]) ?? name, Text = Plain(answers[name]) });
+                        item.Children.Add(new PrintedItem { Label = Text(field["title"]) ?? name, Name = name, Text = Plain(answers[name]) });
                     }
                     return item;
                 }

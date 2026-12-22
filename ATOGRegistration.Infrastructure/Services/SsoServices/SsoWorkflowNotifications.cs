@@ -10,6 +10,7 @@ using ATOGRegistration.Workflow.Models.Constants;
 using ATOGRegistration.Workflow.Models.Dtos.Notifications;
 using System.Security.Cryptography;
 using System.Text;
+using ATOGRegistration.Infrastructure.Services.Workflow;
 
 namespace ATOGRegistration.Infrastructure.Services.SsoServices
 {
@@ -48,21 +49,23 @@ namespace ATOGRegistration.Infrastructure.Services.SsoServices
             try
             {
                 var application = await ApplicationAsync(notification, cancellationToken);
-                foreach (var userId in notification.Recipients.Select(r => r.UserId).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct())
+                var link = string.IsNullOrEmpty(_webBaseUrl) || string.IsNullOrEmpty(notification.SubjectId)
+                    ? null
+                    : _webBaseUrl + "/WorkflowTasks/Open?subjectId=" + Uri.EscapeDataString(notification.SubjectId);
+                foreach (var recipient in notification.Recipients.Where(r => !string.IsNullOrWhiteSpace(r.UserId)).GroupBy(r => r.UserId).Select(g => g.First()))
                 {
+                    var userId = recipient.UserId;
                     await _queue.EnqueueAsync(new SsoNotificationRequest
                     {
                         IdempotencyKey = Key(notification, userId!),
                         CitizenId = userId!,
-                        Title = notification.Title,
-                        Message = notification.Message,
+                        Title = WorkflowNotifier.Personal(notification.Title, link, recipient.DisplayName),
+                        Message = WorkflowNotifier.Personal(notification.Message, link, recipient.DisplayName),
                         Status = application.Status,
                         ApplicationReferenceNumber = notification.SubjectNumber ?? application.Number,
                         ServiceCode = application.ServiceCode,
                         SubjectId = notification.SubjectId,
-                        RedirectLink = string.IsNullOrEmpty(_webBaseUrl) || string.IsNullOrEmpty(notification.SubjectId)
-                            ? null
-                            : _webBaseUrl + "/WorkflowTasks/Open?subjectId=" + Uri.EscapeDataString(notification.SubjectId)
+                        RedirectLink = link
                     }, cancellationToken);
                 }
             }
@@ -103,7 +106,7 @@ namespace ATOGRegistration.Infrastructure.Services.SsoServices
                     i.Status,
                     i.SubjectNumber,
                     ServiceCode = i.Service.Code,
-                    // The status as the service names it (Admin → Workflow → Statuses), else the built-in name
+                    // The status as the service names it (Admin ? Workflow ? Statuses), else the built-in name
                     Custom = _db.utblWfStatuses.Where(s => s.Id == i.StatusId).Select(s => s.Name).FirstOrDefault()
                 })
                 .FirstOrDefaultAsync(cancellationToken);

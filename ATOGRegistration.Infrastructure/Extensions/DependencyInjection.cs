@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Application.Interfaces.Permission;
+using ATOGRegistration.CMS;
 using ATOGRegistration.DynamicDashboard.Configurations;
 using ATOGRegistration.DynamicDashboard.Extensions;
 using ATOGRegistration.DynamicDashboard.Services.Interfaces;
@@ -30,6 +31,7 @@ namespace ATOGRegistration.Infrastructure
             services.AddWorkflowModule(configuration);
             services.AddPaymentModule(configuration);
             services.AddLicensingModule(configuration);
+            services.AddCms(configuration);
             services.AddFileSecurity(configuration);
 
             services.AddScoped<EndpointDiscoveryService>();

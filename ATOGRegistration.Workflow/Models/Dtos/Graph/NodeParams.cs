@@ -898,8 +898,46 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Graph
         /// <summary>For user: the user's name when picked (display only).</summary>
         public string? UserName { get; set; }
 
+        /// <summary>
+        /// Subject and message (email, Sikkim GO). Fill-ins (<see cref="NotifyFillIns"/>): {number}, {service},
+        /// {applicant}, {actor}, {action}, {remarks}, {date}, {name}, {link}, {appointment.date|time|title|officer} and
+        /// any value conditions read, e.g. {data.plotNo} or {reports.siteReport.visitDate}.
+        /// </summary>
         public string? Subject { get; set; }
         public string Message { get; set; } = string.Empty;
+
+        /// <summary>How it is sent, any of <see cref="NotifyChannels"/>; empty: every channel the host has switched on.</summary>
+        public List<string> Channels { get; set; } = new();
+
+        /// <summary>
+        /// The SMS, word for word as registered on DLT, with the same fill-ins (each cut to 30 characters, as DLT
+        /// variables allow). Empty: the host's SMS text for Notify steps (Workflow:Notifications:Sms:Templates).
+        /// </summary>
+        public string? SmsText { get; set; }
+
+        /// <summary>The DLT template id of <see cref="SmsText"/>.</summary>
+        public string? SmsTemplateId { get; set; }
+
+        /// <summary>
+        /// For applicant: the questions of the application form holding the applicant's mobile, email and name (names
+        /// like "mobileNo" or paths like data.owner.mobile), for forms filled on behalf of a citizen (VLE, officer).
+        /// Empty: the contact of the account that filed the application.
+        /// </summary>
+        public string? ApplicantMobileField { get; set; }
+        public string? ApplicantEmailField { get; set; }
+        public string? ApplicantNameField { get; set; }
+
+        /// <summary>With those questions: <see cref="NotifyApplicantContact"/> (default formFirst).</summary>
+        public string? ApplicantContact { get; set; }
+
+        /// <summary>The form paths of the applicant's contact questions (data.&lt;question&gt;), null when not named.</summary>
+        public static string? FormPath(string? field)
+        {
+            var name = field?.Trim();
+            if (string.IsNullOrEmpty(name))
+                return null;
+            return name.StartsWith("data.", StringComparison.OrdinalIgnoreCase) ? name : "data." + name;
+        }
 
         /// <summary>The recipients in effect: <see cref="To"/>, else the older single choice.</summary>
         public IReadOnlyList<string> RecipientsOrDefault =>

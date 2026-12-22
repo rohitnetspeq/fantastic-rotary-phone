@@ -124,6 +124,40 @@ namespace ATOGRegistration.Workflow.Models.Constants
         public static readonly string[] All = { Applicant, Actor, NextOfficer, StepOfficer, Role, User };
     }
 
+    /// <summary>
+    /// Where a Notify step finds the applicant's email and mobile when it names form questions for them
+    /// (NotifyParams.ApplicantEmailField / ApplicantMobileField), e.g. forms filled by a VLE or an officer for a citizen.
+    /// </summary>
+    public static class NotifyApplicantContact
+    {
+        /// <summary>The form's answers; the account's email / mobile only where the form has none. The default.</summary>
+        public const string FormFirst = "formFirst";
+
+        /// <summary>Only the form's answers: never the account that filed it (e.g. the VLE's own number).</summary>
+        public const string FormOnly = "formOnly";
+
+        /// <summary>Both the form's answers and the account's.</summary>
+        public const string Both = "both";
+
+        public static readonly string[] All = { FormFirst, FormOnly, Both };
+    }
+
+    /// <summary>How a Notify step's message goes out (the host delivers it; each channel still needs switching on there).</summary>
+    public static class NotifyChannels
+    {
+        public const string Email = "email";
+        public const string Sms = "sms";
+
+        /// <summary>The Sikkim GO app and portal.</summary>
+        public const string App = "app";
+
+        public static readonly string[] All = { Email, Sms, App };
+
+        /// <summary>No channels chosen means every channel.</summary>
+        public static bool Includes(IReadOnlyCollection<string>? channels, string channel) =>
+            channels == null || channels.Count == 0 || channels.Contains(channel, StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>What an applicant sent back by a return or hold may change (ActionDefinition.ApplicantMayChange).</summary>
     public static class ApplicantChangeScopes
     {

@@ -18,5 +18,11 @@ namespace ATOGRegistration.Application.Interfaces
 
         /// <summary>How a form prints (its saved reports or its submissions); the defaults when not set.</summary>
         Task<FormPrintSettingsDto> GetPrintSettingsAsync(string formId);
+
+        /// <summary>
+        /// The form's print template (of the audience's version) filled in with the model; fails when the form does not
+        /// print with a template or the template cannot be filled in.
+        /// </summary>
+        Task<Result<RenderedPrintTemplateDto>> RenderPrintTemplateAsync(RenderPrintTemplateDto request);
     }
 }

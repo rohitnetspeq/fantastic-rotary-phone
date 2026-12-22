@@ -39,9 +39,11 @@ namespace ATOGRegistration.Web.Controllers
             var model = await builder.BuildAsync(report.Title, report.SchemaJson, report.DataJson, report.Print);
             model.SavedBy = entry!.ActorName;
             model.SavedOn = entry.PerformedOn;
+            model.FormId = report.FormId;
             model.PdfUrl = Url.Action(nameof(ReportPdf), new { subjectId, entryId });
-            if (report.Print.ShowApplicationDetails)
-                model.Details = await ApplicationDetailsAsync(subjectId, entry.Label);
+            // Always known to a template (application.number…); the standard layout shows them when set to
+            model.Details = await ApplicationDetailsAsync(subjectId, entry.Label);
+            await builder.ApplyLayoutAsync(model);
             return await result(model);
         }
 
@@ -56,13 +58,13 @@ namespace ATOGRegistration.Web.Controllers
             if (application is { Success: true, Data: not null })
             {
                 var a = application.Data;
-                details.Add(new PrintedDetail("Application no.", a.ApplicationNumber));
-                details.Add(new PrintedDetail("Service", a.ApplicationType));
+                details.Add(new PrintedDetail("Application no.", a.ApplicationNumber, "number"));
+                details.Add(new PrintedDetail("Service", a.ApplicationType, "service"));
                 if ((a.SubmittedOn ?? a.SubmittedDate) is { } submitted)
-                    details.Add(new PrintedDetail("Submitted on", submitted.ToLocalTime().ToString("dd/MM/yyyy")));
+                    details.Add(new PrintedDetail("Submitted on", submitted.ToLocalTime().ToString("dd/MM/yyyy"), "submittedOn"));
             }
             if (!string.IsNullOrWhiteSpace(savedWith))
-                details.Add(new PrintedDetail("Saved with", savedWith!));
+                details.Add(new PrintedDetail("Saved with", savedWith!, "savedWith"));
             return details;
         }
     }

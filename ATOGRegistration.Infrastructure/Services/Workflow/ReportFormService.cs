@@ -3,6 +3,7 @@ using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Application.Interfaces;
 using ATOGRegistration.Domain.Enums;
 using ATOGRegistration.Infrastructure.Data;
+using ATOGRegistration.Licensing.Services;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Workflow.Interfaces;
 using ATOGRegistration.Workflow.Interfaces.Adapters;
@@ -64,6 +65,48 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             FormPrintSettingsDto.Parse(await _context.utblFormBuilderFormDefinitions.AsNoTracking()
                 .Where(f => f.Id == formId).Select(f => f.PrintSettingsJson).FirstOrDefaultAsync());
 
+        public async Task<Result<RenderedPrintTemplateDto>> RenderPrintTemplateAsync(RenderPrintTemplateDto request)
+        {
+            var stored = await GetPrintSettingsAsync(request.FormId);
+            var print = stored.ForViewer(request.Audience != PrintAudiences.Officer);
+            if (print.Layout != PrintLayouts.Template || string.IsNullOrWhiteSpace(print.TemplateHtml))
+                return Result<RenderedPrintTemplateDto>.Fail("The form does not print with a template.");
+
+            try
+            {
+                var rendered = DocumentTemplateEngine.Parse(print.TemplateHtml).Render(request.Model);
+                // Images: only data addresses the model already holds (drawn signatures, the logo); stored files are not
+                // read here, since the model comes from the caller
+                var html = rendered.Html.Replace(RenderedTemplate.ImagePlaceholder(-1), NoImage, StringComparison.Ordinal);
+                for (var i = 0; i < rendered.ImagePaths.Count; i++)
+                {
+                    var path = rendered.ImagePaths[i];
+                    html = html.Replace(RenderedTemplate.ImagePlaceholder(i),
+                        path.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase) ? path : NoImage, StringComparison.Ordinal);
+                }
+                return Result<RenderedPrintTemplateDto>.Succeed(new RenderedPrintTemplateDto { Html = html, Css = print.TemplateCss });
+            }
+            catch (DocumentTemplateException ex)
+            {
+                return Result<RenderedPrintTemplateDto>.Fail("The print template could not be filled in: " + ex.Message);
+            }
+        }
+
+        private const string NoImage = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+        /// <summary>A layout without its template or view, or a template that does not parse; else null.</summary>
+        private static string? PrintProblem(FormPrintSettingsDto print)
+        {
+            if (print.LayoutProblem() is { } problem)
+                return problem;
+            foreach (var (version, name) in new[] { (print, "The print template"), (print.Officer, "The officers' print template") })
+            {
+                if (version?.Layout == PrintLayouts.Template && DocumentTemplateEngine.Validate(version.TemplateHtml ?? string.Empty) is { } error)
+                    return $"{name}: {error}";
+            }
+            return null;
+        }
+
         public async Task<Result> SaveAsync(SaveReportFormDto request, string userId)
         {
             var form = await _context.utblFormBuilderFormDefinitions.FirstOrDefaultAsync(f => f.Id == request.FormId);
@@ -83,7 +126,11 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             form.OfficerRoles = null;
             form.ApplicantCanView = request.IsOfficerReport && request.ApplicantCanView;
             if (request.Print != null)
+            {
+                if (PrintProblem(request.Print) is { } problem)
+                    return Result.Fail(problem);
                 form.PrintSettingsJson = request.Print.Serialize();
+            }
             form.LastModifiedById = userId;
             form.LastModifiedOn = DateTime.UtcNow;
             await _context.SaveChangesAsync();

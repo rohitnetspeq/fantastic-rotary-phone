@@ -82,6 +82,12 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Adapters
         public string UserId { get; set; } = string.Empty;
         public string DisplayName { get; set; } = string.Empty;
         public string? Email { get; set; }
+
+        /// <summary>A mobile to text instead of the one on the account (e.g. the applicant's from the form); null: the account's.</summary>
+        public string? Phone { get; set; }
+
+        /// <summary>False: email and SMS only to <see cref="Email"/> / <see cref="Phone"/>, never the account's mobile.</summary>
+        public bool AccountContact { get; set; } = true;
     }
 
     public class WorkflowUserAccess

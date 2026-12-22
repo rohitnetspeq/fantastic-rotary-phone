@@ -62,6 +62,9 @@ namespace ATOGRegistration.Infrastructure.Permissions
             ["WorkflowInstances.Withdraw"] = Act,
             ["WorkflowInstances.AdminMove"] = Manage,
 
+            // A saved report or application printed with its form's template: whoever may print it
+            ["WorkflowReportForms.RenderPrint"] = Read,
+
             ["WorkflowReports.Kpis"] = Reports
         };
 

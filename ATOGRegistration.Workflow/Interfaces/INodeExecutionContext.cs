@@ -15,6 +15,10 @@ namespace ATOGRegistration.Workflow.Interfaces
         WorkflowState State { get; }
         WorkflowActor Actor { get; }
 
+        /// <summary>The button taken in this operation (its label) and the remarks given with it; null when the system moved it.</summary>
+        string? ActionLabel => null;
+        string? Remarks => null;
+
         /// <summary>Officer who should get the task back when re-entering a step through a return.</summary>
         string? PreferredAssigneeId { get; }
 

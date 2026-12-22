@@ -30,7 +30,7 @@ namespace ATOGRegistration.Payment
         public PaymentWorkerOptions Worker { get; set; } = new();
 
         /// <summary>
-        /// "Payment:Gateways:&lt;Easebuzz|Razorpay|BillDesk&gt;:&lt;Test|Live&gt;": the gateways' standard URLs. A URL left out
+        /// "Payment:Gateways:&lt;Easebuzz|Razorpay|BillDesk|Sbs&gt;:&lt;Test|Live&gt;": the gateways' standard URLs. A URL left out
         /// is the built-in one; a gateway account may set its own.
         /// </summary>
         public Dictionary<string, GatewayModeUrls> Gateways { get; set; } = new(StringComparer.OrdinalIgnoreCase);

@@ -52,7 +52,7 @@ namespace ATOGRegistration.Workflow.Services
             public int? OriginalStatusId { get; }
             public WorkflowSubject? Subject { get; set; }
 
-            /// <summary>The application's jurisdiction values (level id → value id), loaded when needed.</summary>
+            /// <summary>The application's jurisdiction values (level id ? value id), loaded when needed.</summary>
             public Dictionary<int, long>? Jurisdiction { get; set; }
 
             /// <summary>A return that sends back the documents marked with a problem (ActionDefinition.ReturnCheckedDocuments).</summary>
@@ -69,6 +69,7 @@ namespace ATOGRegistration.Workflow.Services
 
             /// <summary>Action taken in this operation, passed to the host with the status change.</summary>
             public string? ActionKey { get; set; }
+            public string? ActionLabel { get; set; }
             public string? Remarks { get; set; }
 
             /// <summary>Document attached with the action; recorded on the action's history entry.</summary>
@@ -77,7 +78,7 @@ namespace ATOGRegistration.Workflow.Services
             /// <summary>The step's form filled with the action; recorded on the action's history entry.</summary>
             public StageFormEntry? StageForm { get; set; }
 
-            /// <summary>What an action changed (e.g. the jurisdiction, old → new), saved on its history entry.</summary>
+            /// <summary>What an action changed (e.g. the jurisdiction, old ? new), saved on its history entry.</summary>
             public List<FieldChange>? Changes { get; set; }
         }
 
@@ -842,7 +843,7 @@ namespace ATOGRegistration.Workflow.Services
             return ToOutcome(instance);
         }
 
-        /// <summary>Resolves field updates (dates, form answers, actor…) now and queues them for FinishAsync.</summary>
+        /// <summary>Resolves field updates (dates, form answers, actor�) now and queues them for FinishAsync.</summary>
         private async Task QueueFieldsAsync(RunContext run, IEnumerable<FieldUpdate> updates, CancellationToken cancellationToken)
         {
             foreach (var update in updates.Where(u => !string.IsNullOrWhiteSpace(u.Field)))
@@ -916,12 +917,12 @@ namespace ATOGRegistration.Workflow.Services
 
         /// <summary>
         /// <see cref="ResolveZone"/> with every jurisdiction level the routing map names (District, Office, Location, Range,
-        /// Beat, …), the levels above filled in (a location code gives its office and district).
+        /// Beat, �), the levels above filled in (a location code gives its office and district).
         /// </summary>
         private Task<ZoneRef> ResolveZoneAsync(WorkflowSubject subject, string? routingMapJson, CancellationToken cancellationToken) =>
             _directory.Jurisdictions.ResolveZoneAsync(subject, routingMapJson, cancellationToken);
 
-        /// <summary>The application's jurisdiction values (level id → value id), loaded once per operation.</summary>
+        /// <summary>The application's jurisdiction values (level id ? value id), loaded once per operation.</summary>
         private async Task<Dictionary<int, long>> JurisdictionAsync(RunContext run, CancellationToken cancellationToken) =>
             run.Jurisdiction ??= await _directory.Jurisdictions.InstanceValuesAsync(run.Instance.Id, cancellationToken);
 
@@ -1021,6 +1022,8 @@ namespace ATOGRegistration.Workflow.Services
             public CompiledWorkflow Workflow => _run.Workflow;
             public WorkflowState State => _run.State;
             public WorkflowActor Actor => _run.Actor;
+            public string? ActionLabel => _run.ActionLabel;
+            public string? Remarks => _run.Remarks;
             public string? PreferredAssigneeId { get; }
 
             public T GetParams<T>() where T : new() => WorkflowJson.ReadParams<T>(Node.Params);

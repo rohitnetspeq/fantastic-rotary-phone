@@ -5,6 +5,7 @@ using ATOGRegistration.Http.Abstractions;
 using ATOGRegistration.Web.Configuration;
 using ATOGRegistration.Web.Middleware;
 using ATOGRegistration.Web.Services;
+using ATOGRegistration.Web.Services.CMS;
 using ATOGRegistration.Web.Services.Menu;
 using ATOGRegistration.Web.Services.Permission;
 using Rotativa.AspNetCore;
@@ -20,6 +21,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IUserPermissions, UserPermissions>();
 builder.Services.AddScoped<IMenuProvider,MenuProvider>();
+builder.Services.AddScoped<WebsitePolicyClient>();
+builder.Services.AddScoped<LandingSectionClient>();
 builder.Services.AddScoped<ATOGRegistration.Web.Services.Branding.IBrandingProvider, ATOGRegistration.Web.Services.Branding.BrandingProvider>();
 
 builder.Services.AddHttpClient<IHttpService, HttpService>(client =>

@@ -138,7 +138,7 @@ namespace ATOGRegistration.Workflow.Services.Background
                     $"Application {number} has been put on hold. Please make the requested changes and resubmit it." + RemarksLine(change.Remarks)),
                 WfStatus.PendingWithApplicant => ($"Application {number} needs your action",
                     $"Application {number} is waiting for you at \"{change.StageName}\". Please complete this step." + RemarksLine(change.Remarks)),
-                WfStatus.ApprovedPaymentPending => ($"Application {number} approved â€“ payment required",
+                WfStatus.ApprovedPaymentPending => ($"Application {number} approved – payment required",
                     $"Application {number} has been approved. Payment is required to continue."),
                 WfStatus.Approved or WfStatus.Completed => ($"Application {number} approved",
                     $"Application {number} has been approved." + RemarksLine(change.Remarks)),
@@ -169,19 +169,25 @@ namespace ATOGRegistration.Workflow.Services.Background
                 return null;
 
             var notification = await NewAsync(payload.Id, payload.SubjectId, payload.SubjectNumber, cancellationToken);
-            var number = Number(payload.SubjectNumber);
-            notification.Title = Fill(string.IsNullOrWhiteSpace(payload.Subject) ? "Update on application {number}" : payload.Subject, number);
-            notification.Message = Fill(payload.Message, number);
+            var values = await NotifyValuesAsync(payload, notification, cancellationToken);
+            notification.Title = NotifyFillIns.Fill(string.IsNullOrWhiteSpace(payload.Subject) ? "Update on application {number}" : payload.Subject, values);
+            notification.Message = NotifyFillIns.Fill(payload.Message, values);
+            notification.Channels = payload.Channels;
+            notification.SmsText = string.IsNullOrWhiteSpace(payload.SmsText) ? null : NotifyFillIns.Fill(payload.SmsText, values, max: 30);
+            notification.SmsTemplateId = payload.SmsTemplateId;
 
             var to = payload.To.Count > 0 ? payload.To : new List<string> { payload.Recipients };
             var recipients = new List<WorkflowUser>();
+            WorkflowUser? applicant = null;
             foreach (var kind in to.Distinct())
             {
                 switch (kind)
                 {
                     case NotifyRecipients.Applicant:
                         notification.ToApplicant = true;
-                        recipients.AddRange(await UsersAsync(new[] { payload.ApplicantUserId }, cancellationToken));
+                        applicant = await ApplicantAsync(payload, notification, cancellationToken);
+                        if (applicant != null)
+                            recipients.Add(applicant);
                         break;
                     case NotifyRecipients.Actor:
                         recipients.AddRange(await UsersAsync(new[] { payload.ActorId }, cancellationToken));
@@ -201,12 +207,95 @@ namespace ATOGRegistration.Workflow.Services.Background
                 }
             }
 
-            // The person who acted is told only when chosen (not as one of a role, the next officer or an earlier step's)
+            // The person who acted is told only when chosen (not as one of a role, the next officer or an earlier step's);
+            // the applicant is chosen as such (e.g. told of their own submission, or a VLE filing for a citizen)
             notification.Recipients = recipients
-                .Where(u => !string.IsNullOrEmpty(u.UserId) && (u.UserId != payload.ActorId || to.Contains(NotifyRecipients.Actor)))
+                .Where(u => !string.IsNullOrEmpty(u.UserId) && (u == applicant || u.UserId != payload.ActorId || to.Contains(NotifyRecipients.Actor)))
+                .OrderBy(u => u == applicant ? 0 : 1) // the applicant's entry carries the form's contact
                 .GroupBy(u => u.UserId).Select(g => g.First())
                 .ToList();
             return notification;
+        }
+
+        /// <summary>
+        /// The applicant as the step tells them: the account that filed the application, with the mobile, email and name
+        /// answered in the form when the step names those questions (NotifyApplicantContact says whether the account's
+        /// are used too). Form contacts without an account to carry them go to <see cref="WorkflowNotification.Contacts"/>.
+        /// </summary>
+        private async Task<WorkflowUser?> ApplicantAsync(NotifyEventPayload payload, WorkflowNotification notification, CancellationToken cancellationToken)
+        {
+            var account = (await UsersAsync(new[] { payload.ApplicantUserId }, cancellationToken)).FirstOrDefault();
+            if (!payload.ApplicantFromForm)
+                return account;
+
+            var mobile = Mobile(payload.ApplicantMobile);
+            var email = Email(payload.ApplicantEmail);
+            var name = string.IsNullOrWhiteSpace(payload.ApplicantName) ? null : payload.ApplicantName.Trim();
+            var mode = string.IsNullOrWhiteSpace(payload.ApplicantContact) ? NotifyApplicantContact.FormFirst : payload.ApplicantContact;
+
+            if (account == null || mode == NotifyApplicantContact.Both)
+            {
+                if (mobile != null || email != null)
+                    notification.Contacts.Add(new NotifyContact { Name = name ?? account?.DisplayName, Email = email, Phone = mobile });
+                return account;
+            }
+
+            var formOnly = mode == NotifyApplicantContact.FormOnly;
+            return new WorkflowUser
+            {
+                UserId = account.UserId,
+                DisplayName = name ?? account.DisplayName,
+                Email = email ?? (formOnly ? null : account.Email),
+                Phone = mobile,
+                AccountContact = !formOnly
+            };
+        }
+
+        private static string? Mobile(string? value)
+        {
+            var digits = new string((value ?? string.Empty).Where(char.IsDigit).ToArray());
+            return digits.Length >= 10 ? value!.Trim() : null;
+        }
+
+        private static string? Email(string? value)
+        {
+            var text = value?.Trim();
+            return text is { Length: > 3 } && text.IndexOf('@') > 0 && !text.Contains(' ') ? text : null;
+        }
+
+        /// <summary>What a Notify step's texts can say: the step's values, the application, who acted and the latest booking.</summary>
+        private async Task<Dictionary<string, string?>> NotifyValuesAsync(NotifyEventPayload payload, WorkflowNotification notification,
+            CancellationToken cancellationToken)
+        {
+            var values = new Dictionary<string, string?>(payload.Values ?? new(), StringComparer.OrdinalIgnoreCase)
+            {
+                [NotifyFillIns.Number] = Number(notification.SubjectNumber),
+                [NotifyFillIns.Service] = notification.ServiceName,
+                [NotifyFillIns.Actor] = payload.ActorName,
+                [NotifyFillIns.Action] = payload.ActionLabel,
+                [NotifyFillIns.Remarks] = payload.Remarks,
+                [NotifyFillIns.Date] = NotifyFillIns.DateText(DateTime.Now)
+            };
+            var texts = string.Concat(payload.Subject, payload.Message, payload.SmsText);
+            if (texts.Contains("{" + NotifyFillIns.Applicant + "}", StringComparison.OrdinalIgnoreCase))
+                values[NotifyFillIns.Applicant] = !string.IsNullOrWhiteSpace(payload.ApplicantName) ? payload.ApplicantName.Trim()
+                    : string.IsNullOrEmpty(payload.ApplicantUserId) ? null
+                    : (await _directory.GetUserAsync(payload.ApplicantUserId, cancellationToken))?.DisplayName;
+            if (texts.Contains("{" + NotifyFillIns.AppointmentPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var booking = await _db.utblWfAppointments.AsNoTracking()
+                    .Where(a => a.InstanceId == payload.Id && a.CancelledOn == null)
+                    .OrderByDescending(a => a.BookedOn)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (booking != null)
+                {
+                    values[NotifyFillIns.AppointmentPrefix + "date"] = NotifyFillIns.DateText(booking.StartsOn);
+                    values[NotifyFillIns.AppointmentPrefix + "time"] = booking.WholeDay ? null : booking.StartsOn.ToString("hh:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+                    values[NotifyFillIns.AppointmentPrefix + "title"] = booking.Title;
+                    values[NotifyFillIns.AppointmentPrefix + "officer"] = booking.OfficerName;
+                }
+            }
+            return values;
         }
 
         /// <summary>
@@ -350,8 +439,5 @@ namespace ATOGRegistration.Workflow.Services.Background
 
         private static string RemarksLine(string? remarks) =>
             string.IsNullOrWhiteSpace(remarks) ? string.Empty : $" Remarks: {remarks.Trim()}";
-
-        private static string Fill(string template, string number) =>
-            template.Replace("{number}", number, StringComparison.OrdinalIgnoreCase);
     }
 }

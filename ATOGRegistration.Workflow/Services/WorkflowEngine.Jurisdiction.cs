@@ -16,11 +16,11 @@ namespace ATOGRegistration.Workflow.Services
     {
         /// <summary>
         /// "Change jurisdiction" (transfer): the application moves to other values of any levels the action allows
-        /// (District, Range, Beat, Office, Locationâ€¦, across hierarchies). The form answers the routing map names are
+        /// (District, Range, Beat, Office, Location…, across hierarchies). The form answers the routing map names are
         /// updated, open officer tasks go to the officers of the new values (the one who has it keeps it while still
         /// eligible), and the status stays. With an approval rule the transfer waits for the approver instead. When the
         /// new district follows another workflow and the setting says "switch", it continues there at the same step (by
-        /// id), else at the start. The history lists old â†’ new.
+        /// id), else at the start. The history lists old ? new.
         /// </summary>
         private async Task ChangeJurisdictionAsync(RunContext run, utblWfTask task, WorkflowNode node, ActionDefinition action,
             ExecuteActionRequest request, WorkflowActor actor, CancellationToken cancellationToken)
@@ -132,7 +132,7 @@ namespace ATOGRegistration.Workflow.Services
             return new TransferPlan(current, target, await DescribeTransferAsync(current, target, cancellationToken));
         }
 
-        /// <summary>Old â†’ new per level that changed, by name (top levels first).</summary>
+        /// <summary>Old ? new per level that changed, by name (top levels first).</summary>
         private async Task<List<FieldChange>> DescribeTransferAsync(IReadOnlyDictionary<int, long> current, IReadOnlyDictionary<int, long> target, CancellationToken cancellationToken)
         {
             var access = _directory.Jurisdictions;
@@ -189,7 +189,7 @@ namespace ATOGRegistration.Workflow.Services
             if (action.TransferNotifyApplicant != false && !string.IsNullOrEmpty(instance.ApplicantUserId))
                 EnqueueMessage(run, new[] { instance.ApplicantUserId }, true,
                     $"Application {instance.SubjectNumber ?? instance.SubjectId} was transferred",
-                    "Your application was transferred: " + string.Join("; ", changes.Select(c => $"{c.Title}: {c.Old ?? "â€”"} â†’ {c.New ?? "â€”"}")) + ".");
+                    "Your application was transferred: " + string.Join("; ", changes.Select(c => $"{c.Title}: {c.Old ?? "—"} ? {c.New ?? "—"}")) + ".");
 
             // The action's "also do" steps and field updates belong to the workflow it was taken in
             await QueueFieldsAsync(run, action.SetFields, cancellationToken);
@@ -205,7 +205,7 @@ namespace ATOGRegistration.Workflow.Services
         }
 
         /// <summary>
-        /// The form answers the routing map names (key = level code: district, range, beatâ€¦) get the new values; a level
+        /// The form answers the routing map names (key = level code: district, range, beat…) get the new values; a level
         /// the application no longer has is cleared.
         /// </summary>
         private async Task WriteLevelAnswersAsync(RunContext run, string? routingMapJson, IReadOnlyDictionary<int, long> values, CancellationToken cancellationToken)
@@ -296,7 +296,7 @@ namespace ATOGRegistration.Workflow.Services
                 : (await TransferApproversAsync(run, approval, cancellationToken)).Where(u => u.UserId != actor.UserId).Select(u => u.UserId).Take(25).ToList();
             EnqueueMessage(run, approvers, false,
                 $"Transfer of application {instance.SubjectNumber ?? instance.SubjectId} awaits your approval",
-                $"{request.RequestedByName} asks to transfer it: " + string.Join("; ", changes.Select(c => $"{c.Title}: {c.Old ?? "â€”"} â†’ {c.New ?? "â€”"}")) + ".");
+                $"{request.RequestedByName} asks to transfer it: " + string.Join("; ", changes.Select(c => $"{c.Title}: {c.Old ?? "—"} ? {c.New ?? "—"}")) + ".");
         }
 
         /// <summary>Who may approve under a role / chosen rule: officers with the roles, covering the application at the level.</summary>
@@ -336,6 +336,7 @@ namespace ATOGRegistration.Workflow.Services
                 request.DecidedOn = DateTime.UtcNow;
                 request.DecisionRemarks = Shorten(decision.Remarks, 2000);
                 run.ActionKey = action.Key;
+                run.ActionLabel = action.Label;
                 run.Remarks = decision.Remarks;
                 var number = instance.SubjectNumber ?? instance.SubjectId;
                 var decider = actor.DisplayName ?? actor.UserId;
@@ -391,7 +392,7 @@ namespace ATOGRegistration.Workflow.Services
                 UserIds = recipients,
                 ToApplicant = toApplicant,
                 Title = title,
-                Message = message.Length > 1000 ? message[..1000] + "â€¦" : message
+                Message = message.Length > 1000 ? message[..1000] + "…" : message
             });
         }
 
