@@ -1,0 +1,105 @@
+@model ATOGRegistration.Application.DTOs.PaymentTransactionDto
+@{
+    ViewData["Title"] = "Payment";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var error = TempData["Error"] as string;
+    var continueUrl = ViewData["ContinueUrl"] as string ?? "/Applications/Index";
+    var waiting = Model.Status is PaymentHtml.Created or PaymentHtml.Pending;
+    var (icon, heading) = Model.Status switch
+    {
+        PaymentHtml.Success => ("fa-circle-check text-success", "Payment successful"),
+        PaymentHtml.Failed => ("fa-circle-xmark text-danger", "Payment failed"),
+        PaymentHtml.Cancelled => ("fa-ban text-secondary", "Payment cancelled"),
+        _ => ("fa-hourglass-half text-warning", "Awaiting confirmation")
+    };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/payments/payments.css" asp-append-version="true" />
+}
+
+<div class="pay-page mx-auto">
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-4">
+            <i class="fa @icon pay-result-icon"></i>
+            <h4 class="fw-semibold mt-2 mb-1">@heading</h4>
+            <div class="fs-5">@PaymentHtml.Money(Model.Amount)</div>
+            @if (!string.IsNullOrEmpty(Model.StatusMessage) && Model.Status != PaymentHtml.Success)
+            {
+                <div class="text-muted mt-2">@Model.StatusMessage</div>
+            }
+            @if (Model.AutoSubmit && Model.Status == PaymentHtml.Success)
+            {
+                <div class="text-success mt-2"><i class="fa fa-paper-plane me-1"></i>Your application has been submitted with this payment.</div>
+            }
+            else if (Model.AutoSubmit && Model.Status != PaymentHtml.Success)
+            {
+                <div class="small text-muted mt-2">Your details are saved. The application is submitted once the fee is paid.</div>
+            }
+            @if (waiting)
+            {
+                <p class="small text-muted mt-2 mb-0">
+                    The bank has not confirmed this payment yet. It is checked automatically; you can also check now.
+                    If money was taken, do not pay again until this is confirmed.
+                </p>
+            }
+        </div>
+
+        <table class="table mb-0 pay-receipt">
+            <tbody>
+                <tr><th>Application</th><td>@(Model.SubjectNumber ?? Model.SubjectId)</td></tr>
+                <tr><th>Order id</th><td><code>@Model.OrderId</code></td></tr>
+                @if (!string.IsNullOrEmpty(Model.GatewayPaymentId))
+                {
+                    <tr><th>@PaymentHtml.GatewayName(Model.Gateway) reference</th><td><code>@Model.GatewayPaymentId</code></td></tr>
+                }
+                @if (!string.IsNullOrEmpty(Model.BankReference))
+                {
+                    <tr><th>Bank reference</th><td><code>@Model.BankReference</code></td></tr>
+                }
+                @if (!string.IsNullOrEmpty(Model.PaymentMode))
+                {
+                    <tr><th>Paid by</th><td>@Model.PaymentMode</td></tr>
+                }
+                <tr><th>Paid by (name)</th><td>@Model.PayerName</td></tr>
+                <tr><th>Started</th><td>@PaymentHtml.When(Model.CreatedOn)</td></tr>
+                @if (Model.CompletedOn != null)
+                {
+                    <tr><th>Completed</th><td>@PaymentHtml.When(Model.CompletedOn)</td></tr>
+                }
+                @foreach (var line in Model.Lines)
+                {
+                    <tr class="pay-receipt-line"><th>@line.Label</th><td>@PaymentHtml.Money(line.Amount)</td></tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="card-body border-top d-flex flex-wrap gap-2 justify-content-end">
+            @if (waiting)
+            {
+                <form asp-action="Refresh" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-primary"><i class="fa fa-rotate me-1"></i>Check again</button>
+                </form>
+            }
+            @if (Model.Status is PaymentHtml.Failed or PaymentHtml.Cancelled)
+            {
+                <a class="btn btn-primary-purple" asp-action="Pay" asp-route-applicationId="@Model.SubjectId" asp-route-purpose="@Model.Purpose"
+                   asp-route-serviceCode="@Model.ServiceCode" asp-route-returnTo="@continueUrl">Try again</a>
+            }
+            @if (Model.Status == PaymentHtml.Success)
+            {
+                <button type="button" class="btn btn-outline-secondary pay-print"><i class="fa fa-print me-1"></i>Print receipt</button>
+            }
+            <a class="btn btn-light" href="@continueUrl">Continue</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/payments/payments.js" asp-append-version="true"></script>
+}

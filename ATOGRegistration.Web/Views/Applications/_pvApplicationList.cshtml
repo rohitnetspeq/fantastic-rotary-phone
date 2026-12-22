@@ -1,0 +1,127 @@
+@model ATOGRegistration.Shared.Models.PaginatedResult<ATOGRegistration.Application.DTOs.ApplicationListItemDto>
+@*
+    Applications table and pager. Loaded into Index by ~/js/formsubmit/applications-list.js and paged by the shared grid
+    pager (custom-ajax.js), which replaces #applicationsGrid. data-current-url lets the list reload this page after an action.
+*@
+@{
+    var error = ViewData["Error"] as string;
+}
+<div id="applicationsGrid" data-current-url="@(Context.Request.Path + Context.Request.QueryString)">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Application #</th>
+                    <th>Survey</th>
+                    <th>Form Type</th>
+                    <th>Beneficiary</th>
+                    <th>Block</th>
+                    <th>GPU</th>
+                    <th>Age/Gender</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!string.IsNullOrEmpty(error))
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-danger"><i class="fas fa-exclamation-triangle me-2"></i>@error</td>
+                    </tr>
+                }
+                else if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted">No applications found</td></tr>
+                }
+                @foreach (var app in Model.Items)
+                {
+                    var wf = app.Workflow;
+                    <tr>
+                        <td>#@app.ApplicationNumber</td>
+                        <td>@(app.SurveyName ?? "-")</td>
+                        <td>@(string.IsNullOrEmpty(app.ApplicationType) ? "-" : app.ApplicationType)</td>
+                        <td>@(string.IsNullOrEmpty(app.Name) ? "-" : app.Name)</td>
+                        <td>@(app.BlockName ?? "-")</td>
+                        <td>@(app.GPUName ?? "-")</td>
+                        <td>@(app.Age?.ToString() ?? "-") / @(string.IsNullOrEmpty(app.Gender) ? "-" : app.Gender)</td>
+                        <td>
+                            <partial name="_pvApplicationStatus" model="@(new ATOGRegistration.Application.DTOs.ApplicationStatusDisplayDto { Name = string.IsNullOrEmpty(app.Status) ? "-" : app.Status, Color = app.StatusColor })" />
+                            @if (!string.IsNullOrEmpty(app.PaymentNote))
+                            {
+                                <div class="small mt-1 text-@(app.PaymentNoteColor ?? "secondary")"><i class="fa fa-indian-rupee-sign me-1"></i>@app.PaymentNote</div>
+                            }
+                            @if (wf != null)
+                            {
+                                if (!string.IsNullOrEmpty(wf.Stage) && wf.Stage != app.Status)
+                                {
+                                    <div class="small text-muted mt-1">@wf.Stage</div>
+                                }
+                                if (wf.NeedsMyAction)
+                                {
+                                    <div class="mt-1">
+                                        <span class="badge bg-warning text-dark">Your action</span>
+                                        @if (wf.IsOverdue)
+                                        {
+                                            <span class="wf-badge wf-badge-overdue">Overdue</span>
+                                        }
+                                    </div>
+                                }
+                            }
+                            @if (app.Licence is { } licence)
+                            {
+                                <div class="small text-muted mt-1" title="@licence.Name">
+                                    <i class="fas fa-certificate me-1"></i>@(licence.IsRenewalApplication ? "Renews " : "")@licence.LicenceNumber
+                                    @if (!licence.IsRenewalApplication && licence.ValidTo != null)
+                                    {
+                                        <span>· @(licence.RenewalState is "InGrace" or "Expired" ? "expired" : "valid to") @licence.ValidTo.Value.ToString("dd MMM yyyy")</span>
+                                    }
+                                </div>
+                                @if (!licence.IsRenewalApplication)
+                                {
+                                    @switch (licence.Status, licence.RenewalState)
+                                    {
+                                        case ("Renewed", _):
+                                            <span class="badge bg-secondary mt-1">Renewed</span>
+                                            break;
+                                        case ("Revoked", _):
+                                            <span class="badge bg-danger mt-1">Revoked</span>
+                                            break;
+                                        case (_, "RenewalOpen"):
+                                            <span class="badge bg-info text-dark mt-1">Renewal open</span>
+                                            break;
+                                        case (_, "InGrace"):
+                                            <span class="badge bg-warning text-dark mt-1">In grace period · @licence.DaysLate day(s) late</span>
+                                            break;
+                                        case (_, "Expired"):
+                                            <span class="badge bg-danger mt-1">Expired</span>
+                                            break;
+                                    }
+                                    @if (licence.RenewalApplicationId != null && licence.Status == "Active")
+                                    {
+                                        <div class="small text-muted mt-1">Renewal in progress</div>
+                                    }
+                                }
+                            }
+                        </td>
+                        <td class="text-nowrap">
+                            <partial name="_pvApplicationRowActions" model="app" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalCount > 0)
+    {
+        <div class="ns-grid-pager" data-sks-target="#applicationsGrid">
+            <div class="row">
+                <div class="d-none d-sm-block col-md-3 col-sm-3">@Model.TotalCount &nbsp;Record(s)</div>
+                <div class="col-md-9 col-sm-9 ns-pagination text-right" data-sks-target="#applicationsGrid"
+                     data-sks-actionlink="@Url.Action("List", "Applications")">
+                    @Html.PageLinks(Model, x => Url.Action("List", "Applications", new { PageNo = x, PageSize = Model.PageSize }))
+                </div>
+            </div>
+        </div>
+    }
+</div>

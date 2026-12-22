@@ -1,0 +1,64 @@
+@model ATOGRegistration.Application.DTOs.CscPaymentPageDto
+@{
+    var pages = Math.Max(1, (int)Math.Ceiling(Model.TotalCount / (double)Math.Max(1, Model.PageSize)));
+}
+@if (Model.Items.Count == 0)
+{
+    <div class="text-center text-muted py-4">No CSC payments found.</div>
+    return;
+}
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th>Started</th>
+                <th>Application</th>
+                <th>VLE</th>
+                <th>Fee</th>
+                <th class="text-end">Amount</th>
+                <th>Status</th>
+                <th>Transaction</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Items)
+            {
+                var css = p.Status switch { 2 => "bg-success", 3 => "bg-danger", _ => "bg-warning text-dark" };
+                <tr>
+                    <td class="small">@PaymentHtml.When(p.CreatedOn)</td>
+                    <td>@(p.SubjectNumber ?? p.SubjectId)<div class="small text-muted">@p.ServiceCode</div></td>
+                    <td>@p.VleName<div class="small text-muted">CSC ID @p.CscId</div></td>
+                    <td class="small">@p.KindName</td>
+                    <td class="text-end">@PaymentHtml.Money(p.Amount)</td>
+                    <td>
+                        <span class="badge @css">@p.StatusName</span>
+                        @if (!string.IsNullOrEmpty(p.StatusMessage))
+                        {
+                            <div class="small text-muted">@p.StatusMessage</div>
+                        }
+                    </td>
+                    <td class="small">
+                        <code>@p.MerchantTxn</code>
+                        @if (!string.IsNullOrEmpty(p.CscTxn))
+                        {
+                            <div>CSC <code>@p.CscTxn</code></div>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Result", "Csc", new { id = p.Id })" title="Open"><i class="fa fa-eye"></i></a>
+                        <button type="button" class="btn btn-sm btn-outline-secondary csc-logs" data-id="@p.Id" title="CSC answers"><i class="fa fa-list"></i></button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="d-flex justify-content-between align-items-center small text-muted">
+    <span>@Model.TotalCount payment(s)</span>
+    <span>
+        <button type="button" class="btn btn-sm btn-outline-secondary csc-page" data-page="@(Model.Page - 1)" disabled="@(Model.Page <= 1)">Previous</button>
+        Page @Model.Page of @pages
+        <button type="button" class="btn btn-sm btn-outline-secondary csc-page" data-page="@(Model.Page + 1)" disabled="@(Model.Page >= pages)">Next</button>
+    </span>
+</div>

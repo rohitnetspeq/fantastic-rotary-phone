@@ -1,0 +1,414 @@
+@model ATOGRegistration.DynamicDashboard.Contracts.ViewModels.Report.ReportDefinitionViewModel
+@using System.Text.Json
+@using System.Linq
+@using System.Collections.Generic
+@using ATOGRegistration.DynamicDashboard.Contracts.DTOs.DynamicReport
+
+@{
+    var isEdit = Model.ReportID.HasValue && Model.ReportID.Value > 0;
+    ViewData["Title"] = isEdit ? $"Edit Report — {Model.Name}" : "Create Report";
+    ViewData["PageTitle"] = isEdit ? "Edit Report" : "Create Report";
+
+    var availableRoles = ViewBag.AvailableRoles as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var userOptions = ViewBag.AvailableUsers;
+
+    var selectedRoles = Model.AccessRules
+        .Where(rule => string.Equals(rule.AccessType, "Role", StringComparison.OrdinalIgnoreCase))
+        .Select(rule => rule.SubjectID)
+        .Where(subject => !string.IsNullOrWhiteSpace(subject))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    var selectedUsers = Model.AccessRules
+        .Where(rule => string.Equals(rule.AccessType, "User", StringComparison.OrdinalIgnoreCase))
+        .Select(rule => rule.SubjectID)
+        .Where(subject => !string.IsNullOrWhiteSpace(subject))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    var roleOptions = availableRoles
+        .Where(role => !string.IsNullOrWhiteSpace(role))
+        .Union(selectedRoles, StringComparer.OrdinalIgnoreCase)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(role => role)
+        .ToList();
+}
+
+@section Styles {
+    <link href="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/css/select2.min.css")" rel="stylesheet" />
+    <link href="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/css/select2-bootstrap-5-theme.min.css")"
+          rel="stylesheet" />
+    <link href="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/css/dashboard.css")" rel="stylesheet" />
+    <link href="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/css/dashboard-pagination.css")" rel="stylesheet" />
+}
+
+<div id="reportEditor" data-report-editor data-report-id="@(Model.ReportID ?? 0)"
+     data-index-url="@Url.Action("Index", "ReportAdmin")" data-save-url="@Url.Action("Save", "ReportAdmin")"
+     data-preview-url="@Url.Action("Preview", "ReportAdmin")"
+     data-data-providers-url="@Url.Action("GetDataProviders", "DataProviders")"
+     data-datasets-url="@Url.Action("GetActiveDescriptors", "DatasetAdmin")"
+     data-dataset-filter-options-url="@Url.Action("GetFilterOptions", "DatasetAdmin")">
+
+    <!-- Sticky Header Bar -->
+    <div class="sticky-top bg-body border-bottom py-2 mb-4" style="z-index: 1020;">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <a asp-action="Index" asp-controller="ReportAdmin"
+                   class="btn btn-outline-secondary btn-sm js-cancel-report-editor">
+                    <i class="fa fa-arrow-left me-1"></i> Back
+                </a>
+                <div>
+                    <h4 class="mb-0" id="reportEditorTitle">@(isEdit ? $"Edit Report — {Model.Name}" : "Create Report")
+                    </h4>
+                    <small class="text-muted">Configure dataset binding, flat or cross-tab matrix layout, KPI cards,
+                        filters, and access permissions</small>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-info" id="btnPreviewReport">
+                        <i class="fa fa-circle-play me-1"></i> Preview Report
+                    </button>
+                    <a asp-action="Index" asp-controller="ReportAdmin"
+                       class="btn btn-outline-secondary js-cancel-report-editor">Cancel</a>
+                    <button type="submit" form="reportDefinitionForm" class="btn btn-primary" id="btnSaveReport">
+                        <i class="bx bx-save me-1"></i> @(isEdit ? "Update Report" : "Save Report")
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <form id="reportDefinitionForm" asp-action="Save" asp-controller="ReportAdmin" method="post">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" asp-for="ReportID" />
+            <input type="hidden" data-config-json="TableConfiguration"
+                   value="@JsonSerializer.Serialize(Model.TableConfiguration)" />
+            <input type="hidden" data-config-json="AggregationConfiguration"
+                   value="@JsonSerializer.Serialize(Model.AggregationConfiguration ?? new AggregationConfiguration())" />
+            <input type="hidden" data-config-json="SummaryConfiguration"
+                   value="@JsonSerializer.Serialize(Model.SummaryConfiguration ?? new ReportSummaryConfiguration())" />
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <!-- 1. Report Metadata & Dataset Binding -->
+            <div class="card border shadow-none mb-3">
+                <div class="card-header py-2 px-3 bg-light">
+                    <span class="fw-semibold small text-uppercase">1. Report Metadata &amp; Dataset Binding</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name" class="form-control form-control-sm"
+                                   placeholder="e.g., District Application Summary" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="ReportKey" class="form-label"></label>
+                            <input asp-for="ReportKey" class="form-control form-control-sm"
+                                   placeholder="e.g., district_application_summary" />
+                            <span asp-validation-for="ReportKey" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="DatasetDefinitionID" class="form-label">Dataset <span
+                                class="text-danger">*</span></label>
+                                <select asp-for="DatasetDefinitionID" id="ReportDatasetDefinitionID"
+                                        class="form-select form-select-sm" data-selected-value="@Model.DatasetDefinitionID"
+                                        required>
+                                    <option value="">Select dataset</option>
+                                </select>
+                                <span asp-validation-for="DatasetDefinitionID" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-8">
+                                <label asp-for="Description" class="form-label"></label>
+                                <input asp-for="Description" class="form-control form-control-sm"
+                                       placeholder="Optional description shown at the top of the report viewer" />
+                            </div>
+
+                            <div class="col-md-2">
+                                <label asp-for="DisplayOrder" class="form-label"></label>
+                                <input asp-for="DisplayOrder" class="form-control form-control-sm" type="number" />
+                            </div>
+
+                            <div class="col-md-2 d-flex align-items-end">
+                                <div class="form-check mb-1">
+                                    <input asp-for="IsActive" class="form-check-input" />
+                                    <label asp-for="IsActive" class="form-check-label">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Report Layout, Columns & Filters -->
+                <div class="card border shadow-none mb-3">
+                    <div class="card-header py-2 px-3 bg-light">
+                        <span class="fw-semibold small text-uppercase">2. Report Layout, Columns &amp; Filters</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="reportTableConfigContainer" data-widget-config-editor-host>
+                            <div class="text-muted small">
+                                Select a dataset above to configure the report layout, columns, and filters.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. KPI & Summary Cards -->
+                <div class="card border shadow-none mb-3">
+                    <div class="card-header py-2 px-3 bg-light">
+                        <span class="fw-semibold small text-uppercase">3. KPI &amp; Summary Cards</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Add top-level KPI metric cards, derived ratio formulas, or mini breakdown charts displayed above the
+                            report table.
+                        </p>
+                        <div id="reportSummaryCardsContainer">
+                            <p class="text-muted small mb-0">
+                                Select a dataset to configure summary cards.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Access Rules -->
+                <div class="card border shadow-none mb-4">
+                    <div class="card-header py-2 px-3 bg-light">
+                        <span class="fw-semibold small text-uppercase">4. Access Rules</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Select the roles and users that can access this report. Access is granted when a user matches any
+                            selected role or user ID.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="selectedReportRoles" class="form-label">Roles</label>
+                                <select id="selectedReportRoles" class="form-select" multiple="multiple"
+                                        data-placeholder="Select one or more roles">
+                                    @foreach (var role in roleOptions)
+                                    {
+                                        <option value="@role" selected="@selectedRoles.Contains(role)">
+                                            @role
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="selectedReportUsers" class="form-label">Users</label>
+                                <select id="selectedReportUsers" class="form-select" multiple="multiple"
+                                        data-placeholder="Select one or more users">
+                                    @if (userOptions != null)
+                                    {
+                                        foreach (var user in userOptions)
+                                        {
+                                            var userId = (string)user.UserId;
+                                            if (string.IsNullOrWhiteSpace(userId)) { continue; }
+
+                                            var displayName = !string.IsNullOrWhiteSpace((string?)user.UserName)
+                                            ? (string)user.UserName
+                                            : userId;
+                                            var email = (string?)user.Email;
+                                            var label = !string.IsNullOrWhiteSpace(email)
+                                            ? $"{displayName} ({email})"
+                                            : displayName;
+
+                                            <option value="@userId" selected="@selectedUsers.Contains(userId)">
+                                                @label
+                                            </option>
+                                        }
+                                    }
+
+                                    @foreach (var userId in selectedUsers)
+                                    {
+                                        var exists = false;
+                                        if (userOptions != null)
+                                        {
+                                            foreach (var user in userOptions)
+                                            {
+                                                if (string.Equals((string)user.UserId, userId, StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    exists = true;
+                                                    break;
+                                                }
+                                            }
+                                        }
+
+                                        if (!exists)
+                                        {
+                                            <option value="@userId" selected>
+                                                @userId (not found in user lookup)
+                                            </option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Visual Report Formula Builder Modal -->
+            <div class="modal fade" id="reportFormulaModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content shadow-lg border-primary">
+                        <div class="modal-header py-2 px-3 bg-light">
+                            <div>
+                                <h6 class="modal-title mb-0" id="rfModalTitle">Visual Formula Builder</h6>
+                                <small class="text-muted" id="rfModalSubtitle">Build a formula using fields and calculated
+                                    columns from the selected dataset</small>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-2 d-flex justify-content-between align-items-center">
+                                    <label class="form-label small fw-semibold mb-0">1. Click to Insert Dataset Field</label>
+                                    <button type="button" class="btn btn-xs btn-outline-success" id="btnRfInsertRatio">
+                                        <i class="fas fa-percentage me-1"></i> Insert Ratio % Template
+                                    </button>
+                                </div>
+                                <div id="rfAvailableMetricChips" class="d-flex flex-wrap gap-1 p-2 border rounded bg-light mb-3"
+                                     style="max-height: 120px; overflow-y: auto;">
+                                    <span class="text-muted small">Select a dataset first to browse available fields.</span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold mb-1">2. Operators &amp; Functions</label>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary js-rf-insert-token"
+                                                data-token=" + ">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary js-rf-insert-token"
+                                                data-token=" - ">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary js-rf-insert-token"
+                                                data-token=" * ">*</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary js-rf-insert-token"
+                                                data-token=" / ">/</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary js-rf-insert-token"
+                                                data-token="( )">( )</button>
+                                        <button type="button" class="btn btn-sm btn-outline-dark js-rf-insert-token"
+                                                data-token="NULLIF([Field], 0)">NULLIF(...)</button>
+                                        <button type="button" class="btn btn-sm btn-outline-dark js-rf-insert-token"
+                                                data-token="COALESCE([Field], 0)">COALESCE(...)</button>
+                                        <button type="button" class="btn btn-sm btn-outline-dark js-rf-insert-token"
+                                                data-token="IF([Field] > 0, 1, 0)">IF(...)</button>
+                                        <button type="button" class="btn btn-sm btn-outline-dark js-rf-insert-token"
+                                                data-token="ROUND([Field], 2)">ROUND(...)</button>
+                                        <button type="button" class="btn btn-sm btn-outline-dark js-rf-insert-token"
+                                                data-token="ABS([Field])">ABS(...)</button>
+                                        <button type="button" class="btn btn-sm btn-outline-dark js-rf-insert-token"
+                                                data-token="CONCAT([Field1], ' - ', [Field2])">CONCAT(...)</button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="form-label small fw-semibold mb-1">3. Formula Expression <span
+                                        class="text-danger">*</span></label>
+                                        <textarea class="form-control form-control-sm font-monospace" id="rfFormulaTextarea" rows="3"
+                                                  placeholder="e.g., ([ApprovedAmount] / NULLIF([SanctionedAmount], 0)) * 100"></textarea>
+                                        <div class="text-danger small mt-1 d-none" id="rfValidationError"></div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer py-2 px-3 bg-light">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            data-bs-dismiss="modal">Cancel</button>
+                                    <button type="button" class="btn btn-sm btn-primary" id="btnConfirmReportFormula">Apply
+                                        Formula</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Report Live Preview Modal -->
+                        <div class="modal fade" id="reportPreviewModal" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-fullscreen-lg-down modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                <div class="modal-content">
+                                    <div class="modal-header py-2 px-3 bg-light">
+                                        <div>
+                                            <h6 class="modal-title mb-0" id="reportPreviewModalTitle">Live Report Preview</h6>
+                                            <small class="text-muted">Executing current unsaved report configuration (no changes saved
+                                                yet)</small>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <button type="button" class="btn btn-outline-success btn-sm d-none" id="btnPreviewExportExcel">
+                                                    <i class="fas fa-file-excel me-1"></i> Export Excel
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnPreviewRefresh">
+                                                    <i class="fas fa-rotate me-1"></i> Refresh
+                                                </button>
+                                                <button type="button" class="btn-close ms-1" data-bs-dismiss="modal"
+                                                        aria-label="Close"></button>
+                                            </div>
+                                        </div>
+                                        <div class="modal-body bg-body-tertiary" id="reportPreviewModalBody">
+                                            <div id="reportPreviewViewerRoot" data-report-id="0" data-report-name="Report Preview"
+                                                 data-excel-export-url="@Url.Action("ExportExcel", "Report")"
+                                                 data-matrix-execute-url="@Url.Action("Preview", "ReportAdmin")"
+                                                 data-data-providers-url="@Url.Action("GetDataProviders", "DataProviders")"
+                                                 data-dataset-filter-options-url="@Url.Action("GetFilterOptions", "DatasetAdmin")">
+
+                                                <section id="reportSummaryContainer" class="mb-4" aria-live="polite"></section>
+
+                                                <section class="card border-0 shadow-sm">
+                                                    <div class="card-body" id="reportTableContainer" aria-live="polite">
+                                                        <div class="text-muted small">Loading report preview...</div>
+                                                    </div>
+                                                </section>
+
+                                                <!-- Drill-Through Detail Modal inside Preview -->
+                                                <div class="modal fade" id="reportDrillThroughModal" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header py-2 px-3 bg-light">
+                                                                <div>
+                                                                    <h6 class="modal-title mb-0" id="drillThroughModalTitle">Drill-Through
+                                                                        Records</h6>
+                                                                        <small class="text-muted" id="drillThroughModalSubtitle"></small>
+                                                                    </div>
+                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                                                            aria-label="Close"></button>
+                                                                </div>
+                                                                <div class="modal-body p-3">
+                                                                    <div class="table-responsive border rounded" style="max-height: 62vh;">
+                                                                        <table class="table table-sm table-striped table-hover align-middle mb-0"
+                                                                               id="drillThroughTable">
+                                                                            <thead class="table-light sticky-top"></thead>
+                                                                            <tbody></tbody>
+                                                                        </table>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @section Scripts {
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/select2.min.js")"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/chart.js")"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/dashboard-pagination.js")"
+                                        asp-append-version="true"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/widget-filter-manager.js")"
+                                        asp-append-version="true"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/dashboard.js")"
+                                        asp-append-version="true"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/widget-renderer.js")"
+                                        asp-append-version="true"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/xlsx.full.min.js")"
+                                        asp-append-version="true"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/report-viewer.js")"
+                                        asp-append-version="true"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/widget-config-editor.js")"
+                                        asp-append-version="true"></script>
+                                <script src="@Url.Content("~/_content/ATOGRegistration.DynamicDashboard.UI/js/report-definition-editor.js")"
+                                        asp-append-version="true"></script>
+                            }

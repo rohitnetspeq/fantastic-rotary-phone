@@ -1,0 +1,251 @@
+﻿.custom-card {
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.user-meta-box {
+    background-color: #fafbfc;
+    border: 1px solid #eef2f6;
+    border-radius: 8px;
+    padding: 0.85rem 1.25rem;
+}
+
+/* ==========================================================================
+   Buttons & Action Links
+   ========================================================================== */
+/* Primary Action Button (Indigo/Purple) */
+.btn-primary-purple {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+    font-weight: 500;
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+    .btn-primary-purple:hover,
+    .btn-primary-purple:focus {
+        background-color: #4338ca;
+        border-color: #4338ca;
+        color: #ffffff;
+    }
+
+/* Secondary Back Button */
+.btn-back {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    font-weight: 500;
+    font-size: 0.85rem;
+    transition: all 0.15s ease-in-out;
+}
+
+    .btn-back:hover {
+        background-color: #f1f5f9;
+        color: #1e293b;
+        border-color: #cbd5e1;
+    }
+
+/* Text Action Links */
+.action-link,
+.action-edit,
+.action-delete,
+.action-manage,
+.action-save,
+.action-cancel {
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+
+.action-edit,
+.action-manage {
+    color: #4f46e5;
+}
+
+    .action-edit:hover,
+    .action-manage:hover {
+        color: #3730a3;
+    }
+
+.action-delete {
+    color: #f43f5e;
+}
+
+    .action-delete:hover {
+        color: #e11d48;
+    }
+
+.action-save {
+    color: #059669;
+}
+
+    .action-save:hover {
+        color: #047857;
+    }
+
+.action-cancel {
+    color: #94a3b8;
+}
+
+    .action-cancel:hover {
+        color: #64748b;
+    }
+
+/* Soft Pill Button Variants (Save / Cancel) */
+.btn-save-soft {
+    background-color: #f0fdf4;
+    color: #059669;
+    border: 1px solid #bbf7d0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    transition: all 0.15s ease-in-out;
+}
+
+    .btn-save-soft:hover {
+        background-color: #dcfce7;
+        color: #047857;
+        border-color: #86efac;
+    }
+
+.btn-cancel-soft {
+    background-color: #f8fafc;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    transition: all 0.15s ease-in-out;
+}
+
+    .btn-cancel-soft:hover {
+        background-color: #f1f5f9;
+        color: #334155;
+        border-color: #cbd5e1;
+    }
+
+/* ==========================================================================
+   Tables & Lists
+   ========================================================================== */
+.custom-table th,
+.table th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 0.85rem 1rem;
+    background-color: #ffffff;
+}
+
+.custom-table td,
+.table td {
+    font-size: 0.85rem;
+    vertical-align: middle;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #f8fafc;
+    border-top: none;
+}
+
+.custom-table tbody tr:last-child td,
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Form Controls Accent */
+.form-check-input:checked {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+}
+
+/* ==========================================================================
+   Accordions
+   ========================================================================== */
+.custom-accordion .accordion-item {
+    border: 1px solid #eef2f6;
+    border-radius: 8px !important;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+}
+
+.custom-accordion .accordion-button {
+    background-color: #fafbfc;
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: none !important;
+    padding: 0.85rem 1.25rem;
+}
+
+    .custom-accordion .accordion-button:not(.collapsed) {
+        background-color: #f5f3ff;
+        color: #4f46e5;
+    }
+
+/* ==========================================================================
+   Badges (Roles, Keys, Routes)
+   ========================================================================== */
+.role-badge {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* Soft Role Tints */
+.role-admin {
+    background-color: #fdf2f4;
+    color: #c026d3;
+}
+
+.role-hq {
+    background-color: #f0f9ff;
+    color: #0284c7;
+}
+
+.role-swo {
+    background-color: #fffbeb;
+    color: #d97706;
+}
+
+.role-inspector {
+    background-color: #f0fdf4;
+    color: #059669;
+}
+
+.role-user {
+    background-color: #ede9fe;
+    color: #7c3aed;
+}
+
+/* Route & Key Badges */
+.badge-key {
+    background-color: #ede9fe;
+    color: #7c3aed;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+}
+
+.badge-route {
+    background-color: #f1f5f9;
+    color: #475569;
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    display: inline-block;
+}

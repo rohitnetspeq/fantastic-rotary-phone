@@ -1,0 +1,28 @@
+@*
+    Reusable payment box. Include it on any page; it works with or without a workflow:
+
+        @await Html.PartialAsync("_PaymentPanel", new ViewDataDictionary(ViewData)
+        {
+            ["PaymentSubjectId"] = applicationId,           // required: the record paid for
+            ["PaymentPurpose"] = "payment",                 // optional: the fee (default "payment"); one payment per purpose
+            ["PaymentServiceCode"] = "TRADE_LICENCE",       // optional: the account/fee set up in Admin → Payments
+                                                            //           (default: the application's workflow service)
+            ["PaymentLabel"] = "Application fee"            // optional: heading of the box
+        })
+
+    The box (Payments/Panel, loaded with AJAX) shows the fee, whether it is paid and a Pay button; nothing is shown
+    when no fee is set up. After paying, the payer comes back to this page.
+    Script: ~/js/payments/payments.js (include it in the page's Scripts section).
+*@
+@{
+    var panelUrl = Url.Action("Panel", "Payments", new
+    {
+        area = "",
+        applicationId = ViewData["PaymentSubjectId"],
+        purpose = ViewData["PaymentPurpose"] ?? "payment",
+        serviceCode = ViewData["PaymentServiceCode"],
+        label = ViewData["PaymentLabel"],
+        returnTo = Context.Request.Path + Context.Request.QueryString
+    });
+}
+<div class="pay-panel card border-0 shadow-sm mb-3 d-none" data-pay-panel-url="@panelUrl"></div>

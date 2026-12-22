@@ -1,0 +1,144 @@
+@*
+    Documents tab (Masters page): the documents each application type asks for. A rule is a document (always, or when a
+    form expression holds) or "the documents the chosen items name" (a question whose choices come from a master list;
+    each item's extra field "documents" lists them). The form gets one upload per document in its "Document checklist"
+    panel (or a Documents page), shown and required as the rules say. Wired by ~/js/masters/document-rules.js.
+*@
+<div id="drPage">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+            <span class="fw-semibold">Documents asked for</span>
+            <select class="form-select form-select-sm w-auto" id="drService" aria-label="Application type"></select>
+            <div class="ms-auto d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="drPreview" disabled><i class="fa fa-eye me-1"></i>What the form gets</button>
+                <button type="button" class="btn btn-sm btn-primary-purple" id="drAdd" disabled><i class="fa fa-plus me-1"></i>Add rule</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="drRules">
+                <thead class="table-light"><tr><th>Document</th><th>Required</th><th>When</th><th>Active</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody><tr><td colspan="5" class="text-center text-muted py-4">Choose an application type.</td></tr></tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white small text-muted">
+            Mark a panel of the form "Document checklist" (form builder → panel → General) to place the uploads; without one they
+            appear on a Documents page at the end. Conditions are form expressions, e.g. <code>{applicantType} = 'COMP'</code> or
+            <code>{isRenewal} = true</code>.
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="drModal" tabindex="-1" aria-labelledby="drModalTitle" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form class="modal-content" id="drForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="drModalTitle">Document rule</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="drKind">Rule</label>
+                    <select class="form-select" id="drKind">
+                        <option value="document">A document</option>
+                        <option value="items">The documents the chosen items of a master list name</option>
+                    </select>
+                </div>
+                <div class="row g-2 dr-document">
+                    <div class="col-md-4">
+                        <label class="form-label" for="drCode">Code</label>
+                        <input class="form-control font-monospace" id="drCode" maxlength="50" placeholder="gst_certificate" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="drName">Name</label>
+                        <input class="form-control" id="drName" maxlength="200" placeholder="GST registration certificate" />
+                    </div>
+                </div>
+                <div class="row g-2 dr-items d-none">
+                    <div class="col-md-4">
+                        <label class="form-label" for="drQuestion">Question (name)</label>
+                        <input class="form-control font-monospace" id="drQuestion" maxlength="100" placeholder="purposes" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="drList">Its master list (code)</label>
+                        <input class="form-control font-monospace" id="drList" maxlength="100" placeholder="trade-items" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="drAttribute">Items' field</label>
+                        <input class="form-control font-monospace" id="drAttribute" maxlength="100" placeholder="documents" />
+                    </div>
+                    <div class="col-12 form-text">
+                        Each item's extra fields (Master Lists) list its documents: <code>"documents": [{ "code": "fssai", "name": "FSSAI licence", "required": true }]</code>.
+                        Their yes/no fields become <code>{question_field}</code> for the form's conditions.
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <label class="form-label" for="drDescription">Help text <span class="text-muted">(optional)</span></label>
+                    <input class="form-control" id="drDescription" maxlength="500" placeholder="Self-attested copy" />
+                </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-md-7">
+                        <label class="form-label" for="drTemplatePath">Format to download <span class="text-muted">(optional: a file uploaded here, or an https link)</span></label>
+                        <div class="input-group">
+                            <input class="form-control font-monospace" id="drTemplatePath" maxlength="500" placeholder="https://… or upload a file" />
+                            <label class="btn btn-outline-secondary mb-0" for="drTemplateFile" title="Upload the format"><i class="fa fa-upload"></i></label>
+                        </div>
+                        <input type="file" class="d-none" id="drTemplateFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt" />
+                        <div class="form-text">E.g. the prescribed Form VI: the applicant downloads it, fills it in and uploads it.</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="drTemplateName">Link text</label>
+                        <input class="form-control" id="drTemplateName" maxlength="200" placeholder="Download Form VI" />
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <label class="form-label" for="drCondition">Only when <span class="text-muted">(optional form expression)</span></label>
+                    <input class="form-control font-monospace" id="drCondition" maxlength="1000" placeholder="{applicantType} = 'COMP'" />
+                </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-md-4">
+                        <div class="form-check mt-4">
+                            <input class="form-check-input" type="checkbox" id="drRequired" checked />
+                            <label class="form-check-label" for="drRequired">Mandatory</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="drOrder">Order</label>
+                        <input class="form-control" id="drOrder" type="number" min="0" value="0" />
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check mt-4">
+                            <input class="form-check-input" type="checkbox" id="drActive" checked />
+                            <label class="form-check-label" for="drActive">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-danger small py-2 mt-3 d-none" id="drError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary-purple">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="drPreviewModal" tabindex="-1" aria-labelledby="drPreviewTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="drPreviewTitle">What the form gets</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="fw-semibold mb-1">Upload questions</div>
+                <pre class="small bg-light p-2 border rounded" id="drPreviewQuestions"></pre>
+                <div class="fw-semibold mb-1">Calculated values</div>
+                <pre class="small bg-light p-2 border rounded" id="drPreviewValues"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (window.DocumentRules) { window.DocumentRules.init(); }
+</script>

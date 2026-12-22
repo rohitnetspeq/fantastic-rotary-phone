@@ -1,0 +1,119 @@
+@model ATOGRegistration.Shared.Models.PaginatedResult<ATOGRegistration.Application.DTOs.EmployeeListItemDto>
+
+<div id="DataGrid">
+    @if (Model.Items.Count() > 0)
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-condensed table-bordered">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="vertical-align:middle">
+                            
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            Employee Name
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            Designation
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            Address
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            Mobile No
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            Email
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            Status
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            ID File
+                        </th>
+                        <th class="text-center" style="vertical-align:middle">
+                            Action
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-center">
+                                <img src="@item.EmployeePhoto" alt="Photo" class="list-photo rounded-circle"/>
+                            </td>
+                            <td class="text-center align-middle">
+                                @Html.DisplayFor(modelItem => item.EmployeeName)
+                            </td>
+                            <td class="text-center align-middle">
+                                @Html.DisplayFor(modelItem => item.DesignationName)
+                            </td>
+                            <td class="text-center align-middle">
+                                @item.EmployeeAddress
+                            </td>
+                            <td class="text-center align-middle">
+                                @item.EmployeeContact
+                            </td>
+                            <td class="text-center align-middle">
+                                @item.EmployeeEmail
+                            </td>
+                            <td class="text-center align-middle">
+                                @item.EmpStatus
+                            </td>
+                            <td class="text-center align-middle">
+                                @if (!string.IsNullOrEmpty(item.EmployeeFile))
+                                {
+                                    <a href="/employee/downloadfile?path=@item.EmployeeFile" class="preview-file">View File</a>
+                                }
+                                else
+                                {
+                                    <span>NA</span>
+                                }
+                            </td>
+                            <td class="align-middle text-center align-middle" style="width:140px;">
+                                <form action="/employee/delete" method="post" data-sks-ajax="true" data-sks-target="#DataGrid">
+                                    @Html.AntiForgeryToken()
+                                    @Html.Hidden("id", item.EmployeeID)
+                                    <a href="/employee/profile/@item.EmployeeID" class="text-info small" data-toggle="tooltip" data-placement="bottom" title="Profile">
+                                        <i class="fa fa-image-portrait"></i> Profile
+                                    </a>
+                                    <br />
+                                    <a href="/employee/edit/@item.EmployeeID" class="text-default small" data-toggle="tooltip" data-placement="bottom" title="Edit">
+                                        <i class="fa fa-pencil"></i> Edit
+                                    </a>
+                                    <br />
+                                    <a href="@Url.Action("delete", "employee", new { Area = "", id = item.EmployeeID })" class="text-danger ml-2 delete small" data-toggle="tooltip" data-placement="bottom" title="Delete" data-record="@item.EmployeeName">
+                                        <i class="fa fa-trash-can"></i> Delete
+                                    </a>
+                                </form>
+
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="ns-grid-pager" data-sks-target="#DataGrid">
+            <div class="row">
+                <div class="d-none d-sm-block col-md-3 col-sm-3">
+                    @Model.TotalCount &nbsp;Record(s)
+                </div>
+                <div class="col-md-9 col-sm-9 ns-pagination text-right" data-sks-target="#DataGrid" data-sks-actionlink="/employee/index">
+                    @Html.PageLinks(Model, x => Url.Action("index", "employee", new { Area = "", PageNo = x, PageSize = Model.PageSize }))
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center">
+            <img src="~/img/no_record.png" /><br />
+            <span class="text-muted pt-2">No records available or your searched record in not available..</span>
+        </div>
+    }
+</div>
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>
