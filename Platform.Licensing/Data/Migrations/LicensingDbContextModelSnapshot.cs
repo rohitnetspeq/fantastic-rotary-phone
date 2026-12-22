@@ -296,6 +296,9 @@ namespace Platform.Licensing.Data.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<bool>("IsExternalRenewal")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsImported")
                         .HasColumnType("bit");
 
@@ -490,6 +493,10 @@ namespace Platform.Licensing.Data.Migrations
                         .HasDefaultValue((byte)2);
 
                     b.Property<string>("ExistingNumberField")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ExternalRenewalEvidenceField")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 

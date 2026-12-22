@@ -435,6 +435,11 @@
                         <input class="form-control font-monospace" id="licExisting" maxlength="100" placeholder="oldLicenceNumber" />
                         <div class="form-text">The form question where the applicant enters the number of a licence issued before (in the old system or here).</div>
                     </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="licExternalRenewalEvidence">External renewal evidence question <span class="text-muted">(optional)</span></label>
+                        <input class="form-control font-monospace" id="licExternalRenewalEvidence" maxlength="100" placeholder="existingCertificate" />
+                        <div class="form-text">Name of the file question for a certificate issued outside the system. An issued licence with this evidence and no recorded predecessor is shown as Renewed after the application finishes approved. The new licence stays active. Leave empty to disable.</div>
+                    </div>
                     <div class="col-md-6 lic-earlier">
                         <div class="form-check mt-4">
                             <input class="form-check-input" type="checkbox" id="licEarlierMustMatch" />

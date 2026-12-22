@@ -16,6 +16,9 @@ namespace Platform.Application.DTOs
         public bool IsApproved { get; set; }
         public bool IsFinished { get; set; }
 
+        /// <summary>The workflow ended with an approved or completed outcome, not rejection, withdrawal or cancellation.</summary>
+        public bool IsSuccessfullyFinished { get; set; }
+
         /// <summary>The current user has a task on this application (assigned to them, or waiting in a pool they belong to).</summary>
         public bool NeedsMyAction { get; set; }
         public Guid? TaskId { get; set; }

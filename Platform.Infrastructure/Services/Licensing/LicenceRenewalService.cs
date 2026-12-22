@@ -205,6 +205,7 @@ namespace Platform.Infrastructure.Services.Licensing
             foreach (var licence in page.Items.Where(l => applicationIds.Contains(l.SubjectId)))
             {
                 var info = ToInfo(licence, userId, isRenewalApplication: false, paymentOnly.Contains(licence.ServiceCode));
+                info.IsExternalRenewal = licence.IsExternalRenewal;
                 info.CanAmend = CanAmend(licence, userId, bySettings.GetValueOrDefault(licence.ServiceCode));
                 info.CanExtend = CanExtend(licence, userId, bySettings.GetValueOrDefault(licence.ServiceCode));
                 result[licence.SubjectId] = info;

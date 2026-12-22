@@ -45,6 +45,7 @@ namespace Platform.Licensing.Data
             entity.Property(x => x.AmendmentFields).HasMaxLength(2000);
             entity.Property(x => x.AmendmentTypeField).HasMaxLength(100);
             entity.Property(x => x.ExistingNumberField).HasMaxLength(100);
+            entity.Property(x => x.ExternalRenewalEvidenceField).HasMaxLength(100);
             entity.Property(x => x.RenewalNumbering).HasDefaultValue(LicenceNumbering.New);
             entity.Property(x => x.EarlierNumbering).HasDefaultValue(LicenceNumbering.Keep);
             entity.Property(x => x.MigratedNumbering).HasDefaultValue(LicenceNumbering.Keep);
