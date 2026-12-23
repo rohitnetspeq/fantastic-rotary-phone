@@ -42,6 +42,26 @@ namespace ATOGRegistration.Api.Controllers.Workflow
                 : BadRequest(ApiResponseDto<RenderedPrintTemplateDto>.Error(result.Message ?? "The print template could not be filled in."));
         }
 
+        /// <summary>The print dialog's preview of a template not saved yet, filled in with a sample application's names.</summary>
+        [HttpPost("print/preview")]
+        public async Task<IActionResult> PreviewPrint([FromBody] PreviewPrintTemplateDto request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ApiResponseDto<RenderedPrintTemplateDto>.Error("Write the template first."));
+
+            var result = await _reportForms.PreviewPrintTemplateAsync(request);
+            return result.IsSuccess
+                ? Ok(ApiResponseDto<RenderedPrintTemplateDto>.Ok(result.Data!))
+                : BadRequest(ApiResponseDto<RenderedPrintTemplateDto>.Error(result.Message ?? "The template could not be shown."));
+        }
+
+        /// <summary>The application a preview is filled in with, by its number (or id).</summary>
+        [HttpGet("print/application")]
+        public async Task<IActionResult> FindApplication(string number) =>
+            await _reportForms.FindApplicationAsync(number) is { } id
+                ? Ok(ApiResponseDto<string>.Ok(id))
+                : NotFound(ApiResponseDto<string>.Error($"There is no application {number?.Trim()}."));
+
         [HttpPost("save")]
         public async Task<IActionResult> Save([FromBody] SaveReportFormDto request)
         {

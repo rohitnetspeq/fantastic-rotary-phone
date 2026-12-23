@@ -72,9 +72,26 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             if (print.Layout != PrintLayouts.Template || string.IsNullOrWhiteSpace(print.TemplateHtml))
                 return Result<RenderedPrintTemplateDto>.Fail("The form does not print with a template.");
 
+            return Render(print.TemplateHtml, print.TemplateCss, request.Model);
+        }
+
+        public Task<Result<RenderedPrintTemplateDto>> PreviewPrintTemplateAsync(PreviewPrintTemplateDto request) =>
+            Task.FromResult(string.IsNullOrWhiteSpace(request.TemplateHtml)
+                ? Result<RenderedPrintTemplateDto>.Fail("Write the template first.")
+                : Render(request.TemplateHtml, request.TemplateCss, request.Model));
+
+        public async Task<string?> FindApplicationAsync(string number)
+        {
+            number = (number ?? string.Empty).Trim();
+            return number.Length == 0 ? null : await _context.utblFormBuilderApplications.AsNoTracking()
+                .Where(a => a.ApplicationNumber == number || a.Id == number).Select(a => a.Id).FirstOrDefaultAsync();
+        }
+
+        private static Result<RenderedPrintTemplateDto> Render(string templateHtml, string? templateCss, System.Text.Json.Nodes.JsonObject model)
+        {
             try
             {
-                var rendered = DocumentTemplateEngine.Parse(print.TemplateHtml).Render(request.Model);
+                var rendered = DocumentTemplateEngine.Parse(templateHtml).Render(model);
                 // Images: only data addresses the model already holds (drawn signatures, the logo); stored files are not
                 // read here, since the model comes from the caller
                 var html = rendered.Html.Replace(RenderedTemplate.ImagePlaceholder(-1), NoImage, StringComparison.Ordinal);
@@ -84,7 +101,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                     html = html.Replace(RenderedTemplate.ImagePlaceholder(i),
                         path.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase) ? path : NoImage, StringComparison.Ordinal);
                 }
-                return Result<RenderedPrintTemplateDto>.Succeed(new RenderedPrintTemplateDto { Html = html, Css = print.TemplateCss });
+                return Result<RenderedPrintTemplateDto>.Succeed(new RenderedPrintTemplateDto { Html = html, Css = templateCss });
             }
             catch (DocumentTemplateException ex)
             {

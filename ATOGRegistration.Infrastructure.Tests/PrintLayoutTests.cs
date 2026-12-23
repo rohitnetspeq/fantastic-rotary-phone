@@ -139,6 +139,39 @@ namespace ATOGRegistration.Infrastructure.Tests
             Assert.False(rendered.IsSuccess);
         }
 
+        [Fact]
+        public async Task Preview_fills_in_the_unsaved_template_with_other_forms()
+        {
+            var model = new JsonObject
+            {
+                ["answers"] = new JsonObject { ["remarks"] = "Site is fine" },
+                ["forms"] = new JsonObject { ["trade_licence"] = new JsonObject { ["answers"] = new JsonObject { ["shop_name"] = "Ram Stores" } } },
+                ["applicationForm"] = new JsonObject { ["answers"] = new JsonObject { ["shop_name"] = "Ram Stores" } }
+            };
+
+            var rendered = await _service.PreviewPrintTemplateAsync(new PreviewPrintTemplateDto
+            {
+                TemplateHtml = "<p>{{ forms.trade_licence.answers.shop_name }} / {{ applicationForm.answers.shop_name }}: {{ answers.remarks }}"
+                    + "{% if forms.site_inspection %} (inspected){% endif %}</p>",
+                Model = model
+            });
+
+            Assert.Equal("<p>Ram Stores / Ram Stores: Site is fine</p>", rendered.Data!.Html);
+            Assert.False((await _service.PreviewPrintTemplateAsync(new PreviewPrintTemplateDto { TemplateHtml = "{% if %}", Model = model })).IsSuccess);
+        }
+
+        [Fact]
+        public async Task A_preview_application_is_found_by_number_or_id()
+        {
+            var application = new utblFormBuilderApplication { ApplicationNumber = "TL/2026/0007", ApplicationType = "Trade licence" };
+            _db.utblFormBuilderApplications.Add(application);
+            await _db.SaveChangesAsync();
+
+            Assert.Equal(application.Id, await _service.FindApplicationAsync(" TL/2026/0007 "));
+            Assert.Equal(application.Id, await _service.FindApplicationAsync(application.Id));
+            Assert.Null(await _service.FindApplicationAsync("TL/2026/9999"));
+        }
+
         private sealed class NoServices : IWorkflowServiceCatalog
         {
             public Task<IReadOnlyList<ServiceDto>> ListAsync(CancellationToken cancellationToken = default) =>

@@ -310,6 +310,7 @@ namespace ATOGRegistration.Web.Controllers
 
             var model = await builder.BuildAsync(form.Name, form.SchemaJson, form.DataJson, form.Print);
             model.FormId = form.FormDefinitionId;
+            model.SubjectId = applicationId;
             model.PdfUrl = Url.Action(nameof(PrintSubmission), new { id, applicationId, pdf = true });
             // Always known to a template (application.number…); the standard layout shows them when set to
             var details = new List<(string Label, string? Value, string Key)>

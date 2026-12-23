@@ -43,9 +43,44 @@ namespace ATOGRegistration.Web.Models.PrintedForms
         public string SchemaJson { get; set; } = "{}";
         public string? DataJson { get; set; }
 
+        /// <summary>The application printed from (a template names its other forms); null: none.</summary>
+        public string? SubjectId { get; set; }
+
+        /// <summary>
+        /// The application's forms a template may name (forms.&lt;form&gt;): read when the form prints with a template;
+        /// already set (e.g. a preview), they are used as they are.
+        /// </summary>
+        public List<PrintedOtherForm>? Forms { get; set; }
+
         /// <summary>Template layout: the filled-in template, made safe (null: the standard layout).</summary>
         public string? TemplateHtml { get; set; }
         public string? TemplateCss { get; set; }
+    }
+
+    /// <summary>
+    /// One form of the application for a template (forms.&lt;form&gt;): an applicant's form, or the latest saved copy of a
+    /// report form; <see cref="Sections"/> hold every question, answered or not.
+    /// </summary>
+    public class PrintedOtherForm
+    {
+        public string FormId { get; set; } = string.Empty;
+
+        /// <summary>The form's own name (its key in templates).</summary>
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>As the application or the step shows it.</summary>
+        public string Title { get; set; } = string.Empty;
+
+        public bool IsReport { get; set; }
+
+        /// <summary>The applicant's main form (applicationForm).</summary>
+        public bool IsMainApplicationForm { get; set; }
+
+        public List<PrintedSection> Sections { get; set; } = new();
+        public string SchemaJson { get; set; } = "{}";
+        public string? DataJson { get; set; }
+        public string? SavedBy { get; set; }
+        public DateTime? SavedOn { get; set; }
     }
 
     /// <param name="Key">The name templates use for it under <c>application</c> (number, service, applicant…).</param>

@@ -485,6 +485,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             {
                 FormId = formId,
                 Title = string.IsNullOrWhiteSpace(title) ? schema.Name : title,
+                FormName = schema.Name,
                 SchemaJson = schema.SchemaJson,
                 DataJson = dataJson,
                 Print = print.ForViewer(_viewerIsApplicant)

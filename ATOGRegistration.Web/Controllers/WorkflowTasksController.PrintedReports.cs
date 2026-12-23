@@ -40,32 +40,15 @@ namespace ATOGRegistration.Web.Controllers
             model.SavedBy = entry!.ActorName;
             model.SavedOn = entry.PerformedOn;
             model.FormId = report.FormId;
+            model.SubjectId = subjectId;
             model.PdfUrl = Url.Action(nameof(ReportPdf), new { subjectId, entryId });
             // Always known to a template (application.number…); the standard layout shows them when set to
-            model.Details = await ApplicationDetailsAsync(subjectId, entry.Label);
+            model.Details = await builder.ApplicationDetailsAsync(subjectId, entry.Label);
             await builder.ApplyLayoutAsync(model);
             return await result(model);
         }
 
         private Task<IActionResult> ReportAsync(string subjectId, long entryId, IPrintedFormBuilder builder, Func<PrintedFormModel, IActionResult> result) =>
             ReportAsync(subjectId, entryId, builder, model => Task.FromResult(result(model)));
-
-        /// <summary>Application number, service and submission date; none when the application cannot be read.</summary>
-        private async Task<List<PrintedDetail>> ApplicationDetailsAsync(string subjectId, string? savedWith)
-        {
-            var details = new List<PrintedDetail>();
-            var application = await _httpService.GetAsync<ApiResponseDto<ApplicationDto>>($"api/applications/getapplicationById/{Uri.EscapeDataString(subjectId)}");
-            if (application is { Success: true, Data: not null })
-            {
-                var a = application.Data;
-                details.Add(new PrintedDetail("Application no.", a.ApplicationNumber, "number"));
-                details.Add(new PrintedDetail("Service", a.ApplicationType, "service"));
-                if ((a.SubmittedOn ?? a.SubmittedDate) is { } submitted)
-                    details.Add(new PrintedDetail("Submitted on", submitted.ToLocalTime().ToString("dd/MM/yyyy"), "submittedOn"));
-            }
-            if (!string.IsNullOrWhiteSpace(savedWith))
-                details.Add(new PrintedDetail("Saved with", savedWith!, "savedWith"));
-            return details;
-        }
     }
 }
