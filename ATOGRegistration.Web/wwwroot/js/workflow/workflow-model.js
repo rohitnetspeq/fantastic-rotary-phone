@@ -102,7 +102,7 @@
         return (p.to && p.to.length) ? p.to : [p.recipients || 'applicant'];
     }
 
-    const NOTIFY_SHORT = { applicant: 'applicant', actor: 'officer who acted', nextOfficer: 'next officer', stepOfficer: 'earlier step’s officer' };
+    const NOTIFY_SHORT = { applicant: 'applicant', actor: 'officer who acted', nextOfficer: 'next officer', stepOfficer: 'earlier step’s officer', previousOfficer: 'officer who had it' };
 
     function outputs(node) {
         const p = params(node);
@@ -200,9 +200,11 @@
                 + ((p.actions || []).length ? ' · may end early' : '');
             case 'waitForEvent': return 'Waits for: ' + (p.label || p.eventKey || 'event') + (p.eventKey ? ' (' + p.eventKey + ')' : '');
             case 'condition': return (p.cases || []).length + ' case(s) + otherwise';
-            case 'notify': return 'Notify ' + notifyRecipients(p).map(function (r) {
-                return r === 'role' ? (p.roles || []).join(', ') || 'role' : r === 'user' ? p.userName || 'a user' : NOTIFY_SHORT[r] || r;
-            }).join(', ');
+            case 'notify': return 'Notify ' + [p].concat(p.messages || []).map(function (m, i) {
+                return (i === 0 ? notifyRecipients(m) : m.to || []).map(function (r) {
+                    return r === 'role' ? (m.roles || []).join(', ') || 'role' : r === 'user' ? m.userName || 'a user' : NOTIFY_SHORT[r] || r;
+                }).join(', ');
+            }).filter(Boolean).join(' · ');
             case 'updateFields': return 'Sets ' + ((p.setFields || []).map(function (f) { return f.field; }).filter(Boolean).join(', ') || 'fields');
             case 'end': return 'Outcome: ' + (p.outcome || 'Completed');
             default: return node.type;

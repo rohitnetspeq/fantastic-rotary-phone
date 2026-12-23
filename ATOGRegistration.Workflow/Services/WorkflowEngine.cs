@@ -337,6 +337,10 @@ namespace ATOGRegistration.Workflow.Services
                 if (ActionKinds.HasSideOutput(action.Kind) && action.Kind != ActionKinds.Jurisdiction)
                     await RunSideEffectsAsync(run, node.Id, action.Key, cancellationToken);
 
+                // The workflow's own notifications on this kind of button at any step (every return, transfer, pull…)
+                RaiseEvent(run, WorkflowEvents.OfActionKind(action.Kind), node.Id, action.Label, request.Remarks,
+                    action.Kind is ActionKinds.Transfer or ActionKinds.Sender or ActionKinds.Release ? actor.UserId : null);
+
                 // For the host's own code (IWorkflowEventHandler), saved with the action
                 EnqueueActionTaken(run, task, node, action, request.Remarks);
 
@@ -433,12 +437,16 @@ namespace ATOGRegistration.Workflow.Services
                     throw new WorkflowException(WorkflowErrorCode.Forbidden, "Only the applicant can withdraw this application.");
 
                 var run = await LoadRunAsync(instance, actor, cancellationToken);
+                // The officer who had it is told when the workflow's notifications say so ("the officer who had it before")
+                var officerTask = await WorkflowReassign.FindTaskAsync(_db.utblWfTasks, instance.Id, cancellationToken);
                 await CancelOpenTasksAsync(instance.Id, cancellationToken);
 
                 instance.Status = WfStatus.Withdrawn;
                 instance.CompletedOn = DateTime.UtcNow;
                 instance.CurrentNodeName = "Withdrawn";
                 AddAudit(run, AuditEvents.Withdrawn, null, instance.CurrentNodeId, null, null, "Withdrawn", request.Remarks, WfActorType.Applicant);
+                RaiseEvent(run, WorkflowEvents.Withdrawn, instance.CurrentNodeId, "Withdrawn", request.Remarks,
+                    officerTask == null ? null : WorkflowReassign.HolderOf(officerTask));
 
                 return await FinishAsync(run, cancellationToken);
             });
@@ -561,6 +569,7 @@ namespace ATOGRegistration.Workflow.Services
                 run.ActionKey = ActionKinds.Recall;
                 run.Remarks = request.Remarks;
                 AddAudit(run, AuditEvents.Recalled, applicantTask, applicantTask.NodeId, target.NodeId, ActionKinds.Recall, "Taken back from the applicant", request.Remarks);
+                RaiseEvent(run, WorkflowEvents.Recalled, target.NodeId, "Taken back from the applicant", request.Remarks);
                 await _subjects.SetEditableFieldsAsync(instance.SubjectId, Array.Empty<string>(), cancellationToken);
 
                 await AdvanceAsync(run, target.NodeId, target.UserId, cancellationToken);
@@ -605,8 +614,9 @@ namespace ATOGRegistration.Workflow.Services
                 var remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
                 run.ActionKey = ActionKinds.Reassign;
                 run.Remarks = remarks;
-                AddAudit(run, AuditEvents.Reassigned, task, node.Id, node.Id, ActionKinds.Reassign,
-                    from == null ? $"Reassigned to {to}" : $"Reassigned from {from} to {to}", remarks);
+                var label = from == null ? $"Reassigned to {to}" : $"Reassigned from {from} to {to}";
+                AddAudit(run, AuditEvents.Reassigned, task, node.Id, node.Id, ActionKinds.Reassign, label, remarks);
+                RaiseEvent(run, WorkflowEvents.Reassigned, node.Id, label, remarks, current);
                 EnqueueTaskCreated(run, task);
 
                 return await FinishAsync(run, cancellationToken);
@@ -680,8 +690,9 @@ namespace ATOGRegistration.Workflow.Services
                 var remarks = request.Remarks.Trim();
                 run.ActionKey = ActionKinds.TakeBack;
                 run.Remarks = remarks;
-                AddAudit(run, AuditEvents.TakenBack, task, node.Id, target.Id, ActionKinds.TakeBack,
-                    from == null ? $"Taken back to {target.Name}" : $"Taken back from {from} to {target.Name}", remarks);
+                var label = from == null ? $"Taken back to {target.Name}" : $"Taken back from {from} to {target.Name}";
+                AddAudit(run, AuditEvents.TakenBack, task, node.Id, target.Id, ActionKinds.TakeBack, label, remarks);
+                RaiseEvent(run, WorkflowEvents.TakenBack, node.Id, label, remarks, holder);
 
                 // The supervisor has it at their step (eligible there: checked above)
                 await AdvanceAsync(run, target.Id, actor.UserId, cancellationToken);

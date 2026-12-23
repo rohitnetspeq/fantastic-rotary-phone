@@ -19,6 +19,9 @@ namespace ATOGRegistration.Workflow.Interfaces
         string? ActionLabel => null;
         string? Remarks => null;
 
+        /// <summary>For a workflow notification on an event: the officer who had the application before (reassigned, taken back…).</summary>
+        string? PreviousOfficerId => null;
+
         /// <summary>Officer who should get the task back when re-entering a step through a return.</summary>
         string? PreferredAssigneeId { get; }
 

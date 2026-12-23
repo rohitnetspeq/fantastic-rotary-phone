@@ -2769,95 +2769,50 @@
 
         notify: function (ctx, $body) {
             const p = ctx.node.params;
-            const to = M.notifyRecipients(p);
-            const write = function (mutate, rerender) {
-                ctx.update(function (node) {
-                    const params = node.params;
-                    // The older single choice becomes the list
-                    if (!params.to || !params.to.length) { params.to = M.notifyRecipients(params).slice(); }
-                    delete params.recipients;
-                    mutate(params);
-                }, rerender ? { rerender: true } : undefined);
-            };
+            const extra = p.messages || [];
             $body.append(nameField(ctx));
-            $body.append(group('Send to', checkList([
-                { value: 'applicant', text: 'The applicant' },
-                { value: 'actor', text: 'The officer who took the action (e.g. who forwarded it)' },
-                { value: 'nextOfficer', text: 'The next officer (the one picked or assigned at the step after this; else that step\u2019s officers)' },
-                { value: 'stepOfficer', text: 'The officer of an earlier step' },
-                { value: 'role', text: 'Users with role(s)' },
-                { value: 'user', text: 'A specific user' }
-            ], to, function (values) {
-                write(function (params) {
-                    params.to = values;
-                    if (values.indexOf('role') < 0) { delete params.roles; delete params.permission; delete params.jurisdictionLevel; delete params.jurisdictionLevelName; delete params.zoneLevel; }
-                    if (values.indexOf('user') < 0) { delete params.userId; delete params.userName; }
-                    if (values.indexOf('stepOfficer') < 0) { delete params.stepNodeId; }
-                    if (values.indexOf('applicant') < 0) {
-                        delete params.applicantMobileField; delete params.applicantEmailField; delete params.applicantNameField; delete params.applicantContact;
-                    }
-                }, true);
-            }), 'Tick any number. Officer to officer: e.g. "the officer who took the action" and "the next officer". '
-                + 'Nobody is told twice, and the officer who acted only when ticked.', 'notifyTo'));
-
-            if (to.indexOf('applicant') >= 0) {
-                $body.append(group('Applicant’s contact', applicantContactEditor(ctx, p, write),
-                    'For forms filled on behalf of a citizen (VLE, officer): the questions holding the applicant’s mobile and email are texted '
-                    + 'and emailed. None chosen: the contact of the account that filed the application. The Sikkim GO app message goes to that account.'));
+            if (extra.length) {
+                $body.append($('<p class="wf-empty"></p>').text('Each message goes to its own people, by its own channels, with its own texts and DLT template.'));
             }
-            if (to.indexOf('stepOfficer') >= 0) {
-                const steps = ctx.nodes().filter(function (n) { return n.type === 'review' || n.type === 'generateDocument'; });
-                $body.append(group('Earlier step', selectInput([{ value: '', text: 'Choose the step\u2026' }].concat(steps.map(function (n) {
-                    return { value: n.id, text: n.name };
-                })), p.stepNodeId || '', function (value) {
-                    write(function (params) { params.stepNodeId = value || undefined; });
-                }), 'The officer who last acted at that step on this application (else who has it there now).'));
-            }
-            if (to.indexOf('role') >= 0) {
-                $body.append(group('Roles', rolesList(ctx, p.roles, function (roles) {
-                    write(function (params) { params.roles = roles; });
-                })));
-                $body.append(group('Also require permission (optional)', permissionSelect(ctx, p.permission, function (value) {
-                    write(function (params) { params.permission = value || undefined; });
-                })));
-                $body.append(group('Jurisdiction', jurisdictionSelect(ctx, p, function (mutate) { write(mutate); }),
-                    'Only users covering the application at this level, e.g. the District officers of the application\u2019s district. None: everyone with the role.'));
-            }
-            if (to.indexOf('user') >= 0) {
-                $body.append(group('User', userPicker(ctx, p, function (mutate, rerender) { write(mutate, rerender); })));
-            }
-            const channels = p.channels || [];
-            $body.append(group('Send by', checkList([
-                { value: 'email', text: 'Email' },
-                { value: 'sms', text: 'SMS' },
-                { value: 'app', text: 'Sikkim GO app and portal' }
-            ], channels, function (values) {
-                write(function (params) {
-                    if (values.length) { params.channels = values; } else { delete params.channels; }
-                    if (values.length && values.indexOf('sms') < 0) { delete params.smsText; delete params.smsTemplateId; }
-                }, true);
-            }), 'None ticked: every channel that is switched on for the site. A ticked channel still needs switching on there (email, SMS gateway, Sikkim GO).', 'notifyChannels'));
-
-            const fillIns = '{number}, {service}, {applicant}, {name} (the person told), {actor} (who acted), {action} (the button), '
-                + '{remarks}, {date}, {link}, {appointment.date}, {appointment.time}, {appointment.title}, {appointment.officer}, '
-                + 'and any answer or report value, e.g. {data.plotNo} or {reports.<form id>.visitDate}.';
-            const emailOrApp = !channels.length || channels.indexOf('email') >= 0 || channels.indexOf('app') >= 0;
-            if (emailOrApp) {
-                $body.append(group('Subject', textInput(p.subject, function (value) { ctx.update(function (node) { node.params.subject = value; }); })));
-                $body.append(group('Message', textInput(p.message, function (value) {
-                    ctx.update(function (node) { node.params.message = value; });
-                }, { multiline: true }), 'The email and Sikkim GO message. Fill-ins: ' + fillIns));
-            }
-            if (!channels.length || channels.indexOf('sms') >= 0) {
-                $body.append(group('SMS text (DLT)', textInput(p.smsText, function (value) {
-                    ctx.update(function (node) { node.params.smsText = value || undefined; });
-                }, { multiline: true, placeholder: 'e.g. Dear Applicant, your application {number} is {action}. Reason: {remarks}. Govt of Sikkim' }),
-                'Word for word as registered on DLT, with the same fill-ins where the template has its variables (each is cut to 30 characters). '
-                + 'Empty: the site’s SMS text for Notify steps, if any. A {link} must be whitelisted on DLT.', 'notifySms'));
-                $body.append(group('DLT template id', textInput(p.smsTemplateId, function (value) {
-                    ctx.update(function (node) { node.params.smsTemplateId = value || undefined; });
-                }), 'The template id DLT gave this text.'));
-            }
+            const messages = [p].concat(extra);
+            messages.forEach(function (m, index) {
+                // The first message is the step's own settings; the others are params.messages
+                const write = function (mutate, rerender) {
+                    ctx.update(function (node) {
+                        const params = node.params;
+                        if (index === 0) {
+                            // The older single choice becomes the list
+                            if (!params.to || !params.to.length) { params.to = M.notifyRecipients(params).slice(); }
+                            delete params.recipients;
+                            mutate(params);
+                        } else {
+                            mutate(params.messages[index - 1]);
+                        }
+                    }, rerender ? { rerender: true } : undefined);
+                };
+                const $editor = notifyMessageEditor(ctx, m, write, { first: index === 0 });
+                if (messages.length === 1) {
+                    $body.append($editor);
+                    return;
+                }
+                const $section = $('<div class="wf-section"></div>').append(sectionTitle('Message ' + (index + 1)));
+                if (index > 0) {
+                    $section.append(button('<i class="fa fa-trash"></i> Remove this message', 'btn-link text-danger p-0 mb-2', function () {
+                        ctx.update(function (node) {
+                            node.params.messages.splice(index - 1, 1);
+                            if (!node.params.messages.length) { delete node.params.messages; }
+                        }, { rerender: true });
+                    }));
+                }
+                $body.append($section.append($editor));
+            });
+            $body.append(button('<i class="fa fa-plus"></i> Add a message (other people, another DLT template)', 'btn-outline-secondary mt-1', function () {
+                ctx.update(function (node) {
+                    node.params.messages = (node.params.messages || []).concat([{ to: [] }]);
+                }, { rerender: true });
+            }));
+            $body.append($('<div class="form-text"></div>').text('E.g. message 1 to the applicant with the applicant’s DLT template, message 2 to the earlier '
+                + 'and next officers with the officers’ template.'));
         },
 
         end: function (ctx, $body) {
@@ -2891,6 +2846,202 @@
         }
     };
 
+    const NOTIFY_FILL_INS = '{number}, {service}, {applicant}, {name} (the person told), {actor} (who acted), {action} (the button), '
+        + '{remarks}, {date}, {link}, {appointment.date}, {appointment.time}, {appointment.title}, {appointment.officer}, '
+        + 'and any answer or report value, e.g. {data.plotNo} or {reports.<form id>.visitDate}.';
+
+    /**
+     * One message of a Notify step or of a workflow notification: who is told, how, and what it says (its own SMS text
+     * and DLT template). write(mutate, rerender) changes the message. options.first: the step's own message (older
+     * single recipient choice); options.events: a workflow notification on events (who had it before, who has it now).
+     */
+    function notifyMessageEditor(ctx, m, write, options) {
+        options = options || {};
+        const $wrap = $('<div></div>');
+        const to = options.first ? M.notifyRecipients(m) : (m.to || []);
+        const recipients = options.events
+            ? [
+                { value: 'applicant', text: 'The applicant' },
+                { value: 'actor', text: 'The person who did it (the officer, supervisor or applicant)' },
+                { value: 'nextOfficer', text: 'The officer who has it now (e.g. it was reassigned, transferred or taken back to)' },
+                { value: 'previousOfficer', text: 'The officer who had it before (reassigned or taken back from; who transferred or sent it back; on withdrawal, who had it)' },
+                { value: 'stepOfficer', text: 'The officer of a step' },
+                { value: 'role', text: 'Users with role(s)' },
+                { value: 'user', text: 'A specific user' }
+            ]
+            : [
+                { value: 'applicant', text: 'The applicant' },
+                { value: 'actor', text: 'The officer who took the action (e.g. who forwarded it)' },
+                { value: 'nextOfficer', text: 'The next officer (the one picked or assigned at the step after this; else that step’s officers)' },
+                { value: 'stepOfficer', text: 'The officer of an earlier step' },
+                { value: 'role', text: 'Users with role(s)' },
+                { value: 'user', text: 'A specific user' }
+            ];
+        $wrap.append(group('Send to', checkList(recipients, to, function (values) {
+            write(function (msg) {
+                msg.to = values;
+                if (values.indexOf('role') < 0) { delete msg.roles; delete msg.permission; delete msg.jurisdictionLevel; delete msg.jurisdictionLevelName; delete msg.zoneLevel; }
+                if (values.indexOf('user') < 0) { delete msg.userId; delete msg.userName; }
+                if (values.indexOf('stepOfficer') < 0) { delete msg.stepNodeId; }
+                if (values.indexOf('applicant') < 0) {
+                    delete msg.applicantMobileField; delete msg.applicantEmailField; delete msg.applicantNameField; delete msg.applicantContact;
+                }
+            }, true);
+        }), 'Tick any number. Officer to officer: e.g. "the officer who took the action" and "the next officer". '
+            + 'Nobody is told twice by one message, and the person who acted only when ticked. People needing another text or DLT template: add a message.', 'notifyTo'));
+
+        if (to.indexOf('applicant') >= 0) {
+            $wrap.append(group('Applicant’s contact', applicantContactEditor(ctx, m, write),
+                'For forms filled on behalf of a citizen (VLE, officer): the questions holding the applicant’s mobile and email are texted '
+                + 'and emailed. None chosen: the contact of the account that filed the application. The Sikkim GO app message goes to that account.'));
+        }
+        if (to.indexOf('stepOfficer') >= 0) {
+            const steps = ctx.nodes().filter(function (n) { return n.type === 'review' || n.type === 'generateDocument'; });
+            $wrap.append(group(options.events ? 'Step' : 'Earlier step', selectInput([{ value: '', text: 'Choose the step…' }].concat(steps.map(function (n) {
+                return { value: n.id, text: n.name };
+            })), m.stepNodeId || '', function (value) {
+                write(function (msg) { msg.stepNodeId = value || undefined; });
+            }), 'The officer who last acted at that step on this application (else who has it there now).'));
+        }
+        if (to.indexOf('role') >= 0) {
+            $wrap.append(group('Roles', rolesList(ctx, m.roles, function (roles) {
+                write(function (msg) { msg.roles = roles; });
+            })));
+            $wrap.append(group('Also require permission (optional)', permissionSelect(ctx, m.permission, function (value) {
+                write(function (msg) { msg.permission = value || undefined; });
+            })));
+            $wrap.append(group('Jurisdiction', jurisdictionSelect(ctx, m, function (mutate) { write(mutate); }),
+                'Only users covering the application at this level, e.g. the District officers of the application’s district. None: everyone with the role.'));
+        }
+        if (to.indexOf('user') >= 0) {
+            $wrap.append(group('User', userPicker(ctx, m, function (mutate, rerender) { write(mutate, rerender); })));
+        }
+        const channels = m.channels || [];
+        $wrap.append(group('Send by', checkList([
+            { value: 'email', text: 'Email' },
+            { value: 'sms', text: 'SMS' },
+            { value: 'app', text: 'Sikkim GO app and portal' }
+        ], channels, function (values) {
+            write(function (msg) {
+                if (values.length) { msg.channels = values; } else { delete msg.channels; }
+                if (values.length && values.indexOf('sms') < 0) { delete msg.smsText; delete msg.smsTemplateId; }
+            }, true);
+        }), 'None ticked: every channel that is switched on for the site. A ticked channel still needs switching on there (email, SMS gateway, Sikkim GO).', 'notifyChannels'));
+
+        const emailOrApp = !channels.length || channels.indexOf('email') >= 0 || channels.indexOf('app') >= 0;
+        if (emailOrApp) {
+            $wrap.append(group('Subject', textInput(m.subject, function (value) { write(function (msg) { msg.subject = value; }); })));
+            $wrap.append(group('Message', textInput(m.message, function (value) {
+                write(function (msg) { msg.message = value; });
+            }, { multiline: true }), 'The email and Sikkim GO message. Fill-ins: ' + NOTIFY_FILL_INS));
+        }
+        if (!channels.length || channels.indexOf('sms') >= 0) {
+            $wrap.append(group('SMS text (DLT)', textInput(m.smsText, function (value) {
+                write(function (msg) { msg.smsText = value || undefined; });
+            }, { multiline: true, placeholder: 'e.g. Dear Applicant, your application {number} is {action}. Reason: {remarks}. Govt of Sikkim' }),
+            'Word for word as registered on DLT, with the same fill-ins where the template has its variables (each is cut to 30 characters). '
+            + 'Empty: the site’s SMS text for Notify steps, if any. A {link} must be whitelisted on DLT.', 'notifySms'));
+            $wrap.append(group('DLT template id', textInput(m.smsTemplateId, function (value) {
+                write(function (msg) { msg.smsTemplateId = value || undefined; });
+            }), 'The template id DLT gave this text.'));
+        }
+        return $wrap;
+    }
+
+    const WORKFLOW_EVENTS = [
+        { value: 'returned', text: 'Returned to the applicant (any step’s return button)' },
+        { value: 'held', text: 'Put on hold' },
+        { value: 'sentBack', text: 'Sent back to the officer who sent it' },
+        { value: 'transferred', text: 'Transferred to another officer' },
+        { value: 'consulted', text: 'Marked to an officer for remarks' },
+        { value: 'replied', text: 'Remarks sent back by the officer it was marked to' },
+        { value: 'jurisdictionChanged', text: 'Jurisdiction changed (another district, office…)' },
+        { value: 'pulled', text: 'Pulled by an officer' },
+        { value: 'released', text: 'Released back to the pool' },
+        { value: 'reassigned', text: 'Reassigned by a supervisor' },
+        { value: 'takenBack', text: 'Taken back by a supervisor' },
+        { value: 'recalled', text: 'Taken back from the applicant' },
+        { value: 'resubmitted', text: 'Resubmitted by the applicant' },
+        { value: 'withdrawn', text: 'Withdrawn by the applicant' }
+    ];
+
+    let openNotification = null; // the workflow notification kept open when the panel redraws
+
+    /** The workflow's own notifications on events (graph.notifications), on the workflow panel. */
+    function workflowNotificationsSection(ctx) {
+        const $section = $('<div class="wf-section"></div>').append(sectionTitle('Notifications on events'));
+        $section.append($('<div class="form-text mb-2"></div>').text('Messages sent whenever something happens at any step (or the steps chosen): '
+            + 'actions with no arrow to a Notify step (reassign, take back, recall, pull, release, resubmit, withdraw), or every use of a kind of button '
+            + '(every return to the applicant, transfer…). A button’s own dashed arrow to a Notify step also still sends; use one or the other.'));
+        const list = ctx.notifications();
+        const save = function (mutate, rerender) {
+            const current = ctx.notifications();
+            mutate(current);
+            ctx.setNotifications(current, rerender);
+        };
+        const officerSteps = ctx.nodes().filter(function (n) { return n.type === 'review' || n.type === 'generateDocument' || n.type === 'applicantAction'; });
+
+        list.forEach(function (rule, index) {
+            const writeRule = function (mutate, rerender) {
+                openNotification = index;
+                save(function (all) { mutate(all[index]); }, rerender);
+            };
+            const events = rule.events || [];
+            const summary = (rule.name || 'Notification ' + (index + 1)) + ' — '
+                + (events.length ? events.map(function (e) {
+                    const known = WORKFLOW_EVENTS.filter(function (x) { return x.value === e; })[0];
+                    return known ? known.text.split(' (')[0].toLowerCase() : e;
+                }).join(', ') : 'not set') + (rule.disabled ? ' (off)' : '');
+            const $card = moreOptions(summary, openNotification === index);
+            $card.on('toggle', function () { if (this.open) { openNotification = index; } });
+
+            $card.append(group('Name (for you)', textInput(rule.name, function (value) {
+                writeRule(function (r) { r.name = value || undefined; });
+            }, { placeholder: 'e.g. Tell the officer when reassigned' })));
+            $card.append(group('Send when', checkList(WORKFLOW_EVENTS, events, function (values) {
+                writeRule(function (r) { r.events = values; }, true);
+            })));
+            $card.append(group('Only at these steps (optional)', checkList(officerSteps.map(function (n) { return { value: n.id, text: n.name }; }),
+                rule.nodeIds || [], function (values) {
+                    writeRule(function (r) { if (values.length) { r.nodeIds = values; } else { delete r.nodeIds; } });
+                }, 'No steps yet.'), 'None ticked: at any step. The step acted on (for a resubmission or recall, the step that returned it).'));
+            $card.append(checkbox('Switched off', rule.disabled, function (on) {
+                writeRule(function (r) { r.disabled = on || undefined; }, true);
+            }));
+
+            const messages = rule.messages || [];
+            messages.forEach(function (m, mi) {
+                const $message = $('<div class="wf-section"></div>').append(sectionTitle('Message ' + (mi + 1)));
+                if (messages.length > 1) {
+                    $message.append(button('<i class="fa fa-trash"></i> Remove this message', 'btn-link text-danger p-0 mb-2', function () {
+                        writeRule(function (r) { r.messages.splice(mi, 1); }, true);
+                    }));
+                }
+                $message.append(notifyMessageEditor(ctx, m, function (mutate, rerender) {
+                    writeRule(function (r) { mutate(r.messages[mi]); }, rerender);
+                }, { events: true }));
+                $card.append($message);
+            });
+            $card.append(button('<i class="fa fa-plus"></i> Add a message (other people, another DLT template)', 'btn-outline-secondary mt-1 me-2', function () {
+                writeRule(function (r) { r.messages = (r.messages || []).concat([{ to: [] }]); }, true);
+            }));
+            $card.append(button('<i class="fa fa-trash"></i> Delete this notification', 'btn-outline-danger mt-1', function () {
+                openNotification = null;
+                save(function (all) { all.splice(index, 1); }, true);
+            }));
+            $section.append($card);
+        });
+
+        $section.append(button('<i class="fa fa-plus"></i> Add a notification', 'btn-outline-primary', function () {
+            openNotification = list.length;
+            save(function (all) { all.push({ events: [], messages: [{ to: [] }] }); }, true);
+        }));
+        if (ctx.readOnly) {
+            $section.find('input, select, textarea, button').prop('disabled', true);
+        }
+        return $section;
+    }
+
     function renderNode($body, ctx) {
         $body.empty();
         ctx.node.params = ctx.node.params || {};
@@ -2922,6 +3073,10 @@
         });
         $body.append(group('Form for field lists', $form, 'Lists the fields in conditions, editable fields, fields to set and date pickers of every step. '
             + 'Defaults to the form of the service using this workflow.', 'fieldForm'));
+
+        if (ctx.notifications) {
+            $body.append(workflowNotificationsSection(ctx));
+        }
 
         const counts = ctx.nodes().reduce(function (acc, n) { acc[n.type] = (acc[n.type] || 0) + 1; return acc; }, {});
         $body.append(sectionTitle('Overview'));

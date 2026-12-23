@@ -869,11 +869,39 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Graph
             { Count, Sum, Min, Max, Avg, AnyRow, EveryRow };
     }
 
-    public class NotifyParams
+    /// <summary>
+    /// The first message of a Notify step (its other messages are <see cref="Messages"/>, e.g. the applicant on one DLT
+    /// template and the officers on another).
+    /// </summary>
+    public class NotifyParams : NotifyMessage
     {
-        /// <summary>Older workflows: applicant | role. Used when <see cref="To"/> is empty.</summary>
+        /// <summary>Older workflows: applicant | role. Used when <see cref="NotifyMessage.To"/> is empty.</summary>
         public string Recipients { get; set; } = NotifyRecipients.Applicant;
 
+        /// <summary>More messages sent by the step, each to its own people with its own texts and DLT template.</summary>
+        public List<NotifyMessage> Messages { get; set; } = new();
+
+        /// <summary>The recipients in effect: <see cref="NotifyMessage.To"/>, else the older single choice.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public override IReadOnlyList<string> RecipientsOrDefault =>
+            To.Count > 0 ? To : new[] { string.IsNullOrWhiteSpace(Recipients) ? NotifyRecipients.Applicant : Recipients };
+
+        /// <summary>Every message the step sends: this one first, then <see cref="Messages"/>.</summary>
+        public IEnumerable<NotifyMessage> AllMessages() => new NotifyMessage[] { this }.Concat(Messages.Where(m => m != null));
+
+        /// <summary>A step sending <paramref name="messages"/> (the first becomes the step's own), e.g. a workflow notification.</summary>
+        public static NotifyParams Of(IReadOnlyList<NotifyMessage> messages)
+        {
+            var first = messages.Count == 0 ? new NotifyParams()
+                : Services.WorkflowJson.Deserialize<NotifyParams>(Services.WorkflowJson.Serialize(messages[0])) ?? new NotifyParams();
+            first.Messages = messages.Skip(1).ToList();
+            return first;
+        }
+    }
+
+    /// <summary>One message of a Notify step or workflow notification: who is told, how, and what it says.</summary>
+    public class NotifyMessage
+    {
         /// <summary>Who is told, any of <see cref="NotifyRecipients"/> (e.g. the officer who acted and the next officer).</summary>
         public List<string> To { get; set; } = new();
 
@@ -939,9 +967,9 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Graph
             return name.StartsWith("data.", StringComparison.OrdinalIgnoreCase) ? name : "data." + name;
         }
 
-        /// <summary>The recipients in effect: <see cref="To"/>, else the older single choice.</summary>
-        public IReadOnlyList<string> RecipientsOrDefault =>
-            To.Count > 0 ? To : new[] { string.IsNullOrWhiteSpace(Recipients) ? NotifyRecipients.Applicant : Recipients };
+        /// <summary>The recipients in effect.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public virtual IReadOnlyList<string> RecipientsOrDefault => To;
     }
 
     public class EndParams

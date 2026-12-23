@@ -80,7 +80,13 @@ namespace ATOGRegistration.Workflow.Services
 
             /// <summary>What an action changed (e.g. the jurisdiction, old ? new), saved on its history entry.</summary>
             public List<FieldChange>? Changes { get; set; }
+
+            /// <summary>Events of this operation the workflow's own notifications may be sent on (FinishAsync).</summary>
+            public List<RaisedEvent> Events { get; } = new();
         }
+
+        /// <summary>An event (WorkflowEvents) at a step of a workflow, with the label and remarks its notifications use.</summary>
+        private sealed record RaisedEvent(CompiledWorkflow Workflow, string Event, string? NodeId, string? Label, string? Remarks, string? PreviousOfficerId);
 
         // ------------------------------------------------------------------ loading
 
@@ -305,6 +311,48 @@ namespace ATOGRegistration.Workflow.Services
                 var result = await _handlers.Get(node.Type).EnterAsync(new NodeExecutionContext(this, run, node, null, cancellationToken));
                 nextId = result.Kind == NodeResultKind.Continue ? run.Workflow.FindTarget(node.Id, result.Output!) : null;
             }
+        }
+
+        /// <summary>Records an event for the workflow's own notifications (sent when the operation finishes).</summary>
+        private static void RaiseEvent(RunContext run, string? eventKey, string? nodeId, string? label, string? remarks, string? previousOfficerId = null)
+        {
+            if (eventKey != null)
+                run.Events.Add(new RaisedEvent(run.Workflow, eventKey, nodeId, label, remarks, previousOfficerId));
+        }
+
+        /// <summary>
+        /// The workflow's notifications on the events of this operation (WorkflowGraph.Notifications): each message is
+        /// sent like a Notify step's, with the event's label and remarks.
+        /// </summary>
+        private async Task SendEventNotificationsAsync(RunContext run, CancellationToken cancellationToken)
+        {
+            if (run.Events.Count == 0)
+                return;
+
+            var handler = _handlers.Get(NodeTypes.Notify);
+            foreach (var raised in run.Events)
+            {
+                // The rules of the workflow it happened in (a jurisdiction change may move it to another district's)
+                foreach (var rule in raised.Workflow.Graph.Notifications.Where(r => !r.Disabled && r.Messages.Count > 0
+                    && r.Events.Contains(raised.Event, StringComparer.OrdinalIgnoreCase)
+                    && (r.NodeIds.Count == 0 || (raised.NodeId != null && r.NodeIds.Contains(raised.NodeId)))))
+                {
+                    var node = new WorkflowNode
+                    {
+                        Id = raised.NodeId ?? string.Empty,
+                        Type = NodeTypes.Notify,
+                        Name = string.IsNullOrWhiteSpace(rule.Name) ? "Workflow notification" : rule.Name,
+                        Params = JsonSerializer.SerializeToElement(NotifyParams.Of(rule.Messages), WorkflowJson.Options)
+                    };
+                    await handler.EnterAsync(new NodeExecutionContext(this, run, node, null, cancellationToken)
+                    {
+                        EventLabel = raised.Label,
+                        EventRemarks = raised.Remarks,
+                        PreviousOfficerId = raised.PreviousOfficerId
+                    });
+                }
+            }
+            run.Events.Clear();
         }
 
         /// <summary>
@@ -804,6 +852,8 @@ namespace ATOGRegistration.Workflow.Services
                 StatusColor = shown.Color
             };
 
+            if (!run.IsMigration)
+                await SendEventNotificationsAsync(run, cancellationToken);
             if (statusChanged && !run.IsMigration)
                 EnqueueOutbox(run, OutboxEvents.StatusChanged, change);
             await CancelLaterAppointmentsAsync(run, cancellationToken);
@@ -1022,9 +1072,14 @@ namespace ATOGRegistration.Workflow.Services
             public CompiledWorkflow Workflow => _run.Workflow;
             public WorkflowState State => _run.State;
             public WorkflowActor Actor => _run.Actor;
-            public string? ActionLabel => _run.ActionLabel;
-            public string? Remarks => _run.Remarks;
+            public string? ActionLabel => EventLabel ?? _run.ActionLabel;
+            public string? Remarks => EventRemarks ?? _run.Remarks;
             public string? PreferredAssigneeId { get; }
+
+            /// <summary>A workflow notification on an event: its label and remarks, and who had the application before.</summary>
+            public string? EventLabel { get; init; }
+            public string? EventRemarks { get; init; }
+            public string? PreviousOfficerId { get; init; }
 
             public T GetParams<T>() where T : new() => WorkflowJson.ReadParams<T>(Node.Params);
 

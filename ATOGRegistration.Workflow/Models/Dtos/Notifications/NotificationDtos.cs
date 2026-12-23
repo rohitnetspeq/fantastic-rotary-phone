@@ -126,6 +126,9 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Notifications
         /// <summary>The button that led to the Notify step and its remarks ({action}, {remarks}).</summary>
         public string? ActionLabel { get; set; }
         public string? Remarks { get; set; }
+
+        /// <summary>For previousOfficer (workflow notifications on events): the officer who had the application before.</summary>
+        public string? PreviousOfficerId { get; set; }
         public string? Subject { get; set; }
         public string Message { get; set; } = string.Empty;
 

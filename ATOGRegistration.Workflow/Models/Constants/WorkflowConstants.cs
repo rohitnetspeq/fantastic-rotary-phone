@@ -121,7 +121,57 @@ namespace ATOGRegistration.Workflow.Models.Constants
         /// <summary>One named user.</summary>
         public const string User = "user";
 
-        public static readonly string[] All = { Applicant, Actor, NextOfficer, StepOfficer, Role, User };
+        /// <summary>
+        /// Workflow notifications on events only: the officer who had the application before (reassigned or taken back
+        /// from them; for a transfer or send-back, the officer who acted).
+        /// </summary>
+        public const string PreviousOfficer = "previousOfficer";
+
+        public static readonly string[] All = { Applicant, Actor, NextOfficer, StepOfficer, Role, User, PreviousOfficer };
+    }
+
+    /// <summary>
+    /// Happenings a workflow's own notifications (WorkflowGraph.Notifications) can be sent on: actions with no arrow to a
+    /// Notify step (reassign, take back, recall, pull, release, resubmit, reply, withdraw), and the routed buttons by
+    /// kind, at any step (return, hold, send back, transfer, mark-to, change of jurisdiction).
+    /// </summary>
+    public static class WorkflowEvents
+    {
+        public const string Returned = "returned";
+        public const string Held = "held";
+        public const string SentBack = "sentBack";
+        public const string Transferred = "transferred";
+        public const string Consulted = "consulted";
+        public const string Replied = "replied";
+        public const string JurisdictionChanged = "jurisdictionChanged";
+        public const string Pulled = "pulled";
+        public const string Released = "released";
+        public const string Reassigned = "reassigned";
+        public const string TakenBack = "takenBack";
+        public const string Recalled = "recalled";
+        public const string Resubmitted = "resubmitted";
+        public const string Withdrawn = "withdrawn";
+
+        public static readonly string[] All =
+        {
+            Returned, Held, SentBack, Transferred, Consulted, Replied, JurisdictionChanged, Pulled, Released, Reassigned,
+            TakenBack, Recalled, Resubmitted, Withdrawn
+        };
+
+        /// <summary>The event a button of this kind raises when taken (null: none, e.g. wired buttons have arrows).</summary>
+        public static string? OfActionKind(string? kind) => kind switch
+        {
+            ActionKinds.Applicant => Returned,
+            ActionKinds.Hold => Held,
+            ActionKinds.Sender => SentBack,
+            ActionKinds.Transfer => Transferred,
+            ActionKinds.Consult => Consulted,
+            ActionKinds.Reply => Replied,
+            ActionKinds.Pull => Pulled,
+            ActionKinds.Release => Released,
+            ActionKinds.Resubmit => Resubmitted,
+            _ => null
+        };
     }
 
     /// <summary>

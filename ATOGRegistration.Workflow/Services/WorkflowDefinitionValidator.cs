@@ -96,6 +96,7 @@ namespace ATOGRegistration.Workflow.Services
 
             ValidateConnections(workflow, issues);
             ValidateSideEffects(workflow, sideSteps, issues);
+            ValidateNotifications(workflow, issues);
 
             if (issues.Any(i => i.Severity == ValidationSeverity.Error))
                 return result; // graph analysis below assumes a structurally sound graph
@@ -105,6 +106,28 @@ namespace ATOGRegistration.Workflow.Services
             ValidateApprovalGates(workflow, issues);
 
             return result;
+        }
+
+        /// <summary>The workflow's own notifications on events (WorkflowGraph.Notifications).</summary>
+        private static void ValidateNotifications(CompiledWorkflow workflow, List<ValidationIssue> issues)
+        {
+            var rules = workflow.Graph.Notifications ?? new List<WorkflowEventNotification>();
+            for (var i = 0; i < rules.Count; i++)
+            {
+                var rule = rules[i];
+                var name = "Workflow notification " + (string.IsNullOrWhiteSpace(rule.Name) ? (i + 1).ToString() : $"'{rule.Name.Trim()}'");
+                if (rule.Events.Count == 0)
+                    issues.Add(ValidationIssue.Error($"{name}: choose when it is sent."));
+                foreach (var unknown in rule.Events.Where(e => !WorkflowEvents.All.Contains(e)))
+                    issues.Add(ValidationIssue.Error($"{name}: unknown event '{unknown}'."));
+                foreach (var missing in rule.NodeIds.Where(id => workflow.FindNode(id) == null))
+                    issues.Add(ValidationIssue.Error($"{name}: step '{missing}' no longer exists."));
+                if (rule.Messages.Count == 0)
+                    issues.Add(ValidationIssue.Error($"{name}: add a message."));
+                for (var m = 0; m < rule.Messages.Count; m++)
+                    issues.AddRange(Handlers.NotifyHandler.ValidateMessage(rule.Messages[m],
+                        rule.Messages.Count == 1 ? name.Replace("'", "") : $"{name.Replace("'", "")} → message {m + 1}", null, workflow, forEvents: true));
+            }
         }
 
         private void ValidateConnections(CompiledWorkflow workflow, List<ValidationIssue> issues)

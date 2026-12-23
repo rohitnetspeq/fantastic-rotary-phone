@@ -184,6 +184,7 @@ namespace ATOGRegistration.Workflow.Services
             await WriteLevelAnswersAsync(run, await _directory.Jurisdictions.RoutingMapAsync(service, cancellationToken), target, cancellationToken);
             await ClearDocumentChecksAsync(run, settings => !settings.KeepOnTransfer, cancellationToken);
             AddAudit(run, AuditEvents.JurisdictionChanged, task, node.Id, node.Id, action.Key, label, remarks);
+            RaiseEvent(run, WorkflowEvents.JurisdictionChanged, node.Id, label, remarks, WorkflowReassign.HolderOf(task));
 
             // The applicant is told where the application went (unless the action turns it off)
             if (action.TransferNotifyApplicant != false && !string.IsNullOrEmpty(instance.ApplicantUserId))

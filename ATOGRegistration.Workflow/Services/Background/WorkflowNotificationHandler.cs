@@ -204,13 +204,19 @@ namespace ATOGRegistration.Workflow.Services.Background
                     case NotifyRecipients.User:
                         recipients.AddRange(await UsersAsync(new[] { payload.UserId }, cancellationToken));
                         break;
+                    case NotifyRecipients.PreviousOfficer:
+                        recipients.AddRange(await UsersAsync(new[] { payload.PreviousOfficerId }, cancellationToken));
+                        break;
                 }
             }
 
             // The person who acted is told only when chosen (not as one of a role, the next officer or an earlier step's);
-            // the applicant is chosen as such (e.g. told of their own submission, or a VLE filing for a citizen)
+            // the applicant is chosen as such (e.g. told of their own submission, or a VLE filing for a citizen), and so is
+            // the officer who had it before (who transferred or sent it back themselves)
+            var actorChosen = to.Contains(NotifyRecipients.Actor)
+                || (to.Contains(NotifyRecipients.PreviousOfficer) && payload.PreviousOfficerId == payload.ActorId);
             notification.Recipients = recipients
-                .Where(u => !string.IsNullOrEmpty(u.UserId) && (u == applicant || u.UserId != payload.ActorId || to.Contains(NotifyRecipients.Actor)))
+                .Where(u => !string.IsNullOrEmpty(u.UserId) && (u == applicant || u.UserId != payload.ActorId || actorChosen))
                 .OrderBy(u => u == applicant ? 0 : 1) // the applicant's entry carries the form's contact
                 .GroupBy(u => u.UserId).Select(g => g.First())
                 .ToList();
