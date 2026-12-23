@@ -1,0 +1,64 @@
+﻿@using ATOGRegistration.Web.Models.Instructions
+@{
+    var declaration = new InstructionDeclaration
+    {
+        Title = "Renewal Applicant Statutory Undertaking",
+        Intro = "I hereby declare that the existing registration certificate uploaded for renewal is genuine, valid, and corresponds to my enterprise, and that there have been no unapproved changes to my previously verified details. I understand that organizing adventure activities without prescribed safety standards or submitting false documentation will result in immediate cancellation of registration under Sikkim Tourism Rules.",
+        AgreeText = "I have read and agree to the above"
+    };
+}
+
+<div class="instr-card">
+    <h4 class="mb-1">Adventure Tour Operator – Instructions for Renewal Applicants</h4>
+    <p class="fw-semibold">Commercial Adventure Enterprise (Renewal)</p>
+    <p class="text-muted mb-0">Please review the renewal guidelines, document specifications, and statutory conditions before proceeding with your renewal application.</p>
+</div>
+
+<!-- ATO Renewal Guidelines -->
+<div class="instr-card">
+    <h5><span class="instr-step">1</span>Renewal Process &amp; Prefilled Details</h5>
+    <ul class="small text-secondary mb-0 ps-3">
+        <li class="mb-2">All existing application details will be <strong>automatically prefilled</strong> from your previous application and <strong>cannot be modified</strong> during the renewal process.</li>
+        <li>If you wish to modify any information in your existing registration (such as office address, technical staff, or business details), you must submit a <strong>new registration application</strong> instead of proceeding with renewal.</li>
+    </ul>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">2</span>Mandatory Document Requirement</h5>
+    <p class="small text-secondary mb-2">
+        You are only required to upload the existing certificate that you wish to renew in the <strong>Upload Existing Certificate (For Renewal Only)</strong> field.
+    </p>
+    <div class="table-responsive small">
+        <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 35%;">Document Name</th>
+                    <th style="width: 30%;">Issuing Body</th>
+                    <th style="width: 35%;">Format &amp; Technical Specifications</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Existing Registration Certificate</td>
+                    <td>Department of Tourism &amp; Civil Aviation, Sikkim</td>
+                    <td>
+                        Accepted formats: <strong>PDF, JPG, JPEG, or PNG</strong><br />
+                        Maximum file size: <strong>5 MB per file</strong>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">3</span>Document Quality &amp; Verification Guidelines</h5>
+    <ul class="small text-secondary mb-0 ps-3">
+        <li class="mb-2">Ensure that the uploaded certificate is <strong>clear, legible</strong>, and corresponds accurately to the registration being renewed.</li>
+        <li>Your renewal request will undergo departmental verification against your previous registration records prior to the issuance of the renewed certificate.</li>
+    </ul>
+</div>
+
+<div class="instr-card">
+    <partial name="~/Views/Shared/Instructions/_pvInstructionDeclaration.cshtml" model="declaration" />
+</div>
