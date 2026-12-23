@@ -124,7 +124,9 @@ namespace ATOGRegistration.Licensing.Models.Entities
         /// expiry: the date answer <see cref="ExtensionToField"/>, or the current expiry plus the days answer
         /// <see cref="ExtensionDaysField"/>; at most <see cref="ExtensionMaxDays"/> days (or the number answer
         /// <see cref="ExtensionMaxField"/>; the smaller wins) beyond the current expiry, at most
-        /// <see cref="ExtensionMaxCount"/> times.
+        /// <see cref="ExtensionMaxCount"/> times. <see cref="ExtensionRulesJson"/> (ExtensionRule list) limits this to
+        /// licences with certain answers (e.g. their type): only a licence a rule holds for may be extended (no Request
+        /// extension otherwise), with that rule's limits (blank: the ones above); no rules: every licence.
         /// </summary>
         public bool ExtensionsAllowed { get; set; }
         public string? ExtensionFields { get; set; }
@@ -133,6 +135,7 @@ namespace ATOGRegistration.Licensing.Models.Entities
         public int? ExtensionMaxDays { get; set; }
         public string? ExtensionMaxField { get; set; }
         public int? ExtensionMaxCount { get; set; }
+        public string? ExtensionRulesJson { get; set; }
 
         /// <summary>
         /// Optional form question with the number of a licence issued before this system: when answered, the licence is

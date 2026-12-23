@@ -119,8 +119,61 @@ namespace ATOGRegistration.Infrastructure.Tests
             var json = $$"""{ "photo": "{{DataUri("png", Png(afterEnd: Ascii("PK\u0003\u0004 smuggled archive data....")))}}" }""";
 
             var error = await Assert.ThrowsAsync<UploadRejectedException>(() => _processor.ProcessJsonAsync(json, "forms/submissions/abc"));
-            Assert.Contains("An image in the form could not be accepted", error.Message);
+            Assert.Contains("A file in the form could not be accepted", error.Message);
             Assert.Contains("extra data", error.Message);
+        }
+
+        /// <summary>A PDF whose base64 has a '+' (the '~' fall on every byte position).</summary>
+        private static byte[] PdfWithPlus() => Ascii("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n% ~~~\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+
+        /// <summary>The answers as the submission services write them: bound to a dictionary, then serialized.</summary>
+        private static string AsSubmitted(string json) =>
+            System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(json));
+
+        [Fact]
+        public async Task Files_in_serialized_answers_are_saved_although_plus_is_written_as_u002B()
+        {
+            var base64 = Convert.ToBase64String(PdfWithPlus());
+            Assert.Contains("+", base64);
+            var json = AsSubmitted($$"""{ "docs": [ { "name": "deed.pdf", "type": "application/pdf", "content": "data:application/pdf;base64,{{base64}}" } ], "name": "Asha" }""");
+            Assert.Contains("\\u002B", json);
+
+            var processed = await _processor.ProcessJsonAsync(json, "forms/submissions/abc");
+
+            Assert.DoesNotContain("base64", processed);
+            var content = System.Text.Json.Nodes.JsonNode.Parse(processed)!["docs"]![0]!["content"]!.GetValue<string>();
+            var url = Uri.UnescapeDataString(content.Split("path=")[1]);
+            Assert.EndsWith(".pdf", url);
+            Assert.Equal(PdfWithPlus(), File.ReadAllBytes(Physical(url)));
+            Assert.Equal("Asha", System.Text.Json.Nodes.JsonNode.Parse(processed)!["name"]!.GetValue<string>());
+        }
+
+        [Fact]
+        public async Task The_file_name_gives_the_type_when_the_mime_type_does_not()
+        {
+            var json = $$"""{ "f": [ { "name": "deed.pdf", "type": "", "content": "data:application/octet-stream;base64,{{Convert.ToBase64String(PdfWithPlus())}}" } ] }""";
+
+            var processed = await _processor.ProcessJsonAsync(json, "forms/drafts/abc");
+
+            Assert.DoesNotContain("base64", processed);
+            Assert.Contains(".pdf", processed);
+        }
+
+        [Fact]
+        public async Task A_damaged_file_stops_the_save_instead_of_being_kept_as_base64()
+        {
+            var json = """{ "photo": "data:image/png;base64,iVBORw0KGgo=AAA" }""";
+
+            var error = await Assert.ThrowsAsync<UploadRejectedException>(() => _processor.ProcessJsonAsync(json, "forms/submissions/abc"));
+            Assert.Contains("damaged", error.Message);
+        }
+
+        [Fact]
+        public async Task Json_without_files_is_returned_unchanged()
+        {
+            var json = """{ "note": "data: none here", "n": 1 }""";
+
+            Assert.Same(json, await _processor.ProcessJsonAsync(json, "forms/submissions/abc"));
         }
 
         [Theory]

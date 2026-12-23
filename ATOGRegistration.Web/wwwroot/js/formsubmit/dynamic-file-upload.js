@@ -24,6 +24,20 @@
 
 
         /* ===================================================
+           ALWAYS UPLOAD
+           ===================================================
+           SurveyJS only calls onUploadFiles when a file
+           question has storeDataAsText = false; otherwise it
+           keeps the file as base64 in the answers (and so in
+           the database). Every file question on the page,
+           including those in dynamic panels and matrix
+           cells, is uploaded instead, whatever the form says.
+           =================================================== */
+
+        DynamicFileUpload.uploadAll(survey);
+
+
+        /* ===================================================
            UPLOAD FILES
            =================================================== */
 
@@ -341,6 +355,60 @@
 
             }
         );
+
+    },
+
+
+    /* =======================================================
+       ALWAYS UPLOAD (see register)
+       ======================================================= */
+
+    uploadAll: function (survey) {
+
+        function useUpload(question) {
+
+            if (
+                question &&
+                typeof question.getType === "function" &&
+                question.getType() === "file"
+            ) {
+
+                question.storeDataAsText = false;
+
+                /* The answer is complete only once the upload has finished */
+                question.waitForUpload = true;
+
+            }
+
+            /* Dynamic panel templates: panels added later copy them */
+            if (
+                question &&
+                question.template &&
+                Array.isArray(question.template.questions)
+            ) {
+
+                question.template.questions.forEach(useUpload);
+
+            }
+
+        }
+
+
+        survey.getAllQuestions(false, true, true).forEach(useUpload);
+
+        survey.onQuestionAdded.add(function (sender, options) {
+            useUpload(options.question);
+        });
+
+        survey.onDynamicPanelAdded.add(function (sender, options) {
+            if (options.panel && Array.isArray(options.panel.questions)) {
+                options.panel.questions.forEach(useUpload);
+            }
+        });
+
+        survey.onMatrixCellCreated.add(function (sender, options) {
+            useUpload(options.cellQuestion);
+        });
 
     },
 

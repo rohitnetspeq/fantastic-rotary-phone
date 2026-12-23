@@ -1,7 +1,9 @@
 /* Report forms page: mark which forms officers fill at a workflow step and whether the applicant may see them, and how
    each form prints (Print / Download PDF of a saved report or a submitted application). Every change saves straight
    away. An application form used by an application type cannot become a report form. Print / PDF: the layout (standard,
-   a template designed here, or a view of the site) and an optional officers' own version. */
+   a template designed here, or a view of the site) and an optional officers' own version. The template editor inserts
+   questions of this form, of the application forms and of the other report forms (forms.<form>), and snippets, and
+   previews the template as typed with a sample application. */
 (function (window, $) {
     'use strict';
 
@@ -125,14 +127,174 @@
         const TemplateNames = 'title, audience (applicant | officer), printedOn, intro, footer, savedBy, savedOn, signatures · '
             + 'site.name, site.shortName, site.department, site.logo · application.number, .service, .applicant, .status, .district, .block, .gpu, .submittedOn, .savedWith · details[label, value] · '
             + 'answers.<question name> (as printed; a grid is { columns, rows }, a repeated panel a list) · labels.<question name> · '
-            + 'pages[title, items[name, label, kind, text, image, files, children, columns, rows, entries]] · data.<question name> (stored value). '
+            + 'pages[title, items[name, label, kind, text, image, files, children, columns, rows, entries]] · data.<question name> (stored value) · '
+            + 'forms.<form name>.answers / .labels / .data / .title / .savedBy / .savedOn (the application\'s forms and the latest copy of each report form; '
+            + 'empty when not filled) · applicationForm (the applicant\'s main form, the same way). '
             + 'Tags and filters as in licence templates: {% if %}, {% for %}, | day, | date: "dd MMM yyyy", | default: "-", | newline_to_br, | image…';
+
+        /** Snippets: [label, code]; P is the chosen form's prefix ('' for this form, 'forms.<key>.' for another). */
+        const Snippets = [
+            ['Application number', '{{ application.number }}'],
+            ['Service', '{{ application.service }}'],
+            ['Applicant', '{{ application.applicant }}'],
+            ['Submitted on', '{{ application.submittedOn }}'],
+            ['Heading', '{{ title }}'],
+            ['Printed on', '{{ printedOn | day }}'],
+            ['Saved by / on (this report)', '{{ savedBy }}, {{ savedOn | day }}'],
+            ['Site name and department', '{{ site.name }}<br />{{ site.department }}'],
+            ['Site logo', '{% if site.logo %}<img src="{{ site.logo }}" style="max-height:60px" />{% endif %}'],
+            ['Text above the answers', '{% if intro %}<p>{{ intro | newline_to_br }}</p>{% endif %}'],
+            ['Only on the officers\' copy', '{% if audience == "officer" %}\n  …\n{% endif %}'],
+            ['If an answer is …', '{% if answers.question == "Text" %}\n  …\n{% else %}\n  …\n{% endif %}'],
+            ['Every question (as the standard layout)', '{% for page in pages %}\n  {% if page.title %}<h3>{{ page.title }}</h3>{% endif %}\n  <table class="answers">\n  {% for item in page.items %}{% if item.kind == "answer" %}\n    <tr><th>{{ item.label }}</th><td>{{ item.text }}</td></tr>\n  {% endif %}{% endfor %}\n  </table>\n{% endfor %}'],
+            ['Signature boxes', '<table class="sign"><tr>{% for caption in signatures %}<td>{{ caption }}</td>{% endfor %}</tr></table>'],
+            ['Application details table', '<table class="answers">{% for d in details %}<tr><th>{{ d.label }}</th><td>{{ d.value }}</td></tr>{% endfor %}</table>']
+        ];
+
+        /** A form's name as templates write it (as PrintedFormTemplateModel.Key): lower case, other characters as "_". */
+        function formKey(name) {
+            return String(name || '').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
+        }
+
+        const ChoiceTypes = ['dropdown', 'radiogroup', 'checkbox', 'tagbox', 'imagepicker', 'ranking', 'rating', 'boolean'];
+
+        /** The code a question inserts: its printed answer (or title / stored value), rows as a table. */
+        function fieldCode(f, prefix, what) {
+            const path = prefix + (what === 'label' ? 'labels.' : what === 'data' ? 'data.' : 'answers.') + f.name;
+            if (what !== 'answer') {
+                return '{{ ' + path + ' }}';
+            }
+            if (f.type === 'signaturepad') {
+                return '{% if ' + path + ' %}<img src="{{ ' + path + ' }}" alt="' + (f.title || f.name).replace(/"/g, '') + '" style="max-height:60px" />{% endif %}';
+            }
+            if (f.type === 'paneldynamic') {
+                const cols = (f.columns || []).length ? f.columns : [{ name: 'question', title: 'Question' }];
+                return '<table class="answers">\n  <tr><th>#</th>' + cols.map(function (c) { return '<th>' + (c.title || c.name) + '</th>'; }).join('') + '</tr>\n'
+                    + '  {% for row in ' + path + ' %}\n  <tr><td>{{ forloop.index }}</td>' + cols.map(function (c) { return '<td>{{ row.' + c.name + ' }}</td>'; }).join('') + '</tr>\n  {% endfor %}\n</table>';
+            }
+            if (/^matrix/.test(f.type)) {
+                return '<table class="answers">\n  <tr>{% for c in ' + path + '.columns %}<th>{{ c }}</th>{% endfor %}</tr>\n'
+                    + '  {% for r in ' + path + '.rows %}<tr>{% for cell in r %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}\n</table>';
+            }
+            return '{{ ' + path + ' }}';
+        }
+
+        /** Inserts text at the cursor of a textarea. */
+        function insertAt($area, text) {
+            const area = $area[0];
+            const start = area.selectionStart || 0;
+            const end = area.selectionEnd || 0;
+            area.value = area.value.slice(0, start) + text + area.value.slice(end);
+            area.focus();
+            area.selectionStart = area.selectionEnd = start + text.length;
+        }
+
+        /**
+         * Inserting into the template: a question of this form, of an application form or of another report form (its
+         * answer as printed, its title or its stored value), a form's saved by / on, and snippets.
+         */
+        function templateTools(form, $html) {
+            const $source = $('<select class="form-select form-select-sm"></select>').attr('aria-label', 'Questions of');
+            $source.append($('<option></option>').val(form.id).text('This form — ' + form.name));
+            const applicantForms = forms.filter(function (f) { return f.id !== form.id && !f.isOfficerReport; });
+            const reportForms = forms.filter(function (f) { return f.id !== form.id && f.isOfficerReport; });
+            [['Application forms', applicantForms], ['Other report forms', reportForms]].forEach(function (group) {
+                if (!group[1].length) { return; }
+                const $group = $('<optgroup></optgroup>').attr('label', group[0]);
+                group[1].forEach(function (f) {
+                    $group.append($('<option></option>').val(f.id).text(f.name + (f.usedByApplicationTypes.length ? ' (' + f.usedByApplicationTypes.join(', ') + ')' : '')));
+                });
+                $source.append($group);
+            });
+            const $what = $('<select class="form-select form-select-sm"></select>').attr('aria-label', 'Insert')
+                .append($('<option value="answer">Answer as printed</option>'), $('<option value="label">Question text</option>'), $('<option value="data">Stored value</option>'));
+            const $snippet = $('<select class="form-select form-select-sm"></select>').attr('aria-label', 'Snippet').append('<option value="">Snippet…</option>');
+            Snippets.forEach(function (sn, i) { $snippet.append($('<option></option>').val(i).text(sn[0])); });
+            $snippet.on('change', function () {
+                if ($snippet.val() !== '') { insertAt($html, Snippets[parseInt($snippet.val(), 10)][1]); }
+                $snippet.val('');
+            });
+            const $fields = $('<div class="d-flex flex-wrap gap-1 mt-2" style="max-height:150px;overflow:auto"></div>');
+            const $hint = $('<div class="form-text mt-1"></div>');
+
+            function prefix() {
+                const chosen = forms.find(function (f) { return f.id === $source.val(); });
+                return !chosen || chosen.id === form.id ? '' : 'forms.' + formKey(chosen.name) + '.';
+            }
+
+            function loadFields() {
+                const p = prefix();
+                $fields.empty().append('<span class="small text-muted"><i class="fa fa-spinner fa-spin"></i></span>');
+                $hint.text(p ? 'Empty when this application has no ' + (forms.find(function (f) { return f.id === $source.val(); }) || {}).name
+                    + ' (wrap in {% if ' + p.slice(0, -1) + ' %} … {% endif %}). A report prints its latest saved copy.' : 'Click a question to insert it at the cursor.');
+                Api.formFields($source.val()).then(function (res) {
+                    $fields.empty();
+                    if (p) {
+                        [['Form title', '{{ ' + p + 'title }}'], ['Saved by', '{{ ' + p + 'savedBy }}'], ['Saved on', '{{ ' + p + 'savedOn | day }}'],
+                            ['If filled …', '{% if ' + p.slice(0, -1) + ' %}\n  …\n{% endif %}']].forEach(function (x) {
+                            $fields.append($('<button type="button" class="btn btn-sm btn-outline-secondary"></button>').text(x[0]).attr('title', x[1])
+                                .on('click', function () { insertAt($html, x[1]); }));
+                        });
+                    }
+                    (res.data || []).forEach(function (f) {
+                        $fields.append($('<button type="button" class="btn btn-sm btn-light border"></button>').text(f.title || f.name)
+                            .attr('title', f.name + (ChoiceTypes.indexOf(f.type) >= 0 ? ' (prints the choice text)' : ''))
+                            .on('click', function () { insertAt($html, fieldCode(f, p, $what.val())); }));
+                    });
+                    if (!(res.data || []).length) {
+                        $fields.append('<span class="small text-muted">This form has no questions.</span>');
+                    }
+                }).catch(function (message) { $fields.empty().append($('<span class="small text-danger"></span>').text(message)); });
+            }
+            $source.on('change', loadFields);
+            loadFields();
+
+            return $('<div class="border rounded p-2 mb-2 bg-light"></div>').append(
+                $('<div class="small fw-semibold mb-1"></div>').text('Insert'),
+                $('<div class="row g-1"></div>').append(
+                    $('<div class="col-md-6"></div>').append($source),
+                    $('<div class="col-md-3"></div>').append($what),
+                    $('<div class="col-md-3"></div>').append($snippet)),
+                $fields, $hint);
+        }
+
+        /** The template as typed, filled in with a sample application (or the questions unanswered) and shown as it prints. */
+        function templatePreview(form, audience, read) {
+            const $number = $('<input type="text" class="form-control form-control-sm" maxlength="100" placeholder="Application no. (optional)" />');
+            const $button = $('<button type="button" class="btn btn-sm btn-outline-primary text-nowrap"></button>').append($('<i class="fa fa-eye me-1"></i>'), document.createTextNode('Preview'));
+            const $error = $('<div class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none"></div>');
+            const $frame = $('<iframe class="w-100 border rounded mt-2 d-none" style="height:520px;background:#fff" title="Preview"></iframe>');
+            function run() {
+                $error.addClass('d-none');
+                $button.prop('disabled', true);
+                $.ajax({
+                    url: '/Admin/Workflows/PreviewPrint',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    dataType: 'html',
+                    data: JSON.stringify({ formId: form.id, audience: audience, applicationNumber: $.trim($number.val()) || null, print: read() }),
+                    headers: { RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() }
+                }).done(function (html) {
+                    $frame.removeClass('d-none').attr('srcdoc', html);
+                }).fail(function (xhr) {
+                    let message = xhr.responseText || ('The preview failed (' + xhr.status + ').');
+                    try { message = JSON.parse(message).message || message; } catch (e) { /* plain text */ }
+                    $error.text(message).removeClass('d-none');
+                }).always(function () { $button.prop('disabled', false); });
+            }
+            $button.on('click', run);
+            $number.on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+            return $('<div class="mb-2"></div>').append(
+                $('<div class="input-group input-group-sm"></div>').append($number, $button),
+                $('<div class="form-text"></div>').text('With an application number: its answers, its application forms and the latest copy of each report form. Without: the questions unanswered.'),
+                $error, $frame);
+        }
 
         /**
          * One version's fields (applicant / everyone, or the officers' own): what prints, the page, and the layout
          * (standard, a template, or a view of the site). read() gives the version's settings.
          */
-        function printFields(form, p, uid) {
+        function printFields(form, p, uid, audience) {
             function check(key, label, help) {
                 const $input = $('<input type="checkbox" class="form-check-input" />').attr('id', uid + key).prop('checked', !!p[key]).data('key', key);
                 return $('<div class="form-check mb-1"></div>').append($input,
@@ -170,8 +332,10 @@
                     if (!$.trim($css.val())) { $css.val(StarterCss); }
                 });
             const $template = $('<div class="border rounded p-2 mb-2"></div>').append($starter,
+                templateTools(form, $html),
                 field('Template', $html, 'Names: ' + TemplateNames),
-                field('Styles (optional)', $css, 'Use tables rather than flex/grid: the PDF maker uses an old browser engine.'));
+                field('Styles (optional)', $css, 'Use tables rather than flex/grid: the PDF maker uses an old browser engine.'),
+                templatePreview(form, audience, function () { return result.read(); }));
             const $viewName = $('<input type="text" class="form-control form-control-sm" maxlength="100" />').attr({ id: uid + 'view', placeholder: 'e.g. InspectionReport' }).val(p.viewName || '');
             const $view = $('<div class="border rounded p-2 mb-2"></div>').append(
                 field('View name', $viewName, 'Views/PrintedForms/<name>.cshtml of the site, given the printed form (answers, details, settings). If it is missing, the standard layout prints.'));
@@ -205,7 +369,7 @@
                 field('Footer on every page (optional)', $footer, 'Page numbers are added on the right.'));
             showLayout();
 
-            return {
+            const result = {
                 $el: $el,
                 read: function () {
                     const next = {
@@ -224,6 +388,7 @@
                     return $.extend({}, p, next, { officer: null });
                 }
             };
+            return result;
         }
 
         /**
@@ -234,8 +399,8 @@
         function editPrint(form, $state, $tr) {
             const p = $.extend({}, PrintDefaults, form.print || {});
             const uid = 'wfRfPrint' + form.id.replace(/[^A-Za-z0-9]/g, '');
-            const main = printFields(form, p, uid + 'a');
-            const officer = printFields(form, $.extend({}, p, { officer: null }, p.officer || {}), uid + 'o');
+            const main = printFields(form, p, uid + 'a', 'applicant');
+            const officer = printFields(form, $.extend({}, p, { officer: null }, p.officer || {}), uid + 'o', 'officer');
 
             const $own = $('<input type="checkbox" class="form-check-input" />').attr('id', uid + 'own').prop('checked', !!p.officer);
             const $officerPane = $('<div class="tab-pane"></div>').attr('id', uid + 'paneO').append(
@@ -274,7 +439,7 @@
             });
 
             const $modal = $('<div class="modal fade" tabindex="-1" aria-hidden="true"></div>').append(
-                $('<div class="modal-dialog modal-dialog-scrollable modal-lg"></div>').append($('<div class="modal-content"></div>').append(
+                $('<div class="modal-dialog modal-dialog-scrollable modal-xl"></div>').append($('<div class="modal-content"></div>').append(
                     $('<div class="modal-header"></div>').append($('<h5 class="modal-title"></h5>').text('Print / PDF — ' + form.name),
                         $('<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>')),
                     $body,

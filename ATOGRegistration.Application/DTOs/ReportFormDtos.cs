@@ -230,6 +230,21 @@ namespace ATOGRegistration.Application.DTOs
         public System.Text.Json.Nodes.JsonObject Model { get; set; } = new();
     }
 
+    /// <summary>
+    /// The print dialog's preview: the template as typed (not saved yet) filled in with the names of a sample
+    /// application. Admin only (Workflow.Manage), since the template comes from the caller.
+    /// </summary>
+    public class PreviewPrintTemplateDto
+    {
+        [Required]
+        public string TemplateHtml { get; set; } = string.Empty;
+
+        public string? TemplateCss { get; set; }
+
+        [Required]
+        public System.Text.Json.Nodes.JsonObject Model { get; set; } = new();
+    }
+
     public class RenderedPrintTemplateDto
     {
         public string Html { get; set; } = string.Empty;

@@ -424,6 +424,14 @@
                         <label class="form-label" for="licExtendMaxField">or the longest from an answer <span class="text-muted">(number question; the smaller wins)</span></label>
                         <input class="form-control font-monospace" id="licExtendMaxField" maxlength="100" placeholder="data.maxExtensionDays" />
                     </div>
+                    <div class="col-12 lic-extend">
+                        <label class="form-label">Only licences with these answers <span class="text-muted">(optional; the first that holds wins)</span></label>
+                        <div id="licExtendRules"></div>
+                        <div class="form-text">
+                            With rules, only a licence whose answers match a rule can be extended: the others get no Request extension.
+                            A blank limit in a rule is the one above. No rules: every licence can be extended.
+                        </div>
+                    </div>
                     <div class="col-12 small text-muted lic-extend">
                         Extension requests carry data.isExtension = true, data.extensionCurrentValidTo and data.extensionMaxDays: route them to
                         their own step with a Condition, and let the form check the date (e.g. a validator with diffDays). Approved

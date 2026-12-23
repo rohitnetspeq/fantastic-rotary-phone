@@ -24,5 +24,11 @@ namespace ATOGRegistration.Application.Interfaces
         /// print with a template or the template cannot be filled in.
         /// </summary>
         Task<Result<RenderedPrintTemplateDto>> RenderPrintTemplateAsync(RenderPrintTemplateDto request);
+
+        /// <summary>A template not saved yet (the print dialog's preview) filled in with the model; fails when it cannot be.</summary>
+        Task<Result<RenderedPrintTemplateDto>> PreviewPrintTemplateAsync(PreviewPrintTemplateDto request);
+
+        /// <summary>The application with this number (or id), for a preview; null when there is none.</summary>
+        Task<string?> FindApplicationAsync(string number);
     }
 }

@@ -121,7 +121,7 @@ namespace ATOGRegistration.Infrastructure.Services
                         SurveyName = x.Application.Survey != null ? x.Application.Survey.SurveyName : null,
                         x.Application.Age,
                         x.Application.Gender,
-                        //x.Application.DisabilityTypeID,
+                        //x.Application.DisabilityTypeIDDisabilityTypeID,
                         //DisabilityTypeName = x.Application.DisabilityType != null ? x.Application.DisabilityType.Name : null,
                         x.Application.CreatedOn,
                         x.Application.SubmittedOn,

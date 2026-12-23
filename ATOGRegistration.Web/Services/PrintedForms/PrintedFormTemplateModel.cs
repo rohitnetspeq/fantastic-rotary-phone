@@ -18,12 +18,17 @@ namespace ATOGRegistration.Web.Services.PrintedForms
     /// { columns, rows }, a repeated panel a list of entries; <c>labels.&lt;question&gt;</c>: its title.</item>
     /// <item><c>pages</c>: [{ title, items: [{ name, label, kind, text, image, files, children, columns, rows, entries }] }],
     /// as the standard layout prints them; <c>data</c>: the stored answers as they are (ids, raw values).</item>
+    /// <item><c>forms.&lt;form&gt;</c>: every other form of the application the viewer may see — the applicant's forms and
+    /// the latest saved copy of each report form — by its name made a key (<see cref="Key"/>, e.g. forms.site_inspection)
+    /// and by its id (forms["id"]): { title, kind (application | report), answers, labels, data, savedBy, savedOn };
+    /// <c>applicationForm</c>: the applicant's main form the same way.</item>
     /// </list>
     /// </summary>
     public static class PrintedFormTemplateModel
     {
         /// <param name="allSections">Every question, answered or not, so a template may name any of them.</param>
-        public static JsonObject Build(PrintedFormModel model, IEnumerable<PrintedSection> allSections)
+        /// <param name="forms">The application's forms (<see cref="PrintedFormModel.Forms"/>).</param>
+        public static JsonObject Build(PrintedFormModel model, IEnumerable<PrintedSection> allSections, IEnumerable<PrintedOtherForm>? forms = null)
         {
             var answers = new JsonObject();
             var labels = new JsonObject();
@@ -61,8 +66,53 @@ namespace ATOGRegistration.Web.Services.PrintedForms
                     ["title"] = p.Title,
                     ["items"] = Items(p.Items)
                 }).ToArray()),
-                ["data"] = Parse(model.DataJson)
+                ["data"] = Parse(model.DataJson),
+                ["forms"] = Forms(forms ?? model.Forms ?? new List<PrintedOtherForm>(), out var main),
+                ["applicationForm"] = main
             };
+        }
+
+        /// <summary>A form's name as templates write it: lower case, other characters as "_" (as licence templates name reports).</summary>
+        public static string Key(string? name)
+        {
+            var key = new System.Text.StringBuilder();
+            foreach (var c in (name ?? string.Empty).Trim().ToLowerInvariant())
+                key.Append(char.IsLetterOrDigit(c) ? c : '_');
+            var text = key.ToString();
+            while (text.Contains("__", StringComparison.Ordinal))
+                text = text.Replace("__", "_", StringComparison.Ordinal);
+            return text.Trim('_');
+        }
+
+        private static JsonObject Forms(IEnumerable<PrintedOtherForm> forms, out JsonObject? main)
+        {
+            var named = new JsonObject();
+            main = null;
+            foreach (var form in forms)
+            {
+                var answers = new JsonObject();
+                var labels = new JsonObject();
+                foreach (var section in form.Sections)
+                    Collect(section.Items, answers, labels);
+                var names = new JsonObject
+                {
+                    ["title"] = form.Title,
+                    ["kind"] = form.IsReport ? "report" : "application",
+                    ["answers"] = answers,
+                    ["labels"] = labels,
+                    ["data"] = Parse(form.DataJson),
+                    ["savedBy"] = form.SavedBy,
+                    ["savedOn"] = form.SavedOn == null ? null : Iso(form.SavedOn.Value.ToLocalTime())
+                };
+                if (!named.ContainsKey(form.FormId))
+                    named[form.FormId] = names;
+                var key = Key(form.Name);
+                if (key.Length > 0 && !named.ContainsKey(key))
+                    named[key] = names.DeepClone();
+                if (form.IsMainApplicationForm && main == null)
+                    main = names.DeepClone().AsObject();
+            }
+            return named;
         }
 
         /// <summary>Answers by question name; a panel's questions are named on their own (as in the stored answers) too.</summary>
