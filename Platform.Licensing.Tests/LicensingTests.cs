@@ -119,13 +119,13 @@ namespace Platform.Licensing.Tests
             return await action(scope.ServiceProvider.GetRequiredService<ILicensingService>());
         }
 
-        private Task SetUpAsync(string reminders = "30,7,1") => WithAsync(async s =>
+        private Task SetUpAsync(string reminders = "30,7,1", string? externalRenewalEvidenceField = null) => WithAsync(async s =>
         {
             var saved = await s.SaveSettingsAsync(new LicenceSettingsDto
             {
                 ServiceCode = "TRADE", Name = "Trade licence", NumberPattern = "TL/{fy}/{seq:4}",
                 ValidityKind = LicenceValidityKind.FixedDate, FixedEndMonth = 3, FixedEndDay = 31, ShortPeriodDays = 30,
-                RenewalOpensDaysBefore = 60, GraceDays = 30, ReminderDays = reminders
+                RenewalOpensDaysBefore = 60, GraceDays = 30, ReminderDays = reminders, ExternalRenewalEvidenceField = externalRenewalEvidenceField
             }, "admin");
             Assert.True(saved.Success, saved.Message);
             return saved;
@@ -158,6 +158,81 @@ namespace Platform.Licensing.Tests
             // A service without rules issues nothing
             var none = await WithAsync(s => s.IssueAsync(new IssueLicenceRequest { ServiceCode = "OTHER", SubjectId = "app-9", HolderUserId = "u" }, null));
             Assert.Equal(LicensingErrorCode.InvalidState, none.ErrorCode);
+        }
+
+        [Theory]
+        [InlineData(null, false)]
+        [InlineData("""{"data":{}}""", false)]
+        [InlineData("""{"data":{"legacyCertificate":null}}""", false)]
+        [InlineData("""{"data":{"legacyCertificate":[]}}""", false)]
+        [InlineData("""{"data":{"legacyCertificate":"yes"}}""", false)]
+        [InlineData("""{"data":{"legacyCertificate":[{}]}}""", false)]
+        [InlineData("""{"data":{"legacyCertificate":[{"content":"  "}]}}""", false)]
+        [InlineData("""{"data":{"legacyCertificate":[{"content":"https://example.com/fake.pdf"}]}}""", false)]
+        [InlineData("""{"data":{"otherCertificate":[{"content":"/uploads/forms/old.pdf"}]}}""", false)]
+        [InlineData("""{"data":{"legacyCertificate":[{"name":"old.pdf","content":"/uploads/forms/old.pdf"}]}}""", true)]
+        [InlineData("""{"data":{"legacyCertificate":[{"name":"old.pdf","content":"/Files/Serve?path=%2Fuploads%2Fforms%2Fold.pdf"}]}}""", true)]
+        [InlineData("""{"data":{"legacyCertificate":[{"name":"old.pdf","filePath":"/uploads/forms/old.pdf"}]}}""", true)]
+        public async Task Only_the_configured_uploaded_file_marks_a_first_issuance_as_external_renewal(string? snapshot, bool expected)
+        {
+            await SetUpAsync(externalRenewalEvidenceField: "legacyCertificate");
+            Assert.Equal("legacyCertificate", (await WithAsync(s => s.GetSettingsAsync("TRADE")))!.ExternalRenewalEvidenceField);
+
+            var result = await WithAsync(s => s.IssueAsync(new IssueLicenceRequest
+            {
+                ServiceCode = "TRADE", SubjectId = "app-1", HolderUserId = "citizen1",
+                IssuedOn = new DateTime(2026, 6, 1), SnapshotJson = snapshot
+            }, "officer1"));
+
+            Assert.True(result.Success, result.Message);
+            var licence = result.Data!;
+            Assert.Equal(expected, licence.IsExternalRenewal);
+            Assert.Equal(LicenceStatus.Active, licence.Status);
+            Assert.Null(licence.PreviousLicenceId);
+            Assert.Equal(new DateTime(2027, 3, 31), licence.ValidTo);
+            Assert.Equal(expected, (await WithAsync(s => s.GetAsync(licence.Id)))!.IsExternalRenewal);
+            Assert.Equal(expected ? "Renewed (external)" : "Issued", Assert.Single(await WithAsync(s => s.GetHistoryAsync(licence.Id))).Kind);
+
+            // Issuing again cannot accidentally reclassify the already issued licence.
+            var retry = await IssueAsync("app-1", new DateTime(2026, 6, 2));
+            Assert.Equal(licence.Id, retry.Data!.Id);
+            Assert.Equal(expected, retry.Data.IsExternalRenewal);
+        }
+
+        [Fact]
+        public async Task External_renewal_classification_is_opt_in_and_the_licence_can_be_renewed_normally()
+        {
+            const string snapshot = """{"data":{"legacyCertificate":[{"name":"old.pdf","content":"/uploads/forms/old.pdf"}]}}""";
+            await SetUpAsync();
+            Task<LicensingResult<LicenceDto>> IssueWithEvidence(string subjectId, DateTime issuedOn) => WithAsync(s => s.IssueAsync(new IssueLicenceRequest
+            {
+                ServiceCode = "TRADE", SubjectId = subjectId, HolderUserId = "citizen1", IssuedOn = issuedOn, SnapshotJson = snapshot
+            }, "officer1"));
+
+            var unconfigured = await IssueWithEvidence("app-1", new DateTime(2026, 6, 1));
+            Assert.False(unconfigured.Data!.IsExternalRenewal);
+
+            await SetUpAsync(externalRenewalEvidenceField: "legacyCertificate");
+            var external = (await IssueWithEvidence("app-2", new DateTime(2026, 6, 1))).Data!;
+            Assert.True(external.IsExternalRenewal);
+            Assert.Equal(LicenceStatus.Active, external.Status);
+            LicensingService.Today = () => new DateTime(2027, 3, 10);
+            var current = (await WithAsync(s => s.GetAsync(external.Id)))!;
+            Assert.Equal(LicenceRenewalState.RenewalOpen, current.Renewal.State);
+            Assert.True(current.Renewal.CanRenew);
+            Assert.True((await WithAsync(s => s.StartRenewalAsync(external.Id, "ren-1", "citizen1"))).Success);
+
+            // A copied or freshly uploaded file in a real renewal must not make it an external one.
+            var renewed = (await IssueWithEvidence("ren-1", new DateTime(2027, 3, 11))).Data!;
+            Assert.False(renewed.IsExternalRenewal);
+            Assert.Equal(external.Id, renewed.PreviousLicenceId);
+            Assert.Equal(LicenceStatus.Active, renewed.Status);
+            var old = (await WithAsync(s => s.GetAsync(external.Id)))!;
+            Assert.Equal(LicenceStatus.Renewed, old.Status);
+            Assert.Equal(renewed.Id, old.RenewedByLicenceId);
+            Assert.True(old.IsExternalRenewal);
+            var history = await WithAsync(s => s.GetHistoryAsync(renewed.Id));
+            Assert.Equal(new[] { "Renewed (external)", "Renewed" }, history.Select(h => h.Kind).ToArray());
         }
 
         [Fact]

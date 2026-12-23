@@ -90,6 +90,9 @@ namespace Platform.Licensing.Models.Dtos
         public string? ExtensionMaxField { get; set; }
         public int? ExtensionMaxCount { get; set; }
         public string? ExistingNumberField { get; set; }
+
+        /// <summary>Optional file question supplying evidence of an earlier licence outside the records.</summary>
+        public string? ExternalRenewalEvidenceField { get; set; }
         public LicenceNumbering EarlierNumbering { get; set; } = LicenceNumbering.Keep;
         public LicenceNumbering MigratedNumbering { get; set; } = LicenceNumbering.Keep;
         public bool EarlierMustMatchRecords { get; set; }
@@ -180,6 +183,9 @@ namespace Platform.Licensing.Models.Dtos
 
         /// <summary>Imported from the old records; HolderName is who it was issued to.</summary>
         public bool IsImported { get; set; }
+
+        /// <summary>Issued as the first renewal here of an external licence; independent of the licence's current status.</summary>
+        public bool IsExternalRenewal { get; set; }
         public string? HolderName { get; set; }
 
         /// <summary>The carried values of this version (e.g. renewalAmount).</summary>

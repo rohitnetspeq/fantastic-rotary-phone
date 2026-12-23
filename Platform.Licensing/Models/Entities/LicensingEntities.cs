@@ -140,6 +140,9 @@ namespace Platform.Licensing.Models.Entities
         /// </summary>
         public string? ExistingNumberField { get; set; }
 
+        /// <summary>Optional file question supplying evidence of an earlier licence outside the records.</summary>
+        public string? ExternalRenewalEvidenceField { get; set; }
+
         /// <summary>
         /// A number entered in <see cref="ExistingNumberField"/> that is not in the records: kept (default), rewritten
         /// or replaced by a new number (kept as the earlier number).
@@ -264,6 +267,9 @@ namespace Platform.Licensing.Models.Entities
 
         /// <summary>Imported from the old records (no application here); HolderName is who it was issued to.</summary>
         public bool IsImported { get; set; }
+
+        /// <summary>Issued as the first renewal here of an external licence; independent of the licence's current status.</summary>
+        public bool IsExternalRenewal { get; set; }
         public string? HolderName { get; set; }
 
         /// <summary>The carried values of this version (utblLicSettings.CarriedValuesJson), as a JSON object.</summary>

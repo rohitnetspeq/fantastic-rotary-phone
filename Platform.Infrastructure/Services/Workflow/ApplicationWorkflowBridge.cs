@@ -679,6 +679,7 @@ namespace Platform.Infrastructure.Services.Workflow
                     Stage = summary.IsFinished || summary.Status is WfStatus.ReturnedToApplicant or WfStatus.OnHold ? null : summary.CurrentNodeName,
                     IsApproved = summary.IsApproved,
                     IsFinished = summary.IsFinished,
+                    IsSuccessfullyFinished = summary.IsFinished && (summary.Status is WfStatus.Approved or WfStatus.Completed),
                     NeedsMyAction = summary.NeedsMyAction,
                     TaskId = summary.MyTaskId,
                     TaskType = (int?)summary.MyTaskType,

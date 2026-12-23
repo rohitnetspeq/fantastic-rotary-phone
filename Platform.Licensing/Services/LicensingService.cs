@@ -88,6 +88,7 @@ namespace Platform.Licensing.Services
                     : (request.DocumentLabel?.Trim().Length ?? 0) > 100 ? "The download button's text is at most 100 characters."
                     : (request.RenewalEditableFields?.Length ?? 0) > 2000 || (request.AmendmentFields?.Length ?? 0) > 2000 ? "List at most a few questions (2000 characters)."
                     : (request.ExistingNumberField?.Trim().Length ?? 0) > 100 ? "The question with the earlier licence number is a question's name."
+                    : (request.ExternalRenewalEvidenceField?.Trim().Length ?? 0) > 100 ? "The external renewal evidence question is a question's name (at most 100 characters)."
                     : !Enum.IsDefined(request.RenewalNumbering) || !Enum.IsDefined(request.EarlierNumbering) || !Enum.IsDefined(request.MigratedNumbering)
                         ? "Choose how renewed and earlier licences are numbered."
                     : UsesReformat(request) && !LicenceRules.IsValidReformatPattern(request.ReformatPattern?.Trim())
@@ -171,6 +172,7 @@ namespace Platform.Licensing.Services
                 settings.AmendmentTypesJson = types.Count > 0 ? JsonSerializer.Serialize(types, DocumentIssuingService.JsonOptions) : null;
                 settings.AmendmentWhileRenewalDue = request.AmendmentsAllowed && request.AmendmentWhileRenewalDue;
                 settings.ExistingNumberField = string.IsNullOrWhiteSpace(request.ExistingNumberField) ? null : request.ExistingNumberField.Trim();
+                settings.ExternalRenewalEvidenceField = Blank(request.ExternalRenewalEvidenceField);
                 settings.DocumentView = string.IsNullOrWhiteSpace(request.DocumentView) ? null : request.DocumentView.Trim();
                 settings.DocumentPageSize = string.IsNullOrWhiteSpace(request.DocumentPageSize) ? null
                     : LicenceRules.PageSizes.First(p => string.Equals(p, request.DocumentPageSize.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -327,6 +329,9 @@ namespace Platform.Licensing.Services
                 else
                 {
                     (licence.ValidFrom, licence.ValidTo) = LicenceRules.Validity(settings, model, issuedOn);
+                    // The first renewal of a licence outside the records: keep this licence Active and remember
+                    // the issuance kind separately. Never use file evidence to bypass a recorded renewal or change.
+                    licence.IsExternalRenewal = HasExternalRenewalEvidence(model, settings.ExternalRenewalEvidenceField);
                     // A number from before this system, not in the records: kept, rewritten or replaced
                     if (earlier != null && string.IsNullOrWhiteSpace(request.LicenceNumber))
                     {
@@ -368,6 +373,38 @@ namespace Platform.Licensing.Services
                 _logger.LogInformation("Licence {Number} issued for {Subject} ({Service})", licence.LicenceNumber, subjectId, settings.ServiceCode);
                 return ToDto(licence, settings);
             });
+
+        // SurveyJS saves file answers as an array of file objects (content is the preview URL, filePath the
+        // storage path). Ignore an empty answer or arbitrary non-file values. Approval of the application,
+        // not this display classification, is responsible for verifying the actual certificate.
+        private static bool HasExternalRenewalEvidence(JsonObject model, string? field)
+        {
+            if (string.IsNullOrWhiteSpace(field) || model["data"] is not JsonObject data)
+                return false;
+
+            return data[field] switch
+            {
+                JsonArray files => files.OfType<JsonObject>().Any(IsUploadedFile),
+                JsonObject file => IsUploadedFile(file),
+                _ => false
+            };
+        }
+
+        private static bool IsUploadedFile(JsonObject file) =>
+            IsStoredFileReference(file["filePath"]) || IsStoredFileReference(file["content"]);
+
+        private static bool IsStoredFileReference(JsonNode? node)
+        {
+            if (node is not JsonValue value || !value.TryGetValue<string>(out var path) || string.IsNullOrWhiteSpace(path))
+                return false;
+
+            path = path.Trim();
+            const string proxyPrefix = "/Files/Serve?path=";
+            if (path.StartsWith(proxyPrefix, StringComparison.OrdinalIgnoreCase))
+                path = Uri.UnescapeDataString(path[proxyPrefix.Length..].Split('&')[0]);
+
+            return path.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) && path.Length > "/uploads/".Length;
+        }
 
         /// <summary>
         /// The number of a licence that follows an earlier number: kept (the next version), rewritten by the service's
@@ -468,7 +505,7 @@ namespace Platform.Licensing.Services
                 ValidTo = l.ValidTo,
                 Status = l.Status,
                 IsImported = l.IsImported,
-                Kind = l.IsImported ? "Imported" : i == 0 ? (l.EarlierNumber != null ? "Issued (earlier number entered)" : "Issued")
+                Kind = l.IsImported ? "Imported" : i == 0 ? (l.IsExternalRenewal ? "Renewed (external)" : l.EarlierNumber != null ? "Issued (earlier number entered)" : "Issued")
                     : chain[i - 1].AmendedByLicenceId == l.Id ? (l.ExtensionCount > chain[i - 1].ExtensionCount ? "Extended" : "Changed")
                     : "Renewed",
                 Values = l.ValuesJson == null ? null : ParseObject(l.ValuesJson)
@@ -842,6 +879,7 @@ namespace Platform.Licensing.Services
             ExtensionCount = l.ExtensionCount,
             EarlierNumber = l.EarlierNumber,
             IsImported = l.IsImported,
+            IsExternalRenewal = l.IsExternalRenewal,
             HolderName = l.HolderName,
             Values = l.ValuesJson == null ? null : ParseObject(l.ValuesJson),
             Renewal = LicenceRules.Renewal(l, settings, today ?? Today())
@@ -899,6 +937,7 @@ namespace Platform.Licensing.Services
             AmendmentTypes = DocumentIssuingService.Read<List<AmendmentType>>(s.AmendmentTypesJson) ?? new(),
             AmendmentWhileRenewalDue = s.AmendmentWhileRenewalDue,
             ExistingNumberField = s.ExistingNumberField,
+            ExternalRenewalEvidenceField = s.ExternalRenewalEvidenceField,
             DocumentView = s.DocumentView,
             DocumentPageSize = s.DocumentPageSize,
             DocumentLandscape = s.DocumentLandscape,

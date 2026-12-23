@@ -224,6 +224,7 @@
             const $types = $('#licAmendTypes').empty();
             (r.amendmentTypes || []).forEach(function (t) { $types.append(amendTypeRow(t)); });
             $('#licExisting').val(r.existingNumberField || '');
+            $('#licExternalRenewalEvidence').val(r.externalRenewalEvidenceField || '');
             $('#licDocView').val(r.documentView || '');
             $('#licDocSize').val(r.documentPageSize || 'A4');
             $('#licDocLandscape').val(r.documentLandscape ? 'true' : 'false');
@@ -313,6 +314,7 @@
                 amendmentTypeField: $('#licAmendTypeField').val().trim() || null,
                 amendmentTypes: readAmendTypes(),
                 existingNumberField: $('#licExisting').val().trim() || null,
+                externalRenewalEvidenceField: $('#licExternalRenewalEvidence').val().trim() || null,
                 documentView: $('#licDocView').val().trim() || null,
                 documentPageSize: $('#licDocSize').val(),
                 documentLandscape: $('#licDocLandscape').val() === 'true',
@@ -507,6 +509,7 @@
                     $body.append($('<tr></tr>').append(
                         $('<td></td>').append($('<code></code>').text(l.licenceNumber), l.version > 1 ? $('<span class="small text-muted ms-1"></span>').text('v' + l.version) : '',
                             l.isImported ? $('<span class="badge bg-info text-dark ms-1">Imported</span>') : '',
+                            l.isExternalRenewal ? $('<span class="badge bg-secondary ms-1">External renewal</span>') : '',
                             $('<div class="small text-muted"></div>').text(l.name),
                             l.earlierNumber ? $('<div class="small text-muted"></div>').text('Earlier: ' + l.earlierNumber) : ''),
                         $('<td></td>').text(l.isImported ? (l.holderName || 'Old records') : l.subjectNumber || l.subjectId),

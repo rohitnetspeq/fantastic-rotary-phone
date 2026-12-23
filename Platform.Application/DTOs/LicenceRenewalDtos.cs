@@ -75,6 +75,9 @@ namespace Platform.Application.DTOs
         /// <summary>This row is the renewal application of the licence (not the one it was issued for).</summary>
         public bool IsRenewalApplication { get; set; }
 
+        /// <summary>The licence issued for this application is the first renewal here of an external licence.</summary>
+        public bool IsExternalRenewal { get; set; }
+
         /// <summary>The renewal application in progress, if any.</summary>
         public string? RenewalApplicationId { get; set; }
 

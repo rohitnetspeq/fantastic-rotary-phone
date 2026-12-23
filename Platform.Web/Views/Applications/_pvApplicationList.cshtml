@@ -96,6 +96,11 @@
                                             <span class="badge bg-danger mt-1">Expired</span>
                                             break;
                                     }
+                                    @* An external renewal is an issuance outcome, not a replacement of this licence's lifecycle status. *@
+                                    @if (licence.IsExternalRenewal && licence.Status == "Active" && wf is { IsSuccessfullyFinished: true })
+                                    {
+                                        <span class="badge bg-secondary mt-1" title="Renewed from an earlier certificate issued outside this system">Renewed</span>
+                                    }
                                     @if (licence.RenewalApplicationId != null && licence.Status == "Active")
                                     {
                                         <div class="small text-muted mt-1">Renewal in progress</div>
