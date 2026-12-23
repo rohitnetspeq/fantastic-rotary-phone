@@ -159,6 +159,48 @@
             return $row;
         }
 
+        /** Extension rules: when [question] [is / is not] [values], at most [n] days ([or question]), [n] times. */
+        function extendRuleRow(r) {
+            r = r || {};
+            const $row = $('<div class="input-group input-group-sm mb-1 lic-extend-rule"></div>');
+            $row.append(
+                '<span class="input-group-text">When</span>',
+                $('<input class="form-control font-monospace lic-x-field" maxlength="200" placeholder="data.licenceType" aria-label="Question" />').val(r.field || ''),
+                $('<select class="form-select lic-x-not" style="max-width:6rem" aria-label="Is or is not"><option value="false">is</option><option value="true">is not</option></select>').val(r.not ? 'true' : 'false'),
+                $('<input class="form-control lic-x-values" maxlength="500" placeholder="Temporary, Seasonal" aria-label="Values" />').val((r.values || []).join(', ')),
+                '<span class="input-group-text">at most</span>',
+                $('<input class="form-control lic-x-days" type="number" min="1" max="36600" style="max-width:6rem" placeholder="days" aria-label="Longest extension (days)" />').val(r.maxDays == null ? '' : r.maxDays),
+                $('<input class="form-control font-monospace lic-x-maxfield" maxlength="100" style="max-width:9rem" placeholder="or question" aria-label="Longest extension from an answer" />').val(r.maxField || ''),
+                $('<input class="form-control lic-x-count" type="number" min="1" max="100" style="max-width:5rem" placeholder="times" aria-label="At most … extensions" />').val(r.maxCount == null ? '' : r.maxCount),
+                $('<button type="button" class="btn btn-outline-danger" title="Remove" aria-label="Remove"><i class="fa fa-trash"></i></button>')
+                    .on('click', function () { $row.remove(); }));
+            return $row;
+        }
+
+        function extendRulesEditor(rules) {
+            const $container = $('#licExtendRules').empty();
+            const $rows = $('<div></div>').appendTo($container);
+            (rules || []).forEach(function (r) { $rows.append(extendRuleRow(r)); });
+            $('<button type="button" class="btn btn-sm btn-outline-secondary"><i class="fa fa-plus me-1"></i>Add rule</button>')
+                .on('click', function () { $rows.append(extendRuleRow()); })
+                .appendTo($container);
+        }
+
+        function readExtendRules() {
+            function int(v) { return v === '' ? null : parseInt(v, 10); }
+            return $('#licExtendRules .lic-extend-rule').map(function () {
+                const $r = $(this);
+                return {
+                    field: $r.find('.lic-x-field').val().trim(),
+                    not: $r.find('.lic-x-not').val() === 'true',
+                    values: $r.find('.lic-x-values').val().split(',').map(function (v) { return v.trim(); }).filter(Boolean),
+                    maxDays: int($r.find('.lic-x-days').val()),
+                    maxField: $r.find('.lic-x-maxfield').val().trim() || null,
+                    maxCount: int($r.find('.lic-x-count').val())
+                };
+            }).get().filter(function (r) { return r.field; });
+        }
+
         function readAmendTypes() {
             return $('#licAmendTypes .lic-amend-type').map(function () {
                 const $r = $(this);
@@ -237,6 +279,7 @@
             $('#licExtendMax').val(r.extensionMaxDays == null ? '' : r.extensionMaxDays);
             $('#licExtendMaxField').val(r.extensionMaxField || '');
             $('#licExtendCount').val(r.extensionMaxCount == null ? '' : r.extensionMaxCount);
+            extendRulesEditor(r.extensionRules);
             if (window.LicDocs) {
                 window.LicDocs.setAnswerValidity('lic', r);
             }
@@ -276,6 +319,7 @@
                 extensionMaxDays: extend ? number('#licExtendMax') : null,
                 extensionMaxField: extend ? $('#licExtendMaxField').val().trim() || null : null,
                 extensionMaxCount: extend ? number('#licExtendCount') : null,
+                extensionRules: extend ? readExtendRules() : [],
                 serviceCode: $('#licService').val(),
                 name: $('#licName').val().trim(),
                 issueOn: parseInt($('#licIssueOn').val(), 10),

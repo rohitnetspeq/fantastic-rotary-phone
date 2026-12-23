@@ -83,10 +83,30 @@ namespace ATOGRegistration.Licensing.Services
             return (from, to?.Date);
         }
 
+        /// <summary>Whether a licence may be extended and its limits, after the extension rules (see utblLicSettings).</summary>
+        public sealed record ExtensionLimits(bool Allowed, int? MaxDays, string? MaxField, int? MaxCount);
+
+        /// <summary>
+        /// Whether a licence with the answers <paramref name="model"/> may be extended: with no extension rules, always
+        /// (the service's limits); with rules, only when one holds (the first; its blank limits are the service's).
+        /// Not allowed: still the service's limits (a request already in progress when the rules changed).
+        /// </summary>
+        public static ExtensionLimits Extension(utblLicSettings settings, JsonObject? model)
+        {
+            var service = new ExtensionLimits(settings.ExtensionsAllowed, settings.ExtensionMaxDays, settings.ExtensionMaxField, settings.ExtensionMaxCount);
+            var rules = DocumentIssuingService.Read<List<ExtensionRule>>(settings.ExtensionRulesJson);
+            if (rules is not { Count: > 0 })
+                return service;
+            var rule = rules.FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.Field) && DocumentModel.Holds(r, model ?? new JsonObject()));
+            return rule == null ? service with { Allowed = false }
+                : new(settings.ExtensionsAllowed, rule.MaxDays ?? settings.ExtensionMaxDays, string.IsNullOrWhiteSpace(rule.MaxField) ? settings.ExtensionMaxField : rule.MaxField,
+                    rule.MaxCount ?? settings.ExtensionMaxCount);
+        }
+
         /// <summary>
         /// The expiry an approved extension gives: the ExtensionToField date, or the current expiry plus the
-        /// ExtensionDaysField days; at most ExtensionMaxDays (or the ExtensionMaxField answer; the smaller) days later.
-        /// Nothing later asked for: the current expiry.
+        /// ExtensionDaysField days; at most the longest extension (ExtensionMaxDays or the ExtensionMaxField answer, the
+        /// smaller; an extension rule that holds may set its own) days later. Nothing later asked for: the current expiry.
         /// </summary>
         public static DateTime ExtendedTo(utblLicSettings settings, DateTime current, JsonObject model)
         {
@@ -97,9 +117,35 @@ namespace ATOGRegistration.Licensing.Services
             if (requested == null || requested.Value.Date <= current)
                 return current;
 
-            var limits = new[] { (decimal?)settings.ExtensionMaxDays, AnswerNumber(model, settings.ExtensionMaxField) }.Where(l => l is >= 0).Select(l => l!.Value).ToList();
+            var extension = Extension(settings, model);
+            var limits = new[] { (decimal?)extension.MaxDays, AnswerNumber(model, extension.MaxField) }.Where(l => l is >= 0).Select(l => l!.Value).ToList();
             var latest = limits.Count == 0 ? requested.Value.Date : current.AddDays((double)Math.Min(limits.Min(), 36_600));
             return requested.Value.Date <= latest ? requested.Value.Date : latest;
+        }
+
+        /// <summary>What is wrong in the extension rules (null: fine).</summary>
+        public static string? ExtensionRulesProblem(IReadOnlyList<ExtensionRule>? rules) =>
+            (rules?.Count ?? 0) > 30 ? "At most 30 extension rules."
+            : (rules ?? Array.Empty<ExtensionRule>()).Where(r => !string.IsNullOrWhiteSpace(r.Field)).Any(r => r.Field.Trim().Length > 200 || (r.MaxField?.Trim().Length ?? 0) > 100)
+                ? "A question's name in an extension rule is at most 200 characters (the longest-extension question 100)."
+            : (rules ?? Array.Empty<ExtensionRule>()).Where(r => !string.IsNullOrWhiteSpace(r.Field)).Any(r => r.MaxDays is < 1 or > 36_600 || r.MaxCount is < 1 or > 100)
+                ? "In an extension rule the longest extension is 1 to 36600 days, and at most 100 extensions."
+            : (WriteExtensionRules(rules)?.Length ?? 0) > 4000 ? "The extension rules are too long: use fewer rules or values."
+            : null;
+
+        /// <summary>The extension rules as stored (rows with a question only).</summary>
+        public static string? WriteExtensionRules(IReadOnlyList<ExtensionRule>? rules)
+        {
+            var list = (rules ?? Array.Empty<ExtensionRule>()).Where(r => !string.IsNullOrWhiteSpace(r.Field)).Select(r => new ExtensionRule
+            {
+                Field = r.Field.Trim(),
+                Values = r.Values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).Distinct().ToList(),
+                Not = r.Not,
+                MaxDays = r.MaxDays,
+                MaxField = string.IsNullOrWhiteSpace(r.MaxField) ? null : r.MaxField.Trim(),
+                MaxCount = r.MaxCount
+            }).ToList();
+            return list.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(list, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         }
 
         private static DateTime Add(DateTime from, int value, LicenceDurationUnit unit) => (unit switch

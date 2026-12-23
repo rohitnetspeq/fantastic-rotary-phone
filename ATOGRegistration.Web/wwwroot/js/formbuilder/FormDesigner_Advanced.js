@@ -696,6 +696,12 @@ const FormDesigner = (function() {
                 if (typeof q.startWithNewLine === "undefined") {
                     q.startWithNewLine = true;
                 }
+
+                // Files are uploaded to the server, never kept as base64 in the answers
+                if (q.getType && q.getType() === "file") {
+                    q.storeDataAsText = false;
+                    q.waitForUpload = true;
+                }
             } catch (e) {
                 console.warn("Question default configuration failed:", e);
             }
