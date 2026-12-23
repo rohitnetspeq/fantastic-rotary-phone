@@ -1,0 +1,80 @@
+﻿@using ATOGRegistration.Web.Models.Instructions
+@{
+    var declaration = new InstructionDeclaration
+    {
+        Title = "Applicant Statutory Undertaking",
+        Intro = "I hereby declare that all information furnished, credentials uploaded, and technical instructor certifications submitted for this registration application are true and correct to the best of my knowledge. I understand that organizing adventure activities without prescribed safety standards will result in immediate cancellation of registration under Sikkim Tourism Rules.",
+        AgreeText = "I have read and agree to the above"
+    };
+}
+
+<div class="instr-card">
+    <h4 class="mb-1">Guide Registration – Instructions for Applicants</h4>
+    <p class="fw-semibold">Individual Professional Guide</p>
+    <p class="text-muted mb-0">Please review the prerequisites, document checklists, and statutory safety guidelines before proceeding to the registration application.</p>
+</div>
+
+<!-- Guide Registration Guidelines -->
+<div class="instr-card">
+    <h5><span class="instr-step">1</span>Eligibility Prerequisites for Tourist Guides</h5>
+    <ul class="small text-secondary mb-0 ps-3">
+        <li class="mb-2">Applicant must be a permanent resident / domicile of Sikkim holding a valid Certificate of Identification (COI) or Sikkim Resident Certificate.</li>
+        <li class="mb-2">Minimum age must be 18 years on the date of application submission.</li>
+        <li class="mb-2">Must possess a valid training certificate from recognized mountaineering institutes (HMI / NIM) or Department of Tourism Certified Guide Course.</li>
+        <li class="mb-2">Must possess a certified Medical Fitness Certificate issued by a Government Medical Officer / District Hospital.</li>
+        <li>Must hold a clear character certificate / police clearance certificate issued by Sikkim Police.</li>
+    </ul>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">2</span>Mandatory Documents Checklist for Guides</h5>
+    <div class="table-responsive small">
+        <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 35%;">Document Name</th>
+                    <th style="width: 25%;">Issuing Body</th>
+                    <th style="width: 40%;">Format &amp; Technical Specifications</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Proof of Identity &amp; Domicile</td>
+                    <td>Government of Sikkim</td>
+                    <td>Certificate of Identification (COI) / Voter ID (PDF)</td>
+                </tr>
+                <tr>
+                    <td>Training Course Certificate</td>
+                    <td>HMI / NIM / Dept Course</td>
+                    <td>Accreditation Course Certificate (PDF ≤ 2MB)</td>
+                </tr>
+                <tr>
+                    <td>Medical Fitness Certificate</td>
+                    <td>District Hospital / CMO</td>
+                    <td>Signed medical fitness certificate (PDF ≤ 2MB)</td>
+                </tr>
+                <tr>
+                    <td>Police Clearance Certificate</td>
+                    <td>Sikkim Police Station</td>
+                    <td>Character verification report (PDF ≤ 2MB)</td>
+                </tr>
+                <tr>
+                    <td>Passport-Size Photograph</td>
+                    <td>Applicant Self</td>
+                    <td>Recent color photo with white background (JPEG)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">3</span>Accreditation ID Card &amp; Certification Workflow</h5>
+    <p class="small text-secondary mb-2">
+        Upon submission, the applicant's credentials and medical reports are scrutinized by the Tourism Officer (TO) and forwarded to the District Tourism Officer (DTO) for official accreditation. Once sanctioned, an official QR-coded Guide Registration Certificate and Accreditation Card are generated.
+    </p>
+</div>
+
+<div class="instr-card">
+    <partial name="~/Views/Shared/Instructions/_pvInstructionDeclaration.cshtml" model="declaration" />
+</div>
