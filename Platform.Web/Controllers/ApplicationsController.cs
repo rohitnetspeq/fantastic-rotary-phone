@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Platform.Application.DTOs;
+using Platform.Application.Helpers;
 using Platform.Http.Abstractions;
 using Platform.Shared.Models;
 using Platform.Web.Models.Instructions;
@@ -26,23 +27,52 @@ namespace Platform.Web.Controllers
             _logger = logger;
             _memoryCache = memoryCache;
         }
-        public IActionResult Index()
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult Index([FromQuery] ApplicationListQuery query)
         {
-            return View();
+            if (!ModelState.IsValid)
+                return BadRequest("Invalid application filters.");
+            return View(query);
         }
 
         /// <summary>Applications table and pager (partial), loaded into Index and paged by the shared grid pager.</summary>
         [HttpGet]
-        public async Task<IActionResult> List([FromQuery] FilterQuery query)
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> List([FromQuery] ApplicationListQuery query)
         {
             try
             {
-                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-                var request = new PagedRequest
+                if (!ModelState.IsValid)
+                    return BadRequest("Invalid application filters.");
+                var userId = SsoClaims.UserId(User);
+                if (string.IsNullOrWhiteSpace(userId))
+                    return Unauthorized();
+
+                // Page drill-down parameters arrive as a scalar comma-separated list.
+                // A present but empty parameter must not silently revert to the full application list.
+                var hasIds = Request.Query.ContainsKey(nameof(ApplicationListQuery.ApplicationIds));
+                var request = new ApplicationListRequest
                 {
                     PageNumber = Math.Max(query.PageNo, 1),
-                    PageSize = query.PageSize is > 0 and <= 50 ? query.PageSize : 10,
-                    SearchTerm = query.SearchTerm ?? string.Empty
+                    PageSize = query.PageSize is > 0 and <= 100 ? query.PageSize : 10,
+                    SearchTerm = query.SearchTerm ?? string.Empty,
+                    ApplicationNumber = query.ApplicationNumber,
+                    FormDefinitionId = query.FormDefinitionId,
+                    FormName = query.FormName,
+                    ApplicantName = query.ApplicantName,
+                    Gender = query.Gender,
+                    DistrictID = query.DistrictID,
+                    DistrictName = query.DistrictName,
+                    DateOfBirthFrom = query.DateOfBirthFrom,
+                    DateOfBirthTo = query.DateOfBirthTo,
+                    ContactNumber = query.ContactNumber,
+                    Status = query.Status,
+                    StatusDetailID = query.StatusDetailID,
+                    SortBy = query.SortBy ?? string.Empty,
+                    SortDescending = query.SortDescending,
+                    ApplicationIds = hasIds
+                        ? (query.ApplicationIds ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList()
+                        : null
                 };
                 var result = await _httpService.PostAsync<ApiResponseDto<PaginatedResult<ApplicationListItemDto>>>($"/api/applications/getapplicationlistbyuser/{userId}", request);
                 if (result is not { Success: true } || result.Data == null)
@@ -279,3 +309,4 @@ namespace Platform.Web.Controllers
 
     }
 }
+

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Platform.Application.DTOs;
 using Platform.Application.DTOs.Dashboard;
@@ -94,25 +95,152 @@ namespace Platform.Infrastructure.Services
         {
             try
             {
-                // Same visibility as the dashboard's beneficiary list (zone mapping for officers, everything for admins)
-                var query = await _applicationFilterService.GetApplicationQueryAsync();
+                // The query and workflow actions must be evaluated for the same signed-in user.
+                var currentUserId = _services.GetRequiredService<ICurrentUserService>().UserID;
+                if (string.IsNullOrWhiteSpace(currentUserId) ||
+                    !string.Equals(userId, currentUserId, StringComparison.Ordinal))
+                    return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Invalid application user.");
 
+                var filters = request as ApplicationListRequest ?? new ApplicationListRequest
+                {
+                    PageNumber = request.PageNumber, PageSize = request.PageSize, SearchTerm = request.SearchTerm,
+                    SortBy = request.SortBy, SortDescending = request.SortDescending, Status = request.Status
+                };
+
+                var pageNumber = Math.Max(filters.PageNumber, 1);
+                var pageSize = Math.Clamp(filters.PageSize, 1, 100);
+                if ((long)(pageNumber - 1) * pageSize > int.MaxValue)
+                    return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Page number is too large.");
+                if (filters.DateOfBirthFrom.HasValue && filters.DateOfBirthTo.HasValue &&
+                    filters.DateOfBirthFrom.Value.Date > filters.DateOfBirthTo.Value.Date)
+                    return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Invalid date of birth range.");
+
+                // Reuse the existing permission/jurisdiction query. IDs supplied by a dashboard only narrow it.
+                var visible = await _applicationFilterService.GetApplicationQueryAsync();
+                var visibleIds = visible.Select(x => x.Application.Id).Distinct();
+                var applications = _context.utblFormBuilderApplications.AsNoTracking()
+                    .Where(a => visibleIds.Contains(a.Id));
+
+                if (filters.ApplicationIds != null)
+                {
+                    var ids = filters.ApplicationIds.Where(id => !string.IsNullOrWhiteSpace(id))
+                        .Select(id => id.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    if (ids.Length == 0)
+                        return Result<PaginatedResult<ApplicationListItemDto>>.Succeed(
+                            new PaginatedResult<ApplicationListItemDto>(Array.Empty<ApplicationListItemDto>(), 0, pageNumber, pageSize));
+                    if (ids.Length > 5000 || ids.Any(id => id.Length > 450))
+                        return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Too many or invalid application IDs.");
+                    applications = applications.Where(a => ids.Contains(a.Id));
+                }
+
+                // Standard status is the base application enum. For custom workflow statuses use StatusDetailID.
+                if (!string.IsNullOrWhiteSpace(filters.Status))
+                {
+                    if (!Enum.TryParse<ApplicationStatus>(filters.Status.Trim().Replace(" ", ""), true, out var status)
+                        || !Enum.IsDefined(status))
+                        return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Invalid application status.");
+                    applications = applications.Where(a => a.Status == status);
+                }
+                if (filters.StatusDetailID.HasValue)
+                    applications = applications.Where(a => a.StatusDetailID == filters.StatusDetailID.Value);
+
+                var fields = ApplicationListFields.Query(_context, _services.GetRequiredService<IConfiguration>());
+                var query = from application in applications
+                            join field in fields on application.Id equals field.ApplicationId
+                            select new { Application = application, Fields = field };
+
+                if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
+                {
+                    var term = filters.SearchTerm.Trim();
+                    query = query.Where(x => x.Application.ApplicationNumber.Contains(term)
+                        || (x.Fields.ApplicantName != null && x.Fields.ApplicantName.Contains(term))
+                        || (x.Fields.ContactNumber != null && x.Fields.ContactNumber.Contains(term)));
+                }
+                if (!string.IsNullOrWhiteSpace(filters.ApplicationNumber))
+                {
+                    var term = filters.ApplicationNumber.Trim();
+                    query = query.Where(x => x.Application.ApplicationNumber.Contains(term));
+                }
+                if (!string.IsNullOrWhiteSpace(filters.FormDefinitionId))
+                {
+                    var formId = filters.FormDefinitionId.Trim();
+                    query = query.Where(x => x.Fields.FormDefinitionId == formId);
+                }
+                if (!string.IsNullOrWhiteSpace(filters.FormName))
+                {
+                    var term = filters.FormName.Trim();
+                    query = query.Where(x => x.Fields.FormName != null && x.Fields.FormName.Contains(term));
+                }
+                if (!string.IsNullOrWhiteSpace(filters.ApplicantName))
+                {
+                    var term = filters.ApplicantName.Trim();
+                    query = query.Where(x => x.Fields.ApplicantName != null && x.Fields.ApplicantName.Contains(term));
+                }
+                if (!string.IsNullOrWhiteSpace(filters.Gender))
+                {
+                    var gender = filters.Gender.Trim();
+                    query = query.Where(x => x.Fields.Gender == gender || x.Fields.GenderName == gender);
+                }
+                if (filters.DistrictID.HasValue)
+                    query = query.Where(x => x.Fields.DistrictID == filters.DistrictID.Value);
+                if (!string.IsNullOrWhiteSpace(filters.DistrictName))
+                {
+                    var district = filters.DistrictName.Trim();
+                    query = query.Where(x => x.Fields.DistrictName != null && x.Fields.DistrictName.Contains(district));
+                }
+                if (filters.DateOfBirthFrom.HasValue)
+                {
+                    var dobFrom = filters.DateOfBirthFrom.Value.Date;
+                    query = query.Where(x => x.Fields.DateOfBirth >= dobFrom);
+                }
+                if (filters.DateOfBirthTo.HasValue)
+                {
+                    var dobTo = filters.DateOfBirthTo.Value.Date;
+                    query = query.Where(x => x.Fields.DateOfBirth <= dobTo);
+                }
+                if (!string.IsNullOrWhiteSpace(filters.ContactNumber))
+                {
+                    var contact = filters.ContactNumber.Trim();
+                    query = query.Where(x => x.Fields.ContactNumber != null && x.Fields.ContactNumber.Contains(contact));
+                }
+
+                // Both total and page use precisely the same narrowed query; order has a deterministic tie-breaker.
                 var totalCount = await query.CountAsync();
-                var rows = await query
-                    .OrderByDescending(x => x.Application.CreatedOn)
-                    .Skip((request.PageNumber - 1) * request.PageSize)
-                    .Take(request.PageSize)
+                if (totalCount == 0 || (long)(pageNumber - 1) * pageSize >= totalCount)
+                    return Result<PaginatedResult<ApplicationListItemDto>>.Succeed(
+                        new PaginatedResult<ApplicationListItemDto>(Array.Empty<ApplicationListItemDto>(), totalCount, pageNumber, pageSize));
+                var desc = filters.SortDescending;
+                var ordered = (filters.SortBy ?? "").Trim().ToLowerInvariant() switch
+                {
+                    "applicationnumber" => desc ? query.OrderByDescending(x => x.Application.ApplicationNumber) : query.OrderBy(x => x.Application.ApplicationNumber),
+                    "formname" or "category" => desc ? query.OrderByDescending(x => x.Fields.FormName) : query.OrderBy(x => x.Fields.FormName),
+                    "name" or "applicantname" => desc ? query.OrderByDescending(x => x.Fields.ApplicantName) : query.OrderBy(x => x.Fields.ApplicantName),
+                    "gender" => desc ? query.OrderByDescending(x => x.Fields.GenderName) : query.OrderBy(x => x.Fields.GenderName),
+                    "district" or "districtname" => desc ? query.OrderByDescending(x => x.Fields.DistrictName) : query.OrderBy(x => x.Fields.DistrictName),
+                    "dateofbirth" => desc ? query.OrderByDescending(x => x.Fields.DateOfBirth) : query.OrderBy(x => x.Fields.DateOfBirth),
+                    "contactnumber" => desc ? query.OrderByDescending(x => x.Fields.ContactNumber) : query.OrderBy(x => x.Fields.ContactNumber),
+                    "submittedon" => desc ? query.OrderByDescending(x => x.Application.SubmittedOn) : query.OrderBy(x => x.Application.SubmittedOn),
+                    "createdon" => desc ? query.OrderByDescending(x => x.Application.CreatedOn) : query.OrderBy(x => x.Application.CreatedOn),
+                    _ => query.OrderByDescending(x => x.Application.CreatedOn)
+                };
+                var rows = await ordered.ThenByDescending(x => x.Application.Id)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
                     .Select(x => new
                     {
                         x.Application.Id,
-                        x.FormDefinitionId,
+                        x.Fields.FormDefinitionId,
+                        x.Fields.FormName,
+                        x.Fields.GenderName,
+                        x.Fields.DateOfBirth,
+                        x.Fields.ContactNumber,
                         x.Application.ApplicationNumber,
                         x.Application.ApplicationType,
                         x.Application.Status,
                         x.Application.StatusDetailID,
-                        x.Application.Name,
-                        x.Application.DistrictID,
-                        DistrictName = x.Application.District != null ? x.Application.District.DistrictName : null,
+                        Name = x.Fields.ApplicantName,
+                        x.Fields.DistrictID,
+                        x.Fields.DistrictName,
                         x.Application.BlockID,
                         BlockName = x.Application.Block != null ? x.Application.Block.BlockName : null,
                         x.Application.GPUID,
@@ -120,7 +248,7 @@ namespace Platform.Infrastructure.Services
                         x.Application.SurveyID,
                         SurveyName = x.Application.Survey != null ? x.Application.Survey.SurveyName : null,
                         x.Application.Age,
-                        x.Application.Gender,
+                        x.Fields.Gender,
                         x.Application.DisabilityTypeID,
                         DisabilityTypeName = x.Application.DisabilityType != null ? x.Application.DisabilityType.Name : null,
                         x.Application.CreatedOn,
@@ -135,11 +263,15 @@ namespace Platform.Infrastructure.Services
                 {
                     Id = r.Id,
                     FormDefinitionId = r.FormDefinitionId,
+                    FormName = r.FormName,
+                    GenderName = r.GenderName,
+                    DateOfBirth = r.DateOfBirth,
+                    ContactNumber = r.ContactNumber,
                     ApplicationNumber = r.ApplicationNumber,
                     ApplicationType = r.ApplicationType,
                     StatusID = (int)r.Status,
                     Status = r.Status.ToString(),
-                    Name = r.Name,
+                    Name = r.Name ?? string.Empty,
                     DistrictID = r.DistrictID,
                     DistrictName = r.DistrictName,
                     BlockID = r.BlockID,
@@ -171,7 +303,7 @@ namespace Platform.Infrastructure.Services
                 await AddPaymentNotesAsync(items);
 
                 // Workflow-managed applications also show their stage and the user's workflow actions
-                var workflow = await GetWorkflowInfoAsync(items.Select(a => a.Id).ToList(), userId, includeActions: true);
+                var workflow = await GetWorkflowInfoAsync(items.Select(a => a.Id).ToList(), currentUserId, includeActions: true);
                 foreach (var item in items)
                 {
                     if (workflow.TryGetValue(item.Id, out var info))
@@ -179,16 +311,16 @@ namespace Platform.Infrastructure.Services
                 }
 
                 // Licences issued for them (Renew button), and the licence a renewal application renews
-                var licences = await GetLicenceInfoAsync(items.Select(a => a.Id).ToList(), userId);
+                var licences = await GetLicenceInfoAsync(items.Select(a => a.Id).ToList(), currentUserId);
                 foreach (var item in items)
                 {
                     if (licences.TryGetValue(item.Id, out var licence))
                         item.Licence = licence;
                 }
-                await AddDocumentsAsync(items, userId);
+                await AddDocumentsAsync(items, currentUserId);
                 var dtos = items;
                 //var dtos = items.Select(MapToListItemDto).ToList();
-                var paginatedResult = new PaginatedResult<ApplicationListItemDto>(dtos, totalCount, request.PageNumber, request.PageSize);
+                var paginatedResult = new PaginatedResult<ApplicationListItemDto>(dtos, totalCount, pageNumber, pageSize);
                 return Result<PaginatedResult<ApplicationListItemDto>>.Succeed(paginatedResult);
             }
             catch (Exception ex)
@@ -618,3 +750,4 @@ namespace Platform.Infrastructure.Services
         }
     }
 }
+
