@@ -1,0 +1,15 @@
+@model Platform.Web.Models.CMS.PublishedWebsitePolicy
+@{
+    Layout = "_GovernmentLayout";
+    ViewData["Title"] = Model.Title;
+}
+<section class="container-xl py-5">
+    <article class="card shadow-sm">
+        <header class="card-header bg-white py-3">
+            <h1 class="h3 mb-0">@Model.Title</h1>
+        </header>
+        <div class="card-body p-4">
+            <div class="table-responsive">@Html.Raw(Model.Html)</div>
+        </div>
+    </article>
+</section>

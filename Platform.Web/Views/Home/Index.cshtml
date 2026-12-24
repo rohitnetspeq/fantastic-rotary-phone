@@ -1,6 +1,8 @@
 ﻿@using Microsoft.Extensions.Options
 @using Platform.Web.Configuration
+@using Platform.Web.Services.CMS
 @inject IOptionsSnapshot<GovernmentPortalTheme> PortalTheme
+@inject LandingSectionClient LandingSections
 @{
     Layout = "_GovernmentLayout";
     var theme = PortalTheme.Value;
@@ -100,7 +102,15 @@
      ====================================================================== -->
 @* @await Html.PartialAsync("_CitizenQuickAccess", theme) *@
 
-<!-- ======================================================================
+@{
+    var publishedSections = await LandingSections.PublishedAsync(Context.RequestAborted);
+}
+@if (publishedSections.Count > 0)
+{
+    @await Html.PartialAsync("_LandingSections", publishedSections)
+}
+
+@* <!-- ======================================================================
      5. Service Overview & Key Information Matrix
      ====================================================================== -->
 <section id="service-overview" class="py-5" aria-labelledby="service-overview-heading">
@@ -419,4 +429,5 @@
         </div>
     </div>
 </section>
+*@
 

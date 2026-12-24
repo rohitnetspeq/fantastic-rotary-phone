@@ -1,4 +1,4 @@
-using Platform.Workflow.Interfaces;
+﻿using Platform.Workflow.Interfaces;
 using Platform.Workflow.Models.Constants;
 using Platform.Workflow.Models.Dtos.Definitions;
 using Platform.Workflow.Models.Dtos.Graph;
@@ -359,32 +359,86 @@ namespace Platform.Workflow.Services.Handlers
 
         public override IEnumerable<ValidationIssue> Validate(WorkflowNode node, CompiledWorkflow workflow)
         {
-            var settings = ReadParams<NotifyParams>(node);
-            if (string.IsNullOrWhiteSpace(settings.Message))
-                yield return ValidationIssue.Error($"'{node.Name}': enter the notification message.", node.Id);
-            var to = settings.RecipientsOrDefault;
-            foreach (var unknown in to.Where(r => !NotifyRecipients.All.Contains(r)))
-                yield return ValidationIssue.Error($"'{node.Name}': unknown recipient '{unknown}'.", node.Id);
-            if (to.Contains(NotifyRecipients.Role) && settings.Roles.Count == 0 && string.IsNullOrWhiteSpace(settings.Permission))
-                yield return ValidationIssue.Error($"'{node.Name}': select the roles to notify.", node.Id);
-            if (to.Contains(NotifyRecipients.User) && string.IsNullOrWhiteSpace(settings.UserId))
-                yield return ValidationIssue.Error($"'{node.Name}': select the user to notify.", node.Id);
-            if (to.Contains(NotifyRecipients.StepOfficer)
-                && workflow.FindNode(settings.StepNodeId)?.Type is not (NodeTypes.Review or NodeTypes.GenerateDocument))
-                yield return ValidationIssue.Error($"'{node.Name}': select the officer step whose officer is told.", node.Id);
+            var messages = ReadParams<NotifyParams>(node).AllMessages().ToList();
+            for (var i = 0; i < messages.Count; i++)
+            {
+                var name = messages.Count == 1 ? node.Name : $"{node.Name} → message {i + 1}";
+                foreach (var issue in ValidateMessage(messages[i], name, node.Id, workflow, forEvents: false))
+                    yield return issue;
+            }
         }
 
-        public override Task<NodeResult> EnterAsync(INodeExecutionContext context)
+        /// <summary>
+        /// Checks one message of a Notify step or workflow notification. <paramref name="forEvents"/>: a workflow
+        /// notification, which may also tell the officer who had the application before.
+        /// </summary>
+        internal static IEnumerable<ValidationIssue> ValidateMessage(NotifyMessage settings, string name, string? nodeId,
+            CompiledWorkflow workflow, bool forEvents)
+        {
+            foreach (var unknown in settings.Channels.Where(c => !NotifyChannels.All.Contains(c)))
+                yield return ValidationIssue.Error($"'{name}': unknown channel '{unknown}'.", nodeId);
+            var smsOnly = settings.Channels.Count > 0 && settings.Channels.All(c => c == NotifyChannels.Sms);
+            if (string.IsNullOrWhiteSpace(settings.Message) && !(smsOnly && !string.IsNullOrWhiteSpace(settings.SmsText)))
+                yield return ValidationIssue.Error($"'{name}': enter the notification message.", nodeId);
+            if (settings.Channels.Contains(NotifyChannels.Sms) && string.IsNullOrWhiteSpace(settings.SmsText))
+                yield return ValidationIssue.Warning($"'{name}': no SMS text of its own, so the SMS is the host's text for Notify steps (none set there: no SMS).", nodeId);
+            if (!string.IsNullOrWhiteSpace(settings.SmsText) && string.IsNullOrWhiteSpace(settings.SmsTemplateId))
+                yield return ValidationIssue.Warning($"'{name}': enter the DLT template id of the SMS text; most gateways refuse an SMS without it.", nodeId);
+            var to = settings.RecipientsOrDefault;
+            if (to.Count == 0)
+                yield return ValidationIssue.Error($"'{name}': choose who is told.", nodeId);
+            foreach (var unknown in to.Where(r => !NotifyRecipients.All.Contains(r)))
+                yield return ValidationIssue.Error($"'{name}': unknown recipient '{unknown}'.", nodeId);
+            if (!forEvents && to.Contains(NotifyRecipients.PreviousOfficer))
+                yield return ValidationIssue.Error($"'{name}': \"the officer who had it before\" is only for the workflow's notifications on events (reassigned, taken back…).", nodeId);
+            if (to.Contains(NotifyRecipients.Role) && settings.Roles.Count == 0 && string.IsNullOrWhiteSpace(settings.Permission))
+                yield return ValidationIssue.Error($"'{name}': select the roles to notify.", nodeId);
+            if (to.Contains(NotifyRecipients.User) && string.IsNullOrWhiteSpace(settings.UserId))
+                yield return ValidationIssue.Error($"'{name}': select the user to notify.", nodeId);
+            if (to.Contains(NotifyRecipients.StepOfficer)
+                && workflow.FindNode(settings.StepNodeId)?.Type is not (NodeTypes.Review or NodeTypes.GenerateDocument))
+                yield return ValidationIssue.Error($"'{name}': select the officer step whose officer is told.", nodeId);
+            if (!string.IsNullOrWhiteSpace(settings.ApplicantContact) && !NotifyApplicantContact.All.Contains(settings.ApplicantContact))
+                yield return ValidationIssue.Error($"'{name}': unknown applicant contact '{settings.ApplicantContact}'.", nodeId);
+            var fromForm = NotifyParams.FormPath(settings.ApplicantMobileField) != null || NotifyParams.FormPath(settings.ApplicantEmailField) != null;
+            if (fromForm && !to.Contains(NotifyRecipients.Applicant))
+                yield return ValidationIssue.Warning($"'{name}': the applicant's contact questions are only used when the applicant is told.", nodeId);
+            if (settings.ApplicantContact == NotifyApplicantContact.FormOnly && !fromForm)
+                yield return ValidationIssue.Error($"'{name}': choose the form questions holding the applicant's mobile or email.", nodeId);
+        }
+
+        public override async Task<NodeResult> EnterAsync(INodeExecutionContext context)
         {
             var settings = context.GetParams<NotifyParams>();
+            // One notification per message: each has its own people, texts and DLT template
+            foreach (var message in settings.AllMessages())
+                await EnqueueAsync(context, message, message == settings ? settings.Recipients : null);
+            return NodeResult.Continue(OutputKeys.Next);
+        }
+
+        private static async Task EnqueueAsync(INodeExecutionContext context, NotifyMessage settings, string? legacyRecipients)
+        {
+            // Values the texts read ({data.plotNo}, {reports.<form>.visitDate}…), as they are now
+            var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in NotifyFillIns.StepPaths(settings.Subject, settings.Message, settings.SmsText))
+                values[path] = NotifyFillIns.Text(await context.ResolveAsync(path));
+
+            // The applicant's contact as answered in the form (filled on their behalf by a VLE or an officer)
+            var to = settings.RecipientsOrDefault;
+            var toApplicant = to.Contains(NotifyRecipients.Applicant);
+            async Task<string?> AnswerAsync(string? field) =>
+                toApplicant && NotifyParams.FormPath(field) is { } path ? ContactText(await context.ResolveAsync(path)) : null;
+            var applicantFromForm = toApplicant
+                && (NotifyParams.FormPath(settings.ApplicantMobileField) != null || NotifyParams.FormPath(settings.ApplicantEmailField) != null);
+
             context.EnqueueOutbox(OutboxEvents.Notify, new
             {
                 context.Instance.Id,
                 context.Instance.SubjectId,
                 context.Instance.SubjectNumber,
                 context.Instance.ApplicantUserId,
-                settings.Recipients,
-                To = settings.RecipientsOrDefault,
+                Recipients = legacyRecipients ?? NotifyRecipients.Applicant,
+                To = to,
                 settings.Roles,
                 Permission = string.IsNullOrWhiteSpace(settings.Permission) ? null : settings.Permission.Trim(),
                 JurisdictionLevel = string.IsNullOrWhiteSpace(settings.JurisdictionLevel) ? null : settings.JurisdictionLevel.Trim(),
@@ -392,11 +446,32 @@ namespace Platform.Workflow.Services.Handlers
                 settings.StepNodeId,
                 settings.UserId,
                 ActorId = context.Actor.UserId,
+                ActorName = context.Actor.DisplayName,
+                context.ActionLabel,
+                context.Remarks,
+                context.PreviousOfficerId,
                 settings.Subject,
-                settings.Message
+                settings.Message,
+                settings.Channels,
+                SmsText = string.IsNullOrWhiteSpace(settings.SmsText) ? null : settings.SmsText.Trim(),
+                SmsTemplateId = string.IsNullOrWhiteSpace(settings.SmsTemplateId) ? null : settings.SmsTemplateId.Trim(),
+                ApplicantFromForm = applicantFromForm,
+                ApplicantMobile = await AnswerAsync(settings.ApplicantMobileField),
+                ApplicantEmail = await AnswerAsync(settings.ApplicantEmailField),
+                ApplicantName = await AnswerAsync(settings.ApplicantNameField),
+                ApplicantContact = string.IsNullOrWhiteSpace(settings.ApplicantContact) ? null : settings.ApplicantContact.Trim(),
+                Values = values
             });
-            return Task.FromResult(NodeResult.Continue(OutputKeys.Next));
         }
+
+        /// <summary>An answer as typed (a mobile number may be a number in the data); never read as a date.</summary>
+        private static string? ContactText(System.Text.Json.JsonElement? element) => element?.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.String => element.Value.GetString()?.Trim() is { Length: > 0 } text ? text : null,
+            System.Text.Json.JsonValueKind.Number => element.Value.GetRawText(),
+            System.Text.Json.JsonValueKind.Object => NotifyFillIns.Text(element)?.Trim(),
+            _ => null
+        };
     }
 
     /// <summary>Terminal step with an outcome.</summary>

@@ -428,6 +428,18 @@
                 + 'the button still leads to the step after it.',
             when: 'Informing people without giving them a task, e.g. telling the chosen officer an application was sent to them, or the inspector that the district approved it.'
         },
+        notifyChannels: {
+            why: 'How the message goes out.',
+            how: 'Tick email, SMS and/or the Sikkim GO app. None ticked: all of them. Each channel must also be switched on for the site '
+                + '(Workflow:Notifications:EmailEnabled, Workflow:Notifications:Sms:Enabled, SsoServices:Notifications:Enabled); development sites leave them off.',
+            when: 'An SMS only for the applicant (e.g. "approved"), an email only for officers, or no SMS for routine steps.'
+        },
+        notifySms: {
+            why: 'Every SMS text must be registered on DLT with its own template id, so each Notify step can have its own.',
+            how: 'Paste the registered text and put the fill-ins where it has its variables ({#var#}), e.g. "Your application {number} is put on hold. Reason: {remarks}". '
+                + 'Each fill-in is cut to 30 characters. Enter the template id DLT gave it. Empty: the site’s SMS text for Notify steps.',
+            when: 'Different SMS per event, as most services send: submitted, on hold, rejected, approved, site visit on {appointment.date}.'
+        },
         endOutcome: {
             why: 'The final status the application gets here.',
             how: 'Only final statuses can end a workflow: Approved, Completed, Rejected, Withdrawn (Cancelled is set by an after-end action). '

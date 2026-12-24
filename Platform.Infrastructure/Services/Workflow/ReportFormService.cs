@@ -3,6 +3,7 @@ using Platform.Application.DTOs;
 using Platform.Application.Interfaces;
 using Platform.Domain.Enums;
 using Platform.Infrastructure.Data;
+using Platform.Licensing.Services;
 using Platform.Shared.Models;
 using Platform.Workflow.Interfaces;
 using Platform.Workflow.Interfaces.Adapters;
@@ -64,6 +65,65 @@ namespace Platform.Infrastructure.Services.Workflow
             FormPrintSettingsDto.Parse(await _context.utblFormBuilderFormDefinitions.AsNoTracking()
                 .Where(f => f.Id == formId).Select(f => f.PrintSettingsJson).FirstOrDefaultAsync());
 
+        public async Task<Result<RenderedPrintTemplateDto>> RenderPrintTemplateAsync(RenderPrintTemplateDto request)
+        {
+            var stored = await GetPrintSettingsAsync(request.FormId);
+            var print = stored.ForViewer(request.Audience != PrintAudiences.Officer);
+            if (print.Layout != PrintLayouts.Template || string.IsNullOrWhiteSpace(print.TemplateHtml))
+                return Result<RenderedPrintTemplateDto>.Fail("The form does not print with a template.");
+
+            return Render(print.TemplateHtml, print.TemplateCss, request.Model);
+        }
+
+        public Task<Result<RenderedPrintTemplateDto>> PreviewPrintTemplateAsync(PreviewPrintTemplateDto request) =>
+            Task.FromResult(string.IsNullOrWhiteSpace(request.TemplateHtml)
+                ? Result<RenderedPrintTemplateDto>.Fail("Write the template first.")
+                : Render(request.TemplateHtml, request.TemplateCss, request.Model));
+
+        public async Task<string?> FindApplicationAsync(string number)
+        {
+            number = (number ?? string.Empty).Trim();
+            return number.Length == 0 ? null : await _context.utblFormBuilderApplications.AsNoTracking()
+                .Where(a => a.ApplicationNumber == number || a.Id == number).Select(a => a.Id).FirstOrDefaultAsync();
+        }
+
+        private static Result<RenderedPrintTemplateDto> Render(string templateHtml, string? templateCss, System.Text.Json.Nodes.JsonObject model)
+        {
+            try
+            {
+                var rendered = DocumentTemplateEngine.Parse(templateHtml).Render(model);
+                // Images: only data addresses the model already holds (drawn signatures, the logo); stored files are not
+                // read here, since the model comes from the caller
+                var html = rendered.Html.Replace(RenderedTemplate.ImagePlaceholder(-1), NoImage, StringComparison.Ordinal);
+                for (var i = 0; i < rendered.ImagePaths.Count; i++)
+                {
+                    var path = rendered.ImagePaths[i];
+                    html = html.Replace(RenderedTemplate.ImagePlaceholder(i),
+                        path.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase) ? path : NoImage, StringComparison.Ordinal);
+                }
+                return Result<RenderedPrintTemplateDto>.Succeed(new RenderedPrintTemplateDto { Html = html, Css = templateCss });
+            }
+            catch (DocumentTemplateException ex)
+            {
+                return Result<RenderedPrintTemplateDto>.Fail("The print template could not be filled in: " + ex.Message);
+            }
+        }
+
+        private const string NoImage = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+        /// <summary>A layout without its template or view, or a template that does not parse; else null.</summary>
+        private static string? PrintProblem(FormPrintSettingsDto print)
+        {
+            if (print.LayoutProblem() is { } problem)
+                return problem;
+            foreach (var (version, name) in new[] { (print, "The print template"), (print.Officer, "The officers' print template") })
+            {
+                if (version?.Layout == PrintLayouts.Template && DocumentTemplateEngine.Validate(version.TemplateHtml ?? string.Empty) is { } error)
+                    return $"{name}: {error}";
+            }
+            return null;
+        }
+
         public async Task<Result> SaveAsync(SaveReportFormDto request, string userId)
         {
             var form = await _context.utblFormBuilderFormDefinitions.FirstOrDefaultAsync(f => f.Id == request.FormId);
@@ -83,7 +143,11 @@ namespace Platform.Infrastructure.Services.Workflow
             form.OfficerRoles = null;
             form.ApplicantCanView = request.IsOfficerReport && request.ApplicantCanView;
             if (request.Print != null)
+            {
+                if (PrintProblem(request.Print) is { } problem)
+                    return Result.Fail(problem);
                 form.PrintSettingsJson = request.Print.Serialize();
+            }
             form.LastModifiedById = userId;
             form.LastModifiedOn = DateTime.UtcNow;
             await _context.SaveChangesAsync();

@@ -2,6 +2,7 @@ using Platform.Application.DTOs;
 using Platform.Shared.Models;
 using Platform.Http.Abstractions;
 using Platform.Web.Models.PrintedForms;
+using Platform.Web.Models.Certificates;
 using Platform.Web.Services.Branding;
 using System.Globalization;
 using System.Text.Json;
@@ -19,8 +20,27 @@ namespace Platform.Web.Services.PrintedForms
     {
         Task<PrintedFormModel> BuildAsync(string title, string schemaJson, string? dataJson, FormPrintSettingsDto settings);
 
+        /// <summary>
+        /// Once the details are in: a form printed with a template gets it filled in (by the API, then made safe); if
+        /// that fails the standard layout is printed. A view layout is picked by the page itself.
+        /// </summary>
+        Task ApplyLayoutAsync(PrintedFormModel model);
+
         /// <summary>Just the answers, one section per page (no branding): e.g. a saved report shown on the application page.</summary>
         Task<List<PrintedSection>> BuildSectionsAsync(string schemaJson, string? dataJson, bool showPageTitles = true, bool showUnanswered = false);
+
+        /// <summary>The names a template is filled in with (<see cref="PrintedFormTemplateModel"/>), with the application's other forms.</summary>
+        Task<JsonObject> TemplateModelAsync(PrintedFormModel model);
+
+        /// <summary>
+        /// The application's forms the viewer may see, for a template (forms.&lt;form&gt;): the applicant's forms, then the
+        /// latest saved copy of each report form (read through the workflow panel, so as visible there). Those that
+        /// cannot be read are left out.
+        /// </summary>
+        Task<List<PrintedOtherForm>> ApplicationFormsAsync(string subjectId);
+
+        /// <summary>Application number, service and submission date (application.*); none when the application cannot be read.</summary>
+        Task<List<PrintedDetail>> ApplicationDetailsAsync(string subjectId, string? savedWith = null);
     }
 
     public class PrintedFormBuilder : IPrintedFormBuilder
@@ -44,13 +64,128 @@ namespace Platform.Web.Services.PrintedForms
             {
                 Title = string.IsNullOrWhiteSpace(settings.Title) ? title : settings.Title!,
                 Settings = settings,
-                Branding = await _branding.GetAsync()
+                Branding = await _branding.GetAsync(),
+                SchemaJson = schemaJson,
+                DataJson = dataJson
             };
             if (model.Branding.HasLogo && await _branding.GetLogoAsync() is { Content.Length: > 0 } logo)
                 model.LogoDataUri = $"data:{logo.ContentType};base64,{Convert.ToBase64String(logo.Content)}";
 
             model.Pages = await BuildSectionsAsync(schemaJson, dataJson, settings.ShowPageTitles, settings.ShowUnanswered);
             return model;
+        }
+
+        public async Task ApplyLayoutAsync(PrintedFormModel model)
+        {
+            var settings = model.Settings;
+            if (settings.Layout != PrintLayouts.Template || string.IsNullOrWhiteSpace(model.FormId))
+                return;
+
+            try
+            {
+                var response = await _httpService.PostAsync<ApiResponseDto<RenderedPrintTemplateDto>>("api/workflow/report-forms/print/render",
+                    new RenderPrintTemplateDto { FormId = model.FormId, Audience = settings.Audience, Model = await TemplateModelAsync(model) });
+                if (response is { Success: true, Data: not null })
+                {
+                    model.TemplateHtml = DocumentTemplateHtml.Safe(response.Data.Html);
+                    model.TemplateCss = DocumentTemplateHtml.Css(response.Data.Css);
+                    return;
+                }
+                _logger.LogWarning("The print template of form {FormId} was not filled in ({Message}): printed with the standard layout",
+                    model.FormId, response?.Message);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                _logger.LogWarning(ex, "The print template of form {FormId} could not be filled in: printed with the standard layout", model.FormId);
+            }
+        }
+
+        public async Task<JsonObject> TemplateModelAsync(PrintedFormModel model)
+        {
+            var everything = await BuildSectionsAsync(model.SchemaJson, model.DataJson, model.Settings.ShowPageTitles, showUnanswered: true);
+            if (model.Forms == null && !string.IsNullOrWhiteSpace(model.SubjectId))
+                model.Forms = await ApplicationFormsAsync(model.SubjectId!);
+            return PrintedFormTemplateModel.Build(model, everything);
+        }
+
+        public async Task<List<PrintedOtherForm>> ApplicationFormsAsync(string subjectId)
+        {
+            var forms = new List<PrintedOtherForm>();
+            var id = Uri.EscapeDataString(subjectId);
+            var application = await OptionalAsync<ApplicationDto>($"api/applications/getapplicationById/{id}", subjectId);
+            var applicantForms = application is { Success: true, Data: not null } ? application.Data.Forms : new List<ApplicationFormDto>();
+            var main = applicantForms.OrderByDescending(f => f.CreatesApplication).ThenBy(f => f.Order).FirstOrDefault()?.FormDefinitionId;
+            foreach (var applicantForm in applicantForms.Where(f => !string.IsNullOrEmpty(f.FormDefinitionId)).GroupBy(f => f.FormDefinitionId).Select(g => g.First()))
+            {
+                var response = await OptionalAsync<FormEditDto>(
+                    $"api/formsubmissions/getformforedit/{Uri.EscapeDataString(applicantForm.FormDefinitionId)}/{id}", subjectId);
+                if (response is not { Success: true, Data: { } form })
+                    continue;
+                forms.Add(new PrintedOtherForm
+                {
+                    FormId = applicantForm.FormDefinitionId,
+                    Name = string.IsNullOrWhiteSpace(applicantForm.FormName) ? form.Name : applicantForm.FormName,
+                    Title = form.Name,
+                    IsMainApplicationForm = applicantForm.FormDefinitionId == main,
+                    Sections = await BuildSectionsAsync(form.SchemaJson, form.DataJson, showUnanswered: true),
+                    SchemaJson = form.SchemaJson,
+                    DataJson = form.DataJson,
+                    SavedOn = applicantForm.SubmittedOn ?? applicantForm.CompletedOn
+                });
+            }
+
+            // The latest saved copy of each report form the viewer may see
+            var panel = await OptionalAsync<WorkflowPanelDto?>($"api/workflow/tasks/subject/{id}/panel", subjectId);
+            var reports = panel is { Success: true, Data: not null } ? panel.Data.History.Where(h => h.StageForm != null) : Enumerable.Empty<WorkflowHistoryEntryDto>();
+            foreach (var entry in reports.GroupBy(h => h.StageForm!.FormId).Select(g => g.OrderByDescending(h => h.PerformedOn).ThenByDescending(h => h.Id).First()))
+            {
+                var report = entry.StageForm!;
+                forms.Add(new PrintedOtherForm
+                {
+                    FormId = report.FormId,
+                    Name = string.IsNullOrWhiteSpace(report.FormName) ? report.Title : report.FormName!,
+                    Title = report.Title,
+                    IsReport = true,
+                    Sections = await BuildSectionsAsync(report.SchemaJson, report.DataJson, showUnanswered: true),
+                    SchemaJson = report.SchemaJson,
+                    DataJson = report.DataJson,
+                    SavedBy = entry.ActorName,
+                    SavedOn = entry.PerformedOn
+                });
+            }
+            return forms;
+        }
+
+        /// <summary>A read for a template's other forms: null when it fails or is not allowed (that form is left out).</summary>
+        private async Task<ApiResponseDto<T>?> OptionalAsync<T>(string url, string subjectId)
+        {
+            try
+            {
+                return await _httpService.GetAsync<ApiResponseDto<T>>(url);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException
+                || ex is Middleware.UnauthorizedApiException { SessionEnded: false })
+            {
+                _logger.LogWarning(ex, "A form of application {SubjectId} could not be read for a print template ({Url})", subjectId, url);
+                return null;
+            }
+        }
+
+        public async Task<List<PrintedDetail>> ApplicationDetailsAsync(string subjectId, string? savedWith = null)
+        {
+            var details = new List<PrintedDetail>();
+            var application = await _httpService.GetAsync<ApiResponseDto<ApplicationDto>>($"api/applications/getapplicationById/{Uri.EscapeDataString(subjectId)}");
+            if (application is { Success: true, Data: not null })
+            {
+                var a = application.Data;
+                details.Add(new PrintedDetail("Application no.", a.ApplicationNumber, "number"));
+                details.Add(new PrintedDetail("Service", a.ApplicationType, "service"));
+                if ((a.SubmittedOn ?? a.SubmittedDate) is { } submitted)
+                    details.Add(new PrintedDetail("Submitted on", submitted.ToLocalTime().ToString("dd/MM/yyyy"), "submittedOn"));
+            }
+            if (!string.IsNullOrWhiteSpace(savedWith))
+                details.Add(new PrintedDetail("Saved with", savedWith!, "savedWith"));
+            return details;
         }
 
         public async Task<List<PrintedSection>> BuildSectionsAsync(string schemaJson, string? dataJson, bool showPageTitles = true, bool showUnanswered = false)
@@ -108,6 +243,14 @@ namespace Platform.Web.Services.PrintedForms
 
         private static PrintedItem? Element(JsonObject element, JsonObject data, Walk walk)
         {
+            var item = ElementItem(element, data, walk);
+            if (item != null)
+                item.Name ??= ValueName(element);
+            return item;
+        }
+
+        private static PrintedItem? ElementItem(JsonObject element, JsonObject data, Walk walk)
+        {
             var type = Str(element["type"]) ?? "text";
             var label = Label(element);
             var value = data[ValueName(element)];
@@ -136,7 +279,7 @@ namespace Platform.Web.Services.PrintedForms
                     foreach (var field in (element["items"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
                     {
                         var name = Str(field["name"]) ?? string.Empty;
-                        item.Children.Add(new PrintedItem { Label = Text(field["title"]) ?? name, Text = Plain(answers[name]) });
+                        item.Children.Add(new PrintedItem { Label = Text(field["title"]) ?? name, Name = name, Text = Plain(answers[name]) });
                     }
                     return item;
                 }

@@ -579,6 +579,10 @@ namespace Platform.Application.DTOs
     {
         public string FormId { get; set; } = string.Empty;
         public string Title { get; set; } = "Step form";
+
+        /// <summary>The form's own name (Title may be the step's): print templates name other forms by it.</summary>
+        public string? FormName { get; set; }
+
         public string SchemaJson { get; set; } = "{}";
         public string? DataJson { get; set; }
 

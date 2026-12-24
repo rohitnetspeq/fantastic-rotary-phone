@@ -12,6 +12,7 @@ namespace Platform.Payment.Services.Gateways
     ///   API URL      – Easebuzz payment API (initiateLink), Razorpay API, BillDesk API
     ///   Payment page – Easebuzz payment page (…/pay/&lt;access key&gt;), Razorpay checkout script; BillDesk sends its own
     ///   Status URL   – Easebuzz transaction status (dashboard API); Razorpay / BillDesk use the API URL
+    ///   State Bank of Sikkim: payment page (PaymentRequestGOS) and status API (GetStatus) only
     /// </summary>
     public class GatewayUrls
     {
@@ -51,6 +52,15 @@ namespace Platform.Payment.Services.Gateways
                     Gateway = gateway, Environment = environment,
                     ApiUrl = live ? "https://api.billdesk.com" : "https://uat1.billdesk.com/u2"
                 },
+                // SBS gives its live addresses with the live merchant code: appsettings or the account's own URLs
+                PayGateway.Sbs => live
+                    ? new GatewayUrlsDto { Gateway = gateway, Environment = environment }
+                    : new GatewayUrlsDto
+                    {
+                        Gateway = gateway, Environment = environment,
+                        PaymentPageUrl = "https://www.sbsebr.com/sbsuat/UATInitiateTransaction/PaymentRequestGOS",
+                        StatusApiUrl = "https://www.sbsebr.com/sbsuatscheduler/api/GetStatus"
+                    },
                 // A configured API has its addresses in its own definition
                 _ => new GatewayUrlsDto { Gateway = gateway, Environment = environment }
             };
@@ -78,9 +88,16 @@ namespace Platform.Payment.Services.Gateways
 
         public string Api(utblPayMerchant m) => Own(m.ApiUrl) ?? Standard(m.Gateway, m.Environment).ApiUrl!;
 
-        public string PaymentPage(utblPayMerchant m) => Own(m.PaymentPageUrl) ?? Standard(m.Gateway, m.Environment).PaymentPageUrl ?? Api(m);
+        public string PaymentPage(utblPayMerchant m) => Own(m.PaymentPageUrl) ?? Standard(m.Gateway, m.Environment).PaymentPageUrl
+            ?? (m.Gateway == PayGateway.Sbs ? Missing(m, "payment page URL") : Api(m));
 
-        public string StatusApi(utblPayMerchant m) => Own(m.StatusApiUrl) ?? Standard(m.Gateway, m.Environment).StatusApiUrl ?? Api(m);
+        public string StatusApi(utblPayMerchant m) => Own(m.StatusApiUrl) ?? Standard(m.Gateway, m.Environment).StatusApiUrl
+            ?? (m.Gateway == PayGateway.Sbs ? Missing(m, "status URL") : Api(m));
+
+        /// <summary>A gateway without a standard URL in this mode (e.g. SBS live) needs it on the account or in appsettings.</summary>
+        private static string Missing(utblPayMerchant m, string label) =>
+            throw new PaymentException(PaymentErrorCode.Validation,
+                $"The gateway account \"{m.DisplayName}\" has no {label}: enter it under Gateway URLs (Admin → Payments) or in Payment:Gateways:{m.Gateway}:{m.Environment}.");
 
         /// <summary>A base URL and a path, with exactly one '/' between them.</summary>
         public static string Join(string baseUrl, string path) => baseUrl.TrimEnd('/') + "/" + path.TrimStart('/');

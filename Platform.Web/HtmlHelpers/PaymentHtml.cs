@@ -43,6 +43,7 @@ namespace Platform.Web.HtmlHelpers
             1 => "Easebuzz",
             2 => "Razorpay",
             3 => "BillDesk",
+            4 => "State Bank of Sikkim",
             10 => "bank gateway",
             20 => "the service's own payment page",
             _ => "online gateway"

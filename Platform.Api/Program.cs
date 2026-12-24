@@ -93,6 +93,7 @@ var app = builder.Build();
 await Platform.Infrastructure.Services.Payment.DataProtectionKeyImport.ImportAsync(app.Services, app.Configuration);
 
 // Configure the HTTP request pipeline.
+app.UseMiddleware<BlockLandingDocumentsMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

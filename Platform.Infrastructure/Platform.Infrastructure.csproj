@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Platform.Application\Platform.Application.csproj" />
+    <ProjectReference Include="..\Platform.CMS\Platform.CMS.csproj" />
     <ProjectReference Include="..\Platform.Domain\Platform.Domain.csproj" />
     <ProjectReference Include="..\Platform.DynamicDashboard.Contracts\Platform.DynamicDashboard.Contracts.csproj" />
     <ProjectReference Include="..\Platform.DynamicDashboard\Platform.DynamicDashboard.csproj" />

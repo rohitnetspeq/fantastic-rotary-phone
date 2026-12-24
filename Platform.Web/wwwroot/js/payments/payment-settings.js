@@ -4,7 +4,7 @@
 (function (window, $) {
     'use strict';
 
-    const GATEWAYS = { 1: 'Easebuzz', 2: 'Razorpay', 3: 'BillDesk', 10: 'Bank API (configured)', 20: 'Own code' };
+    const GATEWAYS = { 1: 'Easebuzz', 2: 'Razorpay', 3: 'BillDesk', 4: 'State Bank of Sikkim', 10: 'Bank API (configured)', 20: 'Own code' };
 
     /* A starting point for a configured bank API (Gateway 10); see ApiGatewayDefinition in Platform.Payment. */
     const API_EXAMPLE = {

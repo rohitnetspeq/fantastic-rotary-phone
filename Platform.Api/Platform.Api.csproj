@@ -18,4 +18,9 @@
     <ProjectReference Include="..\Platform.Infrastructure\Platform.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Remove="wwwroot\uploads\CMSdocuments\**\*" />
+    <Content Include="wwwroot\uploads\CMSdocuments\web.config" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

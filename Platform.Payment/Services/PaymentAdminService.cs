@@ -85,7 +85,9 @@ namespace Platform.Payment.Services
             merchant.DefaultPhone = Blank(request.DefaultPhone);
             merchant.ApiUrl = Url(request.ApiUrl);
             merchant.PaymentPageUrl = request.Gateway is PayGateway.BillDesk or PayGateway.Configured ? null : Url(request.PaymentPageUrl);
-            merchant.StatusApiUrl = request.Gateway == PayGateway.Easebuzz ? Url(request.StatusApiUrl) : null;
+            merchant.StatusApiUrl = request.Gateway is PayGateway.Easebuzz or PayGateway.Sbs ? Url(request.StatusApiUrl) : null;
+            if (request.Gateway == PayGateway.Sbs)
+                merchant.ApiUrl = null; // only the payment page and the status API
             if (request.Gateway == PayGateway.Configured)
                 merchant.ApiUrl = null; // its addresses are in its definition
             merchant.ReturnBaseUrl = Url(request.ReturnBaseUrl);
@@ -155,6 +157,7 @@ namespace Platform.Payment.Services
                 {
                     PayGateway.Razorpay => "Enter the Razorpay key id.",
                     PayGateway.BillDesk => "Enter the BillDesk merchant id.",
+                    PayGateway.Sbs => "Enter the merchant code State Bank of Sikkim gave you.",
                     PayGateway.Configured => "Enter the merchant id the bank gave you.",
                     _ => "Enter the Easebuzz merchant key."
                 };
@@ -175,12 +178,25 @@ namespace Platform.Payment.Services
                 {
                     PayGateway.Razorpay => "Enter the Razorpay key secret.",
                     PayGateway.BillDesk => "Enter the BillDesk signing key.",
+                    PayGateway.Sbs => "Enter the salt State Bank of Sikkim gave you.",
                     _ => "Enter the Easebuzz salt."
                 };
             if (request.Gateway == PayGateway.BillDesk && string.IsNullOrWhiteSpace(request.ClientId))
                 return "Enter the BillDesk client id.";
             if (request.Gateway == PayGateway.BillDesk && !string.IsNullOrWhiteSpace(request.EncryptionKey) && request.EncryptionKey.Trim().Length != 16)
                 return "The BillDesk encryption key must be 16 characters.";
+            if (request.Gateway == PayGateway.Sbs)
+            {
+                // Government accounting heads the payment is credited to
+                if (!System.Text.RegularExpressions.Regex.IsMatch(request.ClientId?.Trim() ?? string.Empty, @"^\d{4}$"))
+                    return "Enter the 4-digit major head code (e.g. 0030).";
+                if (!System.Text.RegularExpressions.Regex.IsMatch(request.ItemCode?.Trim() ?? string.Empty, @"^[0-9.]{1,13}$"))
+                    return "Enter the sub major head (sub major head, minor head and sub-head, e.g. 800.01).";
+                var standard = _urls.Standard(PayGateway.Sbs, request.Environment);
+                if ((string.IsNullOrWhiteSpace(request.PaymentPageUrl) && standard.PaymentPageUrl == null)
+                    || (string.IsNullOrWhiteSpace(request.StatusApiUrl) && standard.StatusApiUrl == null))
+                    return "Enter the live payment page URL and status URL State Bank of Sikkim gave you (Gateway URLs).";
+            }
             var id = existing?.Id ?? 0;
             if (await _db.utblPayMerchants.AnyAsync(m => m.ServiceCode == request.ServiceCode && m.Id != id, cancellationToken))
                 return "Another account already has this account code.";

@@ -1,0 +1,17 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace Platform.CMS.Data
+{
+    public class CmsDbContextDesignTimeFactory : IDesignTimeDbContextFactory<CmsDbContext>
+    {
+        public CmsDbContext CreateDbContext(string[] args)
+        {
+            var connectionString = Environment.GetEnvironmentVariable("CMS_DESIGNTIME_CONNECTION")
+                ?? "Server=.;Database=CmsDesignTime;Trusted_Connection=True;TrustServerCertificate=True";
+            var options = new DbContextOptionsBuilder<CmsDbContext>();
+            DependencyInjection.ConfigureDatabase(options, connectionString);
+            return new CmsDbContext(options.Options);
+        }
+    }
+}

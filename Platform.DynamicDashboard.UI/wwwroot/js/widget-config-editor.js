@@ -1566,7 +1566,7 @@
                                    data-config="pageSize"
                                    min="${this.isMatrixMode ? 50 : 5}"
                                    max="${this.isMatrixMode ? 500 : 100}"
-                                   value="${Number(config.pageSize ?? this.isMatrixMode ? 50 : 10)}">
+                                   value="${Number(config.pageSize ?? (this.isMatrixMode ? 50 : 10))}">
 
                         </div>
 

@@ -32,6 +32,17 @@ namespace Platform.Licensing.Models.Dtos
         public LicenceDurationUnit DurationUnit { get; set; } = LicenceDurationUnit.Days;
     }
 
+    /// <summary>
+    /// Licences with these answers (e.g. their type) may be extended, with these limits instead of the service's
+    /// (blank: the service's).
+    /// </summary>
+    public class ExtensionRule : DocumentRule
+    {
+        public int? MaxDays { get; set; }
+        public string? MaxField { get; set; }
+        public int? MaxCount { get; set; }
+    }
+
     public class DocumentTemplateDto
     {
         public int? Id { get; set; }

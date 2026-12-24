@@ -5,6 +5,7 @@ using Platform.Http.Abstractions;
 using Platform.Web.Configuration;
 using Platform.Web.Middleware;
 using Platform.Web.Services;
+using Platform.Web.Services.CMS;
 using Platform.Web.Services.Menu;
 using Platform.Web.Services.Permission;
 using Rotativa.AspNetCore;
@@ -20,6 +21,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IUserPermissions, UserPermissions>();
 builder.Services.AddScoped<IMenuProvider,MenuProvider>();
+builder.Services.AddScoped<WebsitePolicyClient>();
+builder.Services.AddScoped<LandingSectionClient>();
 builder.Services.AddScoped<Platform.Web.Services.Branding.IBrandingProvider, Platform.Web.Services.Branding.BrandingProvider>();
 
 builder.Services.AddHttpClient<IHttpService, HttpService>(client =>

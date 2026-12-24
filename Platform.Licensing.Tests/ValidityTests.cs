@@ -8,6 +8,7 @@ using Platform.Licensing.Models.Entities;
 using Platform.Licensing.Models.Enums;
 using Platform.Licensing.Services;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Platform.Licensing.Tests
 {
@@ -70,6 +71,33 @@ namespace Platform.Licensing.Tests
             Assert.Equal(new DateTime(2027, 1, 3), Extended("""{ "extraDays": 3 }"""));
             Assert.Equal(current, Extended("""{ "extendTo": "2026-12-01" }"""));                                  // not later: unchanged
         }
+
+        [Fact]
+        public void Extension_rules_allow_only_matching_licences_with_their_own_limits()
+        {
+            var settings = new utblLicSettings
+            {
+                ExtensionsAllowed = true, ExtensionToField = "extendTo", ExtensionMaxDays = 10, ExtensionMaxCount = 1,
+                ExtensionRulesJson = LicenceRules.WriteExtensionRules(new[]
+                {
+                    new ExtensionRule { Field = "type", Values = { "Temporary" }, MaxDays = 30, MaxCount = 2 },
+                    new ExtensionRule { Field = "type", Values = { "Seasonal", "Event" } }
+                })
+            };
+            JsonObject Model(string data) => DocumentModel.Build("{ \"data\": " + data + " }", null, null);
+
+            Assert.Equal(new LicenceRules.ExtensionLimits(true, 30, null, 2), LicenceRules.Extension(settings, Model("""{ "type": "temporary" }""")));
+            Assert.Equal(new LicenceRules.ExtensionLimits(true, 10, null, 1), LicenceRules.Extension(settings, Model("""{ "type": "Event" }""")));   // blank: the service's
+            Assert.False(LicenceRules.Extension(settings, Model("""{ "type": "Permanent" }""")).Allowed);                                          // no rule holds
+            Assert.False(LicenceRules.Extension(settings, null).Allowed);
+
+            var current = new DateTime(2026, 12, 31);
+            Assert.Equal(new DateTime(2027, 1, 30), LicenceRules.ExtendedTo(settings, current, Model("""{ "type": "Temporary", "extendTo": "2027-03-01" }""")));
+            Assert.Equal(new DateTime(2027, 1, 10), LicenceRules.ExtendedTo(settings, current, Model("""{ "type": "Seasonal", "extendTo": "2027-03-01" }""")));
+
+            settings.ExtensionRulesJson = null;
+            Assert.True(LicenceRules.Extension(settings, Model("{}")).Allowed);   // no rules: every licence
+        }
     }
 
     /// <summary>Request extension: one at a time, a new version with the same number and a later expiry, a limited number of times.</summary>
@@ -130,6 +158,30 @@ namespace Platform.Licensing.Tests
             Assert.Equal(LicenceStatus.Superseded, (await WithAsync(s => s.GetAsync(permission.Id)))!.Status);
 
             Assert.Contains("the most allowed", (await WithAsync(s => s.StartAmendmentAsync(extended.Id, "e2", "citizen1", LicenceAmendmentKind.Extension))).Message);
+        }
+
+        [Fact]
+        public async Task With_extension_rules_only_matching_licences_can_ask()
+        {
+            var saved = await WithAsync(s => s.SaveSettingsAsync(new LicenceSettingsDto
+            {
+                ServiceCode = "DRONE", Name = "Drone permission", NumberPattern = "DP/{seq:3}",
+                ValidityKind = LicenceValidityKind.Duration, DurationValue = 10, DurationUnit = LicenceDurationUnit.Days,
+                ExtensionsAllowed = true, ExtensionToField = "extendTo", ExtensionMaxDays = 5,
+                ExtensionRules = { new ExtensionRule { Field = "type", Values = { "Temporary" }, MaxDays = 20, MaxCount = 1 } }
+            }, "admin"));
+            Assert.True(saved.Success, saved.Message);
+            Assert.Single((await WithAsync(s => s.GetSettingsAsync("DRONE")))!.ExtensionRules);
+
+            var permanent = (await IssueAsync("a1", """{ "type": "Permanent" }""")).Data!;
+            Assert.False(permanent.ExtensionAllowed);
+            Assert.Contains("cannot be extended online", (await WithAsync(s => s.StartAmendmentAsync(permanent.Id, "e1", "citizen1", LicenceAmendmentKind.Extension))).Message);
+
+            var temporary = (await IssueAsync("a2", """{ "type": "Temporary" }""")).Data!;
+            Assert.Equal((true, 20, 1), (temporary.ExtensionAllowed, temporary.ExtensionMaxDays, temporary.ExtensionMaxCount));
+            Assert.True((await WithAsync(s => s.StartAmendmentAsync(temporary.Id, "e2", "citizen1", LicenceAmendmentKind.Extension))).Success);
+            var extended = (await IssueAsync("e2", "{ \"type\": \"Temporary\", \"extendTo\": \"" + DateTime.Today.AddDays(90).ToString("yyyy-MM-dd") + "\" }")).Data!;
+            Assert.Equal(temporary.ValidTo!.Value.AddDays(20), extended.ValidTo);   // the rule's 20 days, not the service's 5
         }
 
         [Fact]

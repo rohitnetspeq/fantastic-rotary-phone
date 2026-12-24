@@ -293,8 +293,8 @@ namespace Platform.Web.Controllers
         }
 
         /// <summary>
-        /// The application's form printed (Views/Shared/PrintedForm; settings per form in Admin → Workflows → Report
-        /// forms → Print): the printable page, or with pdf=true its PDF. Read like ViewSubmission, so the same users may.
+        /// The application's form printed (Views/Shared/PrintedForm; settings and layout per form, and for officers apart,
+        /// in Admin → Workflows → Report forms → Print): the printable page, or with pdf=true its PDF. Read like ViewSubmission, so the same users may.
         /// </summary>
         [HttpGet]
         public async Task<IActionResult> PrintSubmission(string id, string applicationId, bool pdf,
@@ -309,17 +309,18 @@ namespace Platform.Web.Controllers
                 return NotFound();
 
             var model = await builder.BuildAsync(form.Name, form.SchemaJson, form.DataJson, form.Print);
+            model.FormId = form.FormDefinitionId;
+            model.SubjectId = applicationId;
             model.PdfUrl = Url.Action(nameof(PrintSubmission), new { id, applicationId, pdf = true });
-            if (form.Print.ShowApplicationDetails)
+            // Always known to a template (application.number…); the standard layout shows them when set to
+            var details = new List<(string Label, string? Value, string Key)>
             {
-                var details = new List<(string Label, string? Value)>
-                {
-                    ("Application no.", form.ApplicationNumber), ("Applicant", form.Beneficiary), ("Status", form.StatusDisplayName),
-                    ("District", form.DistrictName), ("Block", form.BlockName), ("GPU", form.GPUName)
-                };
-                model.Details = details.Where(d => !string.IsNullOrWhiteSpace(d.Value))
-                    .Select(d => new Platform.Web.Models.PrintedForms.PrintedDetail(d.Label, d.Value!)).ToList();
-            }
+                ("Application no.", form.ApplicationNumber, "number"), ("Applicant", form.Beneficiary, "applicant"), ("Status", form.StatusDisplayName, "status"),
+                ("District", form.DistrictName, "district"), ("Block", form.BlockName, "block"), ("GPU", form.GPUName, "gpu")
+            };
+            model.Details = details.Where(d => !string.IsNullOrWhiteSpace(d.Value))
+                .Select(d => new Platform.Web.Models.PrintedForms.PrintedDetail(d.Label, d.Value!, d.Key)).ToList();
+            await builder.ApplyLayoutAsync(model);
 
             return pdf
                 ? await Platform.Web.Services.PrintedForms.PrintedFormResults.PdfAsync(this, environment, _logger, model,

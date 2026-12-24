@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Platform.Application.Interfaces;
 using Platform.Application.Interfaces.Permission;
+using Platform.CMS;
 using Platform.DynamicDashboard.Configurations;
 using Platform.DynamicDashboard.Extensions;
 using Platform.DynamicDashboard.Services.Interfaces;
@@ -30,6 +31,7 @@ namespace Platform.Infrastructure
             services.AddWorkflowModule(configuration);
             services.AddPaymentModule(configuration);
             services.AddLicensingModule(configuration);
+            services.AddCms(configuration);
             services.AddFileSecurity(configuration);
 
             services.AddScoped<EndpointDiscoveryService>();

@@ -61,6 +61,7 @@ namespace Platform.Licensing.Services
                         ? "The longest extension is 1 to 36600 days, and at most 100 extensions."
                     : new[] { request.ExtensionToField, request.ExtensionDaysField, request.ExtensionMaxField }.Any(f => (f?.Trim().Length ?? 0) > 100) || (request.ExtensionFields?.Length ?? 0) > 2000
                         ? "Question names are at most 100 characters."
+                    : request.ExtensionsAllowed && LicenceRules.ExtensionRulesProblem(request.ExtensionRules) is { } extensionRules ? extensionRules
                     : request.ShortPeriodDays is < 0 or > 366 || request.RenewalOpensDaysBefore is < 0 or > 366 || request.GraceDays is < 0 or > 3660
                         ? "Days must be between 0 and 366 (grace period: up to 10 years)."
                     : request.RenewalOpensMonthsBefore is < 0 or > 36 || request.GraceMonths is < 0 or > 120
@@ -137,6 +138,7 @@ namespace Platform.Licensing.Services
                 settings.ExtensionMaxDays = request.ExtensionsAllowed ? request.ExtensionMaxDays : null;
                 settings.ExtensionMaxField = request.ExtensionsAllowed ? Blank(request.ExtensionMaxField) : null;
                 settings.ExtensionMaxCount = request.ExtensionsAllowed ? request.ExtensionMaxCount : null;
+                settings.ExtensionRulesJson = request.ExtensionsAllowed ? LicenceRules.WriteExtensionRules(request.ExtensionRules) : null;
                 settings.FixedEndMonth = request.ValidityKind == LicenceValidityKind.FixedDate ? request.FixedEndMonth : null;
                 settings.FixedEndDay = request.ValidityKind == LicenceValidityKind.FixedDate ? request.FixedEndDay : null;
                 settings.ShortPeriodDays = request.ValidityKind == LicenceValidityKind.FixedDate ? request.ShortPeriodDays : null;
@@ -707,14 +709,20 @@ namespace Platform.Licensing.Services
         /// <summary>Why the licence cannot be extended now (null: it can).</summary>
         internal static string? ExtensionProblem(utblLicLicence licence, utblLicSettings? settings) =>
             settings is not { IsActive: true, ExtensionsAllowed: true } ? "This licence cannot be extended online. Please contact the office."
+            : Extension(licence, settings) is not { Allowed: true } extension
+                ? "This type of licence cannot be extended online. Please contact the office."
             : licence.Status != LicenceStatus.Active ? "Only a valid licence can be extended."
             : licence.ValidTo == null ? "This licence does not expire."
             : licence.ValidTo.Value.Date < Today() ? "The licence has expired: it can no longer be extended."
             : licence.AmendmentSubjectId != null ? "A request on this licence is already in progress: see its application in the list."
             : licence.RenewalSubjectId != null ? "The licence is being renewed."
-            : settings.ExtensionMaxCount is { } most && licence.ExtensionCount >= most
+            : extension.MaxCount is { } most && licence.ExtensionCount >= most
                 ? $"This licence has been extended {licence.ExtensionCount} time(s), the most allowed."
             : null;
+
+        /// <summary>The extension rules the licence falls under, by the answers that issued it (its snapshot).</summary>
+        private static LicenceRules.ExtensionLimits Extension(utblLicLicence licence, utblLicSettings settings) =>
+            LicenceRules.Extension(settings, string.IsNullOrWhiteSpace(settings.ExtensionRulesJson) ? null : DocumentModel.Build(licence.SnapshotJson, null, null));
 
         public async Task<LicenceDto?> GetAmendedByAsync(string amendmentSubjectId, CancellationToken cancellationToken = default)
         {
@@ -816,36 +824,43 @@ namespace Platform.Licensing.Services
         private async Task<LicenceDto> ToDtoAsync(utblLicLicence licence, CancellationToken cancellationToken) =>
             ToDto(licence, await SettingsAsync(licence.ServiceCode, cancellationToken));
 
-        private static LicenceDto ToDto(utblLicLicence l, utblLicSettings? settings, DateTime? today = null) => new()
+        private static LicenceDto ToDto(utblLicLicence l, utblLicSettings? settings, DateTime? today = null)
         {
-            Id = l.Id,
-            ServiceCode = l.ServiceCode,
-            Name = l.Title ?? settings?.Name ?? l.ServiceCode,
-            TemplateCode = l.TemplateCode ?? (l.DocumentView == null ? settings?.TemplateCode : null),
-            DocumentView = l.DocumentView ?? (l.TemplateCode == null ? settings?.DocumentView : null),
-            SubjectId = l.SubjectId,
-            SubjectNumber = l.SubjectNumber,
-            LicenceNumber = l.LicenceNumber,
-            HolderUserId = l.HolderUserId,
-            IssuedOn = l.IssuedOn,
-            ValidFrom = l.ValidFrom,
-            ValidTo = l.ValidTo,
-            Status = l.Status,
-            RevokedReason = l.RevokedReason,
-            PreviousLicenceId = l.PreviousLicenceId,
-            RenewedByLicenceId = l.RenewedByLicenceId,
-            RenewalSubjectId = l.RenewalSubjectId,
-            Version = l.Version,
-            AmendmentSubjectId = l.AmendmentSubjectId,
-            AmendedByLicenceId = l.AmendedByLicenceId,
-            AmendmentKind = l.AmendmentKind,
-            ExtensionCount = l.ExtensionCount,
-            EarlierNumber = l.EarlierNumber,
-            IsImported = l.IsImported,
-            HolderName = l.HolderName,
-            Values = l.ValuesJson == null ? null : ParseObject(l.ValuesJson),
-            Renewal = LicenceRules.Renewal(l, settings, today ?? Today())
-        };
+            var extension = settings is { ExtensionsAllowed: true } ? Extension(l, settings) : null;
+            return new()
+            {
+                Id = l.Id,
+                ServiceCode = l.ServiceCode,
+                Name = l.Title ?? settings?.Name ?? l.ServiceCode,
+                TemplateCode = l.TemplateCode ?? (l.DocumentView == null ? settings?.TemplateCode : null),
+                DocumentView = l.DocumentView ?? (l.TemplateCode == null ? settings?.DocumentView : null),
+                SubjectId = l.SubjectId,
+                SubjectNumber = l.SubjectNumber,
+                LicenceNumber = l.LicenceNumber,
+                HolderUserId = l.HolderUserId,
+                IssuedOn = l.IssuedOn,
+                ValidFrom = l.ValidFrom,
+                ValidTo = l.ValidTo,
+                Status = l.Status,
+                RevokedReason = l.RevokedReason,
+                PreviousLicenceId = l.PreviousLicenceId,
+                RenewedByLicenceId = l.RenewedByLicenceId,
+                RenewalSubjectId = l.RenewalSubjectId,
+                Version = l.Version,
+                AmendmentSubjectId = l.AmendmentSubjectId,
+                AmendedByLicenceId = l.AmendedByLicenceId,
+                AmendmentKind = l.AmendmentKind,
+                ExtensionCount = l.ExtensionCount,
+                EarlierNumber = l.EarlierNumber,
+                IsImported = l.IsImported,
+                HolderName = l.HolderName,
+                ExtensionAllowed = extension?.Allowed == true,
+                ExtensionMaxDays = extension?.MaxDays,
+                ExtensionMaxCount = extension?.MaxCount,
+                Values = l.ValuesJson == null ? null : ParseObject(l.ValuesJson),
+                Renewal = LicenceRules.Renewal(l, settings, today ?? Today())
+            };
+        }
 
         private static LicenceSettingsDto ToDto(utblLicSettings s) => new()
         {
@@ -872,6 +887,7 @@ namespace Platform.Licensing.Services
             ExtensionMaxDays = s.ExtensionMaxDays,
             ExtensionMaxField = s.ExtensionMaxField,
             ExtensionMaxCount = s.ExtensionMaxCount,
+            ExtensionRules = DocumentIssuingService.Read<List<ExtensionRule>>(s.ExtensionRulesJson) ?? new(),
             RenewalOpensDaysBefore = s.RenewalOpensDaysBefore,
             GraceDays = s.GraceDays,
             RenewalOpensMonthsBefore = s.RenewalOpensMonthsBefore,

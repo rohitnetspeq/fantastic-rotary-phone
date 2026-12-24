@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -10,6 +10,7 @@ using Platform.Workflow.Models.Constants;
 using Platform.Workflow.Models.Dtos.Notifications;
 using System.Security.Cryptography;
 using System.Text;
+using Platform.Infrastructure.Services.Workflow;
 
 namespace Platform.Infrastructure.Services.SsoServices
 {
@@ -48,21 +49,23 @@ namespace Platform.Infrastructure.Services.SsoServices
             try
             {
                 var application = await ApplicationAsync(notification, cancellationToken);
-                foreach (var userId in notification.Recipients.Select(r => r.UserId).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct())
+                var link = string.IsNullOrEmpty(_webBaseUrl) || string.IsNullOrEmpty(notification.SubjectId)
+                    ? null
+                    : _webBaseUrl + "/WorkflowTasks/Open?subjectId=" + Uri.EscapeDataString(notification.SubjectId);
+                foreach (var recipient in notification.Recipients.Where(r => !string.IsNullOrWhiteSpace(r.UserId)).GroupBy(r => r.UserId).Select(g => g.First()))
                 {
+                    var userId = recipient.UserId;
                     await _queue.EnqueueAsync(new SsoNotificationRequest
                     {
                         IdempotencyKey = Key(notification, userId!),
                         CitizenId = userId!,
-                        Title = notification.Title,
-                        Message = notification.Message,
+                        Title = WorkflowNotifier.Personal(notification.Title, link, recipient.DisplayName),
+                        Message = WorkflowNotifier.Personal(notification.Message, link, recipient.DisplayName),
                         Status = application.Status,
                         ApplicationReferenceNumber = notification.SubjectNumber ?? application.Number,
                         ServiceCode = application.ServiceCode,
                         SubjectId = notification.SubjectId,
-                        RedirectLink = string.IsNullOrEmpty(_webBaseUrl) || string.IsNullOrEmpty(notification.SubjectId)
-                            ? null
-                            : _webBaseUrl + "/WorkflowTasks/Open?subjectId=" + Uri.EscapeDataString(notification.SubjectId)
+                        RedirectLink = link
                     }, cancellationToken);
                 }
             }

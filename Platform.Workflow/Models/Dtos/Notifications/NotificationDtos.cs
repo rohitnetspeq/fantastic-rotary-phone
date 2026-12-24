@@ -1,4 +1,4 @@
-using Platform.Workflow.Models.Dtos.Adapters;
+﻿using Platform.Workflow.Models.Dtos.Adapters;
 using Platform.Workflow.Models.Enums;
 
 namespace Platform.Workflow.Models.Dtos.Notifications
@@ -35,6 +35,30 @@ namespace Platform.Workflow.Models.Dtos.Notifications
         public bool ToApplicant { get; set; }
 
         public List<WorkflowUser> Recipients { get; set; } = new();
+
+        /// <summary>How it is sent (NotifyChannels: email, sms, app); empty: every channel the host has switched on.</summary>
+        public List<string> Channels { get; set; } = new();
+
+        /// <summary>
+        /// A Notify step's own SMS (its DLT text, filled in, except {name} and {link}) and template id. Null: the host's
+        /// SMS text for this kind of notification.
+        /// </summary>
+        public string? SmsText { get; set; }
+        public string? SmsTemplateId { get; set; }
+
+        /// <summary>
+        /// Addresses told by email and SMS only, with no account behind them: the applicant's contact from the form when
+        /// the account's is used too (NotifyApplicantContact.Both) or no account filed it.
+        /// </summary>
+        public List<NotifyContact> Contacts { get; set; } = new();
+    }
+
+    /// <summary>An email address and/or mobile number to tell, with the name used for {name}.</summary>
+    public class NotifyContact
+    {
+        public string? Name { get; set; }
+        public string? Email { get; set; }
+        public string? Phone { get; set; }
     }
 
     /// <summary>Payload of task events (created, overdue).</summary>
@@ -97,8 +121,33 @@ namespace Platform.Workflow.Models.Dtos.Notifications
 
         /// <summary>The person who took the action that led to the Notify step (null: the system).</summary>
         public string? ActorId { get; set; }
+        public string? ActorName { get; set; }
+
+        /// <summary>The button that led to the Notify step and its remarks ({action}, {remarks}).</summary>
+        public string? ActionLabel { get; set; }
+        public string? Remarks { get; set; }
+
+        /// <summary>For previousOfficer (workflow notifications on events): the officer who had the application before.</summary>
+        public string? PreviousOfficerId { get; set; }
         public string? Subject { get; set; }
         public string Message { get; set; } = string.Empty;
+
+        public List<string> Channels { get; set; } = new();
+        public string? SmsText { get; set; }
+        public string? SmsTemplateId { get; set; }
+
+        /// <summary>
+        /// The applicant's mobile, email and name as answered in the form when the step ran (NotifyParams.Applicant*Field),
+        /// and how they are used (NotifyApplicantContact). FromForm: the step names at least one such question.
+        /// </summary>
+        public bool ApplicantFromForm { get; set; }
+        public string? ApplicantMobile { get; set; }
+        public string? ApplicantEmail { get; set; }
+        public string? ApplicantName { get; set; }
+        public string? ApplicantContact { get; set; }
+
+        /// <summary>The dotted fill-ins read when the step ran ({data.plotNo} → its answer then).</summary>
+        public Dictionary<string, string?> Values { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

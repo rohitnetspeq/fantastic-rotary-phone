@@ -89,6 +89,9 @@ namespace Platform.Licensing.Models.Dtos
         public int? ExtensionMaxDays { get; set; }
         public string? ExtensionMaxField { get; set; }
         public int? ExtensionMaxCount { get; set; }
+
+        /// <summary>Only licences with these answers may be extended, with these limits (the first that holds wins); see utblLicSettings.</summary>
+        public List<ExtensionRule> ExtensionRules { get; set; } = new();
         public string? ExistingNumberField { get; set; }
         public LicenceNumbering EarlierNumbering { get; set; } = LicenceNumbering.Keep;
         public LicenceNumbering MigratedNumbering { get; set; } = LicenceNumbering.Keep;
@@ -170,6 +173,14 @@ namespace Platform.Licensing.Models.Dtos
         /// <summary>The request in progress is a change or an extension; extensions granted this term.</summary>
         public LicenceAmendmentKind? AmendmentKind { get; set; }
         public int ExtensionCount { get; set; }
+
+        /// <summary>
+        /// Request extension for this licence by the service's rules and its answers (extension rules): allowed, and the
+        /// longest extension (days) and most extensions that apply. The state (expiry, a request in progress) is not checked.
+        /// </summary>
+        public bool ExtensionAllowed { get; set; }
+        public int? ExtensionMaxDays { get; set; }
+        public int? ExtensionMaxCount { get; set; }
 
         /// <summary>The template or view chosen when it was recorded (a variant's, else the service's). Name is the title chosen.</summary>
         public string? TemplateCode { get; set; }

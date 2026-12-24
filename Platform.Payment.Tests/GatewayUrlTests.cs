@@ -42,7 +42,7 @@ namespace Platform.Payment.Tests
             var own = new utblPayMerchant { Gateway = PayGateway.Razorpay, ApiUrl = "https://proxy.test/razorpay/v1", PaymentPageUrl = "https://cdn.test/checkout.js" };
             Assert.Equal("https://proxy.test/razorpay/v1/orders", GatewayUrls.Join(urls.Api(own), "orders"));
             Assert.Equal("https://cdn.test/checkout.js", urls.PaymentPage(own));
-            Assert.Equal(6, urls.AllStandard().Count);
+            Assert.Equal(8, urls.AllStandard().Count);
         }
 
         [Fact]

@@ -1,4 +1,8 @@
+﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Platform.Application.Interfaces;
 using Platform.Infrastructure.Services.Workflow;
+using Platform.Workflow.Models.Dtos.Adapters;
 using Platform.Workflow.Interfaces.Adapters;
 using Platform.Workflow.Models.Dtos.Notifications;
 using System.Text.Json.Nodes;
@@ -46,6 +50,70 @@ namespace Platform.Infrastructure.Tests
                 SubjectNumber = "TL/2026/0001", StepName = "District verification of the trade licence application"
             }, "Pema");
             Assert.Equal("Dear Pema, application TL/2026/0001 is at District verification of the t. -SDMIS", text);
+        }
+
+        private sealed class RecordingEmail : IEmailService
+        {
+            public List<(string To, string Subject, string Body)> Sent { get; } = new();
+            public Task<bool> SendPasswordResetEmailAsync(string email, string username, string resetToken, string resetLink) => Task.FromResult(true);
+            public Task<bool> SendWelcomeEmailAsync(string email, string username, string appLink) => Task.FromResult(true);
+            public Task<bool> SendEmailAsync(string toEmail, string subject, string body)
+            {
+                Sent.Add((toEmail, subject, body));
+                return Task.FromResult(true);
+            }
+        }
+
+        [Fact]
+        public async Task A_notify_steps_channels_decide_whether_it_is_emailed_and_the_email_names_the_person_and_links_the_application()
+        {
+            var email = new RecordingEmail();
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Workflow:Notifications:EmailEnabled"] = "true",
+                ["Workflow:Notifications:WebBaseUrl"] = "https://sdmis.example.gov.in/"
+            }).Build();
+            var notifier = new WorkflowNotifier(email, configuration, NullLogger<WorkflowNotifier>.Instance);
+            WorkflowNotification Notification(params string[] channels) => new()
+            {
+                EventId = 1, EventType = "workflow.notify", SubjectId = "s 1", Title = "Dear {name}", Message = "Open {link}",
+                Channels = channels.ToList(),
+                Recipients = { new WorkflowUser { UserId = "u1", DisplayName = "Pema", Email = "pema@example.com" } }
+            };
+
+            await notifier.SendAsync(Notification("sms"));
+            Assert.Empty(email.Sent);
+
+            await notifier.SendAsync(Notification());
+            await notifier.SendAsync(Notification("email", "sms"));
+            Assert.Equal(2, email.Sent.Count);
+            Assert.Equal("Dear Pema", email.Sent[0].Subject);
+            Assert.Contains("Open https://sdmis.example.gov.in/WorkflowTasks/Open?subjectId=s%201", email.Sent[0].Body);
+        }
+
+        [Fact]
+        public async Task The_forms_applicant_contact_is_emailed_once_with_its_own_name()
+        {
+            var email = new RecordingEmail();
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Workflow:Notifications:EmailEnabled"] = "true"
+            }).Build();
+            var notifier = new WorkflowNotifier(email, configuration, NullLogger<WorkflowNotifier>.Instance);
+
+            await notifier.SendAsync(new WorkflowNotification
+            {
+                EventId = 2, EventType = "workflow.notify", Title = "Dear {name}", Message = "x", Channels = { "email" },
+                Recipients = { new WorkflowUser { UserId = "vle", DisplayName = "VLE Gangtok", Email = "vle@example.com" } },
+                Contacts =
+                {
+                    new NotifyContact { Name = "Pema", Email = "pema@example.com", Phone = "9876543210" },
+                    new NotifyContact { Name = "Again", Email = "VLE@example.com" }
+                }
+            });
+
+            Assert.Equal(new[] { "vle@example.com", "pema@example.com" }, email.Sent.Select(s => s.To));
+            Assert.Equal("Dear Pema", email.Sent[1].Subject);
         }
     }
 }

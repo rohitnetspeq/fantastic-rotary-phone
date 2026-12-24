@@ -1,0 +1,16 @@
+@model Platform.Web.Models.PrintedForms.PrintedFormModel
+@*
+    An example of a printed form's own view: pick "Site view" with the name Example in Admin → Workflows → Report forms →
+    Print / PDF. Copy it as Views/PrintedForms/<Name>.cshtml for a layout a template cannot do. It gets the whole printed
+    form: Title, Settings (Audience is "applicant" or "officer"), Details (application no., service…), SavedBy/SavedOn,
+    Pages (the answers, also by question Name), Branding and LogoDataUri. The page around it adds Print / Download PDF,
+    and the PDF's page size and footer. Use tables, not flex/grid: the PDF maker (wkhtmltopdf) has an old browser engine.
+*@
+@{
+    var officer = Model.Settings.Audience == Platform.Application.DTOs.PrintAudiences.Officer;
+}
+@if (officer)
+{
+    <div style="text-align:right;font-weight:700;color:#b91c1c;margin-bottom:6px">OFFICE COPY</div>
+}
+@await Html.PartialAsync("~/Views/Shared/PrintedForm/_pvPrintedForm.cshtml", Model)

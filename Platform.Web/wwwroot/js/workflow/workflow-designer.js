@@ -33,6 +33,7 @@
             dfOutputs: {},              // Drawflow id → output keys (index + 1 = output_n)
             selectedWfId: null,
             fieldFormId: '',
+            notifications: [],          // the workflow's own notifications on events (graph.notifications)
             history: [],
             future: [],
             mute: 0                     // > 0 while rebuilding the canvas (no history / dirty)
@@ -171,7 +172,8 @@
                 schemaVersion: 1,
                 code: state.definition ? state.definition.code : '',
                 nodes: nodes.map(function (n) { return { id: n.id, type: n.type, name: n.name, params: n.params }; }),
-                connections: connections
+                connections: connections,
+                notifications: state.notifications.length ? JSON.parse(JSON.stringify(state.notifications)) : undefined
             };
         }
 
@@ -190,6 +192,7 @@
                 editor.clear();
                 state.wfToDf = {};
                 state.dfOutputs = {};
+                state.notifications = JSON.parse(JSON.stringify(graph.notifications || []));
                 const positions = (layout && layout.nodes) || {};
                 let missing = false;
 
@@ -539,6 +542,13 @@
                     changed();
                 },
                 nodes: function () { return wfNodes().map(function (n) { return { id: n.wfId, type: n.type, name: n.name }; }); },
+                /** The workflow's own notifications on events: a copy, saved back with setNotifications. */
+                notifications: function () { return JSON.parse(JSON.stringify(state.notifications)); },
+                setNotifications: function (list, rerender) {
+                    state.notifications = JSON.parse(JSON.stringify(list || []));
+                    changed();
+                    if (rerender) { openWorkflowPanel(); }
+                },
                 updateMeta: function (values) {
                     $.extend(state.meta, values);
                     $('#wfTitle').text(state.meta.name || 'Untitled workflow');

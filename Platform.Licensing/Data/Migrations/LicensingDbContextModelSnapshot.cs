@@ -511,6 +511,10 @@ namespace Platform.Licensing.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ExtensionRulesJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<string>("ExtensionToField")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");

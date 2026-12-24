@@ -11,7 +11,7 @@ namespace Platform.Payment
     public static class DependencyInjection
     {
         /// <summary>
-        /// Registers the payment module (Easebuzz, Razorpay, BillDesk, and any gateway with an HTTP API configured on its account). The host must also register its
+        /// Registers the payment module (Easebuzz, Razorpay, BillDesk, State Bank of Sikkim, and any gateway with an HTTP API configured on its account). The host must also register its
         /// IPaymentSubjectProvider and, to react to successful payments, one or more IPaymentSucceededHandler.
         /// Needs ASP.NET Core Data Protection with a persisted key ring (merchant secrets are encrypted with it).
         /// Connection string: "Payment" if present, otherwise "DefaultConnection" (same database as the host).
@@ -39,6 +39,7 @@ namespace Platform.Payment
             services.AddScoped<IPaymentGateway, EasebuzzGateway>();
             services.AddScoped<IPaymentGateway, RazorpayGateway>();
             services.AddScoped<IPaymentGateway, BillDeskGateway>();
+            services.AddScoped<IPaymentGateway, SbsGateway>();
             services.AddScoped<IPaymentGateway, ConfiguredGateway>();
 
             services.AddSingleton<MerchantSecrets>();

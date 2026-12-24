@@ -5,7 +5,8 @@ namespace Platform.Web.Models.PrintedForms
     /// <summary>
     /// A saved form laid out for printing (Views/Shared/PrintedForm): an officer report or the applicant's form, built
     /// from the form's own questions and answers by <see cref="Services.PrintedForms.PrintedFormBuilder"/>, shown as a
-    /// printable page or downloaded as a PDF (Rotativa).
+    /// printable page or downloaded as a PDF (Rotativa). Laid out by the form's settings: the standard layout, a template
+    /// designed in Admin (<see cref="TemplateHtml"/>) or a view of the site (Views/PrintedForms/{name}).
     /// </summary>
     public class PrintedFormModel
     {
@@ -34,9 +35,56 @@ namespace Platform.Web.Models.PrintedForms
         public string? PdfUrl { get; set; }
 
         public DateTime PrintedOn { get; set; } = DateTime.Now;
+
+        /// <summary>The form definition (its print template is read by this id).</summary>
+        public string? FormId { get; set; }
+
+        /// <summary>The form's schema and answers (a template's answers are read from them).</summary>
+        public string SchemaJson { get; set; } = "{}";
+        public string? DataJson { get; set; }
+
+        /// <summary>The application printed from (a template names its other forms); null: none.</summary>
+        public string? SubjectId { get; set; }
+
+        /// <summary>
+        /// The application's forms a template may name (forms.&lt;form&gt;): read when the form prints with a template;
+        /// already set (e.g. a preview), they are used as they are.
+        /// </summary>
+        public List<PrintedOtherForm>? Forms { get; set; }
+
+        /// <summary>Template layout: the filled-in template, made safe (null: the standard layout).</summary>
+        public string? TemplateHtml { get; set; }
+        public string? TemplateCss { get; set; }
     }
 
-    public record PrintedDetail(string Label, string Value);
+    /// <summary>
+    /// One form of the application for a template (forms.&lt;form&gt;): an applicant's form, or the latest saved copy of a
+    /// report form; <see cref="Sections"/> hold every question, answered or not.
+    /// </summary>
+    public class PrintedOtherForm
+    {
+        public string FormId { get; set; } = string.Empty;
+
+        /// <summary>The form's own name (its key in templates).</summary>
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>As the application or the step shows it.</summary>
+        public string Title { get; set; } = string.Empty;
+
+        public bool IsReport { get; set; }
+
+        /// <summary>The applicant's main form (applicationForm).</summary>
+        public bool IsMainApplicationForm { get; set; }
+
+        public List<PrintedSection> Sections { get; set; } = new();
+        public string SchemaJson { get; set; } = "{}";
+        public string? DataJson { get; set; }
+        public string? SavedBy { get; set; }
+        public DateTime? SavedOn { get; set; }
+    }
+
+    /// <param name="Key">The name templates use for it under <c>application</c> (number, service, applicant…).</param>
+    public record PrintedDetail(string Label, string Value, string? Key = null);
 
     public class PrintedSection
     {
@@ -66,6 +114,9 @@ namespace Platform.Web.Models.PrintedForms
     {
         public PrintedItemKind Kind { get; set; }
         public string Label { get; set; } = string.Empty;
+
+        /// <summary>The question's name in the answers (templates use it: <c>answers.&lt;name&gt;</c>); null for notes.</summary>
+        public string? Name { get; set; }
 
         /// <summary>Answer: the answer as text (null: unanswered). Note: the text.</summary>
         public string? Text { get; set; }

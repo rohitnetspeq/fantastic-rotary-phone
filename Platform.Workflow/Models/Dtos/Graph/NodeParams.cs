@@ -869,11 +869,39 @@ namespace Platform.Workflow.Models.Dtos.Graph
             { Count, Sum, Min, Max, Avg, AnyRow, EveryRow };
     }
 
-    public class NotifyParams
+    /// <summary>
+    /// The first message of a Notify step (its other messages are <see cref="Messages"/>, e.g. the applicant on one DLT
+    /// template and the officers on another).
+    /// </summary>
+    public class NotifyParams : NotifyMessage
     {
-        /// <summary>Older workflows: applicant | role. Used when <see cref="To"/> is empty.</summary>
+        /// <summary>Older workflows: applicant | role. Used when <see cref="NotifyMessage.To"/> is empty.</summary>
         public string Recipients { get; set; } = NotifyRecipients.Applicant;
 
+        /// <summary>More messages sent by the step, each to its own people with its own texts and DLT template.</summary>
+        public List<NotifyMessage> Messages { get; set; } = new();
+
+        /// <summary>The recipients in effect: <see cref="NotifyMessage.To"/>, else the older single choice.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public override IReadOnlyList<string> RecipientsOrDefault =>
+            To.Count > 0 ? To : new[] { string.IsNullOrWhiteSpace(Recipients) ? NotifyRecipients.Applicant : Recipients };
+
+        /// <summary>Every message the step sends: this one first, then <see cref="Messages"/>.</summary>
+        public IEnumerable<NotifyMessage> AllMessages() => new NotifyMessage[] { this }.Concat(Messages.Where(m => m != null));
+
+        /// <summary>A step sending <paramref name="messages"/> (the first becomes the step's own), e.g. a workflow notification.</summary>
+        public static NotifyParams Of(IReadOnlyList<NotifyMessage> messages)
+        {
+            var first = messages.Count == 0 ? new NotifyParams()
+                : Services.WorkflowJson.Deserialize<NotifyParams>(Services.WorkflowJson.Serialize(messages[0])) ?? new NotifyParams();
+            first.Messages = messages.Skip(1).ToList();
+            return first;
+        }
+    }
+
+    /// <summary>One message of a Notify step or workflow notification: who is told, how, and what it says.</summary>
+    public class NotifyMessage
+    {
         /// <summary>Who is told, any of <see cref="NotifyRecipients"/> (e.g. the officer who acted and the next officer).</summary>
         public List<string> To { get; set; } = new();
 
@@ -898,12 +926,50 @@ namespace Platform.Workflow.Models.Dtos.Graph
         /// <summary>For user: the user's name when picked (display only).</summary>
         public string? UserName { get; set; }
 
+        /// <summary>
+        /// Subject and message (email, Sikkim GO). Fill-ins (<see cref="NotifyFillIns"/>): {number}, {service},
+        /// {applicant}, {actor}, {action}, {remarks}, {date}, {name}, {link}, {appointment.date|time|title|officer} and
+        /// any value conditions read, e.g. {data.plotNo} or {reports.siteReport.visitDate}.
+        /// </summary>
         public string? Subject { get; set; }
         public string Message { get; set; } = string.Empty;
 
-        /// <summary>The recipients in effect: <see cref="To"/>, else the older single choice.</summary>
-        public IReadOnlyList<string> RecipientsOrDefault =>
-            To.Count > 0 ? To : new[] { string.IsNullOrWhiteSpace(Recipients) ? NotifyRecipients.Applicant : Recipients };
+        /// <summary>How it is sent, any of <see cref="NotifyChannels"/>; empty: every channel the host has switched on.</summary>
+        public List<string> Channels { get; set; } = new();
+
+        /// <summary>
+        /// The SMS, word for word as registered on DLT, with the same fill-ins (each cut to 30 characters, as DLT
+        /// variables allow). Empty: the host's SMS text for Notify steps (Workflow:Notifications:Sms:Templates).
+        /// </summary>
+        public string? SmsText { get; set; }
+
+        /// <summary>The DLT template id of <see cref="SmsText"/>.</summary>
+        public string? SmsTemplateId { get; set; }
+
+        /// <summary>
+        /// For applicant: the questions of the application form holding the applicant's mobile, email and name (names
+        /// like "mobileNo" or paths like data.owner.mobile), for forms filled on behalf of a citizen (VLE, officer).
+        /// Empty: the contact of the account that filed the application.
+        /// </summary>
+        public string? ApplicantMobileField { get; set; }
+        public string? ApplicantEmailField { get; set; }
+        public string? ApplicantNameField { get; set; }
+
+        /// <summary>With those questions: <see cref="NotifyApplicantContact"/> (default formFirst).</summary>
+        public string? ApplicantContact { get; set; }
+
+        /// <summary>The form paths of the applicant's contact questions (data.&lt;question&gt;), null when not named.</summary>
+        public static string? FormPath(string? field)
+        {
+            var name = field?.Trim();
+            if (string.IsNullOrEmpty(name))
+                return null;
+            return name.StartsWith("data.", StringComparison.OrdinalIgnoreCase) ? name : "data." + name;
+        }
+
+        /// <summary>The recipients in effect.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public virtual IReadOnlyList<string> RecipientsOrDefault => To;
     }
 
     public class EndParams

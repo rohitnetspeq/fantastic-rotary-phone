@@ -64,6 +64,7 @@ namespace Platform.Licensing.Data
             entity.Property(x => x.ExtensionToField).HasMaxLength(100);
             entity.Property(x => x.ExtensionDaysField).HasMaxLength(100);
             entity.Property(x => x.ExtensionMaxField).HasMaxLength(100);
+            entity.Property(x => x.ExtensionRulesJson).HasMaxLength(4000);
             entity.Property(x => x.CreatedById).HasMaxLength(450).IsRequired();
             entity.Property(x => x.LastModifiedById).HasMaxLength(450);
             entity.Property(x => x.CreatedOn).HasDefaultValueSql("GETUTCDATE()");

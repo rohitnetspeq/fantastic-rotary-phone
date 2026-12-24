@@ -85,7 +85,50 @@ namespace Platform.Application.DTOs
         [StringLength(500)]
         public string? FooterText { get; set; }
 
+        /// <summary>
+        /// How the body is laid out (<see cref="PrintLayouts"/>): the standard layout from the questions and answers above,
+        /// a template designed in Admin (<see cref="TemplateHtml"/>), or a view of the site (<see cref="ViewName"/>).
+        /// </summary>
+        [StringLength(20)]
+        public string Layout { get; set; } = PrintLayouts.Standard;
+
+        /// <summary>Template layout: HTML with the Liquid-style names and filters of the licence templates.</summary>
+        [StringLength(200000)]
+        public string? TemplateHtml { get; set; }
+
+        /// <summary>Template layout: its styles.</summary>
+        [StringLength(50000)]
+        public string? TemplateCss { get; set; }
+
+        /// <summary>View layout: Views/PrintedForms/{ViewName}.cshtml of the site, given the printed form's model.</summary>
+        [StringLength(100), RegularExpression(@"^[A-Za-z0-9_\-]+$", ErrorMessage = "A view name has letters, digits, - and _ only.")]
+        public string? ViewName { get; set; }
+
+        /// <summary>
+        /// The officers' own version (settings and layout), e.g. an office copy with internal remarks; null: officers get
+        /// the same as the applicant. Only on the stored settings, never inside the officers' version itself.
+        /// </summary>
+        public FormPrintSettingsDto? Officer { get; set; }
+
+        /// <summary>
+        /// Who these settings were picked for (<see cref="PrintAudiences"/>), set when handed to a viewer by
+        /// <see cref="ForViewer"/>; not stored.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Audience { get; set; }
+
         public static readonly string[] PageSizes = { "A4", "A3", "A5", "Legal", "Letter" };
+
+        /// <summary>The version a viewer gets: the officers' one when set and the viewer is not the applicant, else these.</summary>
+        public FormPrintSettingsDto ForViewer(bool isApplicant)
+        {
+            var chosen = !isApplicant && Officer != null ? Officer : this;
+            var copy = (FormPrintSettingsDto)chosen.MemberwiseClone();
+            copy.SignatureLines = chosen.SignatureLines.ToList();
+            copy.Officer = null;
+            copy.Audience = isApplicant ? PrintAudiences.Applicant : PrintAudiences.Officer;
+            return copy;
+        }
 
         private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
 
@@ -107,13 +150,104 @@ namespace Platform.Application.DTOs
         /// <summary>For storing: trimmed, empty signature captions dropped (at most 6), an unknown page size made A4.</summary>
         public string Serialize()
         {
+            Normalize();
+            if (Officer != null)
+            {
+                Officer.Officer = null;
+                Officer.Normalize();
+            }
+            return System.Text.Json.JsonSerializer.Serialize(this, Json);
+        }
+
+        /// <summary>What is wrong with the layouts (a template that does not parse is checked by the caller), or null.</summary>
+        public string? LayoutProblem()
+        {
+            foreach (var (version, name) in new[] { (this, "The print layout"), (Officer, "The officers' print layout") })
+            {
+                if (version == null)
+                    continue;
+                if (version.Layout == PrintLayouts.Template && string.IsNullOrWhiteSpace(version.TemplateHtml))
+                    return name + " is a template, but the template is empty.";
+                if (version.Layout == PrintLayouts.View && string.IsNullOrWhiteSpace(version.ViewName))
+                    return name + " is a view, but no view name is given.";
+            }
+            return null;
+        }
+
+        private void Normalize()
+        {
+            Audience = null;
+            if (!PrintLayouts.All.Contains(Layout))
+                Layout = PrintLayouts.Standard;
+            TemplateHtml = string.IsNullOrWhiteSpace(TemplateHtml) ? null : TemplateHtml;
+            TemplateCss = string.IsNullOrWhiteSpace(TemplateCss) ? null : TemplateCss;
+            ViewName = string.IsNullOrWhiteSpace(ViewName) ? null : ViewName.Trim();
             SignatureLines = SignatureLines.Select(s => s?.Trim() ?? string.Empty).Where(s => s.Length > 0).Take(6).ToList();
             Title = string.IsNullOrWhiteSpace(Title) ? null : Title.Trim();
             IntroText = string.IsNullOrWhiteSpace(IntroText) ? null : IntroText.Trim();
             FooterText = string.IsNullOrWhiteSpace(FooterText) ? null : FooterText.Trim();
             if (!PageSizes.Contains(PageSize))
                 PageSize = "A4";
-            return System.Text.Json.JsonSerializer.Serialize(this, Json);
         }
+    }
+
+    /// <summary>How a printed form's body is laid out (<see cref="FormPrintSettingsDto.Layout"/>).</summary>
+    public static class PrintLayouts
+    {
+        /// <summary>From the form's questions and answers, shaped by the settings (Views/Shared/PrintedForm).</summary>
+        public const string Standard = "standard";
+
+        /// <summary>A template designed in Admin → Workflows → Report forms → Print / PDF.</summary>
+        public const string Template = "template";
+
+        /// <summary>A view of the site, Views/PrintedForms/{name}.cshtml, for layouts a template cannot do.</summary>
+        public const string View = "view";
+
+        public static readonly string[] All = { Standard, Template, View };
+    }
+
+    /// <summary>Who a printed form is for (<see cref="FormPrintSettingsDto.Audience"/>).</summary>
+    public static class PrintAudiences
+    {
+        /// <summary>The applicant (or whoever filed the application for them).</summary>
+        public const string Applicant = "applicant";
+
+        public const string Officer = "officer";
+    }
+
+    /// <summary>A printed form's template filled in (the template is read from the form's settings, not sent).</summary>
+    public class RenderPrintTemplateDto
+    {
+        [Required, StringLength(450)]
+        public string FormId { get; set; } = string.Empty;
+
+        /// <summary><see cref="PrintAudiences"/>: whose version's template.</summary>
+        [StringLength(20)]
+        public string? Audience { get; set; }
+
+        /// <summary>The names the template uses (title, site, application, answers, pages…).</summary>
+        [Required]
+        public System.Text.Json.Nodes.JsonObject Model { get; set; } = new();
+    }
+
+    /// <summary>
+    /// The print dialog's preview: the template as typed (not saved yet) filled in with the names of a sample
+    /// application. Admin only (Workflow.Manage), since the template comes from the caller.
+    /// </summary>
+    public class PreviewPrintTemplateDto
+    {
+        [Required]
+        public string TemplateHtml { get; set; } = string.Empty;
+
+        public string? TemplateCss { get; set; }
+
+        [Required]
+        public System.Text.Json.Nodes.JsonObject Model { get; set; } = new();
+    }
+
+    public class RenderedPrintTemplateDto
+    {
+        public string Html { get; set; } = string.Empty;
+        public string? Css { get; set; }
     }
 }

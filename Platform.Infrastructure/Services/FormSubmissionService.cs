@@ -193,8 +193,12 @@ namespace Platform.Infrastructure.Services
                     dto.StatusDisplayName = Platform.Payment.Models.Dtos.SubjectPaymentStates.AwaitingVerificationStatus;
                     dto.StatusColor = "warning";
                 }
+                // The applicant (or whoever filed it) gets the applicant's version, officers theirs when it is set
+                var createdBy = await _context.utblFormBuilderApplications.AsNoTracking()
+                    .Where(a => a.Id == applicationId).Select(a => a.CreatedById).FirstOrDefaultAsync();
                 dto.Print = FormPrintSettingsDto.Parse(await _context.utblFormBuilderFormDefinitions.AsNoTracking()
-                    .Where(f => f.Id == formDefinitionId).Select(f => f.PrintSettingsJson).FirstOrDefaultAsync());
+                    .Where(f => f.Id == formDefinitionId).Select(f => f.PrintSettingsJson).FirstOrDefaultAsync())
+                    .ForViewer(createdBy == userId);
                 return Result<FormEditDto>.Succeed(dto, "Form loaded successfully");
 
             }

@@ -1,4 +1,4 @@
-using Platform.Workflow.Models.Dtos.Adapters;
+﻿using Platform.Workflow.Models.Dtos.Adapters;
 using Platform.Workflow.Models.Dtos.Graph;
 using Platform.Workflow.Models.Dtos.Runtime;
 using Platform.Workflow.Models.Entities;
@@ -14,6 +14,13 @@ namespace Platform.Workflow.Interfaces
         CompiledWorkflow Workflow { get; }
         WorkflowState State { get; }
         WorkflowActor Actor { get; }
+
+        /// <summary>The button taken in this operation (its label) and the remarks given with it; null when the system moved it.</summary>
+        string? ActionLabel => null;
+        string? Remarks => null;
+
+        /// <summary>For a workflow notification on an event: the officer who had the application before (reassigned, taken back…).</summary>
+        string? PreviousOfficerId => null;
 
         /// <summary>Officer who should get the task back when re-entering a step through a return.</summary>
         string? PreferredAssigneeId { get; }

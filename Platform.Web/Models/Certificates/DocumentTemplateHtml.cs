@@ -13,7 +13,13 @@ namespace Platform.Web.Models.Certificates
         private const string QrPlaceholder = "__DOC_QR__";
         private const string VerifyUrlPlaceholder = "__DOC_VERIFY_URL__";
 
-        public static string Page(string renderedHtml, string qrImage, string verifyUrl)
+        public static string Page(string renderedHtml, string qrImage, string verifyUrl) =>
+            Safe(renderedHtml)
+                .Replace(QrPlaceholder, qrImage, StringComparison.Ordinal)
+                .Replace(VerifyUrlPlaceholder, WebUtility.HtmlEncode(verifyUrl), StringComparison.Ordinal);
+
+        /// <summary>Rendered template HTML without scripts, event handlers or frames; data addresses for images only.</summary>
+        public static string Safe(string renderedHtml)
         {
             var sanitizer = new HtmlSanitizer();
             sanitizer.AllowedSchemes.Add("data");
@@ -24,9 +30,7 @@ namespace Platform.Web.Models.Certificates
                     && !(e.Tag.TagName.Equals("IMG", StringComparison.OrdinalIgnoreCase) && e.OriginalUrl.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)))
                     e.SanitizedUrl = null;
             };
-            return sanitizer.Sanitize(renderedHtml)
-                .Replace(QrPlaceholder, qrImage, StringComparison.Ordinal)
-                .Replace(VerifyUrlPlaceholder, WebUtility.HtmlEncode(verifyUrl), StringComparison.Ordinal);
+            return sanitizer.Sanitize(renderedHtml);
         }
 
         /// <summary>The template's styles for a &lt;style&gt; block: nothing that could close it.</summary>

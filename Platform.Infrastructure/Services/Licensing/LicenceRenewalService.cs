@@ -229,10 +229,10 @@ namespace Platform.Infrastructure.Services.Licensing
 
         /// <summary>Request extension is offered (Platform.Licensing checks it again when it is pressed).</summary>
         private static bool CanExtend(LicenceDto licence, string userId, LicenceSettingsDto? settings) =>
-            settings is { IsActive: true, ExtensionsAllowed: true } && licence.HolderUserId == userId && licence.Status == LicenceStatus.Active
+            settings is { IsActive: true, ExtensionsAllowed: true } && licence.ExtensionAllowed && licence.HolderUserId == userId && licence.Status == LicenceStatus.Active
             && licence.ValidTo != null && licence.ValidTo.Value.Date >= DateTime.Today
             && licence.AmendmentSubjectId == null && licence.RenewalSubjectId == null
-            && (settings.ExtensionMaxCount == null || licence.ExtensionCount < settings.ExtensionMaxCount);
+            && (licence.ExtensionMaxCount == null || licence.ExtensionCount < licence.ExtensionMaxCount);
 
         private static ApplicationLicenceInfoDto ToInfo(LicenceDto licence, string userId, bool isRenewalApplication, bool paymentOnly) => new()
         {
@@ -322,7 +322,7 @@ namespace Platform.Infrastructure.Services.Licensing
                     formData[RenewalFormKeys.ExtensionLicenceNumber] = amends.LicenceNumber;
                     if (amends.ValidTo != null)
                         formData[RenewalFormKeys.ExtensionCurrentValidTo] = amends.ValidTo.Value.ToString("yyyy-MM-dd");
-                    if ((await _licensing.GetSettingsAsync(amends.ServiceCode))?.ExtensionMaxDays is { } most)
+                    if (amends.ExtensionMaxDays is { } most)
                         formData[RenewalFormKeys.ExtensionMaxDays] = most;
                 }
                 else if (amends != null)
