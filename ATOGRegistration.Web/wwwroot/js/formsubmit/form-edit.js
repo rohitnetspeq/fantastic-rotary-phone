@@ -992,14 +992,17 @@
             success: function (response) {
                 console.log("Update response:", response);
                 if (response && response.success) {
-                    console.log("Update successful. Redirecting...");
                     if (autosave) {
                         autosave.discard();
                     }
                     //notify("success", response.message || "Form updated successfully!");
                     //alert(response.message || "Form updated successfully");
 
-                    window.location.replace("/");
+                    /* A page opened by a workflow action goes back; a submitted form stays on its thank-you page
+                       (Form Builder → Survey settings → Thank You page). */
+                    if (request.WorkflowActionKey) {
+                        window.location.replace("/");
+                    }
                     return;
                 }
                 else {

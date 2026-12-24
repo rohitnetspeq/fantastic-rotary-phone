@@ -1376,11 +1376,7 @@ var FormSubmit = (function () {
                 if (response && response.success) {
                     discardAutosave();
                     notify("success", response.message || "Application submitted successfully!");
-                    /* Redirect after successful submission. */
-                    setTimeout(function () {
-                        window.location.href = "/";
-                    }, 1500);
-
+                    /* Stay on the form's thank-you page (Form Builder → Survey settings → Thank You page). */
                 }
                 else {
                     notify("error", (response && response.message) || "Failed to submit application.");
