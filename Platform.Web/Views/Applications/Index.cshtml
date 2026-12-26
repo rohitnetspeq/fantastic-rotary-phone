@@ -1,6 +1,10 @@
+@model Platform.Application.DTOs.ApplicationListQuery
 @{
     ViewData["Title"] = "My Applications";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var retained = Context.Request.Query.Where(q => new[] { "ApplicationIds", "DashboardCategory", "FormDefinitionId", "DistrictID", "StatusDetailID" }
+        .Contains(q.Key, StringComparer.OrdinalIgnoreCase));
+    var clearUrl = Url.Action("Index", "Applications") + Microsoft.AspNetCore.Http.QueryString.Create(retained).ToUriComponent();
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
@@ -14,8 +18,92 @@
 
 <div class="card">
     <div class="card-body">
+        <form method="get" action="@Url.Action("Index", "Applications")" class="mb-4">
+            @if (Context.Request.Query.ContainsKey("ApplicationIds"))
+            {
+                <input type="hidden" name="ApplicationIds" value="@Model.ApplicationIds" />
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.DashboardCategory))
+            {
+                <input type="hidden" name="DashboardCategory" value="@Model.DashboardCategory" />
+            }
+            @if (Context.Request.Query.ContainsKey("ApplicationIds") || !string.IsNullOrWhiteSpace(Model.DashboardCategory))
+            {
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="badge bg-info text-dark">Dashboard selection</span>
+                    <a href="@Url.Action("Index", "Applications")">Show all accessible applications</a>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.FormDefinitionId))
+            {
+                <input type="hidden" name="FormDefinitionId" value="@Model.FormDefinitionId" />
+            }
+            @if (Model.DistrictID.HasValue)
+            {
+                <input type="hidden" name="DistrictID" value="@Model.DistrictID" />
+            }
+            @if (Model.StatusDetailID.HasValue)
+            {
+                <input type="hidden" name="StatusDetailID" value="@Model.StatusDetailID" />
+            }
+            <input type="hidden" name="PageSize" value="@Model.PageSize" />
+            <input type="hidden" name="SortBy" value="@Model.SortBy" />
+            <input type="hidden" name="SortDescending" value="@(Model.SortDescending ? "true" : "false")" />
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label for="applicationNumber" class="form-label">Application ID</label>
+                    <input class="form-control" id="applicationNumber" name="ApplicationNumber" value="@Model.ApplicationNumber" />
+                </div>
+                <div class="col-md-3">
+                    <label for="formName" class="form-label">Category</label>
+                    <input class="form-control" id="formName" name="FormName" value="@Model.FormName" />
+                </div>
+                <div class="col-md-3">
+                    <label for="applicantName" class="form-label">Applicant name</label>
+                    <input class="form-control" id="applicantName" name="ApplicantName" value="@Model.ApplicantName" />
+                </div>
+                <div class="col-md-3">
+                    <label for="gender" class="form-label">Gender</label>
+                    <input class="form-control" id="gender" name="Gender" value="@Model.Gender" />
+                </div>
+                <div class="col-md-3">
+                    <label for="districtName" class="form-label">District</label>
+                    <input class="form-control" id="districtName" name="DistrictName" value="@Model.DistrictName" />
+                </div>
+                <div class="col-md-3">
+                    <label for="dateOfBirthFrom" class="form-label">Date of birth from</label>
+                    <input class="form-control" type="date" id="dateOfBirthFrom" name="DateOfBirthFrom" value="@(Model.DateOfBirthFrom?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="col-md-3">
+                    <label for="dateOfBirthTo" class="form-label">Date of birth to</label>
+                    <input class="form-control" type="date" id="dateOfBirthTo" name="DateOfBirthTo" value="@(Model.DateOfBirthTo?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="col-md-3">
+                    <label for="contactNumber" class="form-label">Contact number</label>
+                    <input class="form-control" type="tel" id="contactNumber" name="ContactNumber" value="@Model.ContactNumber" />
+                </div>
+                <div class="col-md-3">
+                    <label for="applicationStatus" class="form-label">Status</label>
+                    <select class="form-select" id="applicationStatus" name="Status">
+                        <option value="">All statuses</option>
+                        @foreach (var status in new[] { "Draft", "Submitted", "Returned", "Approved", "Rejected", "Withdrawn", "PaymentPending" })
+                        {
+                            <option value="@status" selected="@(string.Equals(Model.Status, status, StringComparison.OrdinalIgnoreCase))">@(status == "PaymentPending" ? "Payment pending" : status)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="searchTerm" class="form-label">Search</label>
+                    <input class="form-control" id="searchTerm" name="SearchTerm" value="@Model.SearchTerm" placeholder="ID, name or contact" />
+                </div>
+                <div class="col-md-6 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary">Apply filters</button>
+                    <a class="btn btn-outline-secondary" href="@clearUrl">Clear filters</a>
+                </div>
+            </div>
+        </form>
         @* _pvApplicationList (Applications/List) is loaded here *@
-        <div id="applicationsContainer" data-list-url="@Url.Action("List", "Applications")">
+        <div id="applicationsContainer" data-list-url="@(Url.Action("List", "Applications") + Context.Request.QueryString)">
             <div class="text-center py-4">
                 <div class="spinner-border text-primary" role="status">
                     <span class="visually-hidden">Loading...</span>
@@ -37,3 +125,4 @@
     <script src="~/js/workflow/workflow-actions.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/applications-list.js" asp-append-version="true"></script>
 }
+

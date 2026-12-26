@@ -5,19 +5,26 @@
 *@
 @{
     var error = ViewData["Error"] as string;
+    // Keep every current filter (including a deliberately empty ApplicationIds) in pager/reload URLs.
+    var filterQuery = Microsoft.AspNetCore.Http.QueryString.Create(Context.Request.Query
+        .Where(q => !string.Equals(q.Key, "PageNo", StringComparison.OrdinalIgnoreCase)
+                 && !string.Equals(q.Key, "PageSize", StringComparison.OrdinalIgnoreCase)));
+    var pagerUrl = Url.Action("List", "Applications") + filterQuery.ToUriComponent();
+    string PageUrl(int page) => Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+        pagerUrl, new Dictionary<string, string?> { ["PageNo"] = page.ToString(), ["PageSize"] = Model.PageSize.ToString() });
 }
 <div id="applicationsGrid" data-current-url="@(Context.Request.Path + Context.Request.QueryString)">
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th>Application #</th>
-                    <th>Survey</th>
-                    <th>Form Type</th>
-                    <th>Beneficiary</th>
-                    <th>Block</th>
-                    <th>GPU</th>
-                    <th>Age/Gender</th>
+                    <th>Application ID</th>
+                    <th>Category</th>
+                    <th>Applicant name</th>
+                    <th>Gender</th>
+                    <th>District</th>
+                    <th>Date of birth</th>
+                    <th>Contact number</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -37,13 +44,13 @@
                 {
                     var wf = app.Workflow;
                     <tr>
-                        <td>#@app.ApplicationNumber</td>
-                        <td>@(app.SurveyName ?? "-")</td>
-                        <td>@(string.IsNullOrEmpty(app.ApplicationType) ? "-" : app.ApplicationType)</td>
+                        <td>@app.ApplicationNumber</td>
+                        <td>@(app.FormName ?? app.ApplicationType ?? "-")</td>
                         <td>@(string.IsNullOrEmpty(app.Name) ? "-" : app.Name)</td>
-                        <td>@(app.BlockName ?? "-")</td>
-                        <td>@(app.GPUName ?? "-")</td>
-                        <td>@(app.Age?.ToString() ?? "-") / @(string.IsNullOrEmpty(app.Gender) ? "-" : app.Gender)</td>
+                        <td>@(app.GenderName ?? app.Gender ?? "-")</td>
+                        <td>@(app.DistrictName ?? "-")</td>
+                        <td>@(app.DateOfBirth?.ToString("dd MMM yyyy") ?? "-")</td>
+                        <td>@(app.ContactNumber ?? "-")</td>
                         <td>
                             <partial name="_pvApplicationStatus" model="@(new Platform.Application.DTOs.ApplicationStatusDisplayDto { Name = string.IsNullOrEmpty(app.Status) ? "-" : app.Status, Color = app.StatusColor })" />
                             @if (!string.IsNullOrEmpty(app.PaymentNote))
@@ -118,10 +125,11 @@
             <div class="row">
                 <div class="d-none d-sm-block col-md-3 col-sm-3">@Model.TotalCount &nbsp;Record(s)</div>
                 <div class="col-md-9 col-sm-9 ns-pagination text-right" data-sks-target="#applicationsGrid"
-                     data-sks-actionlink="@Url.Action("List", "Applications")">
-                    @Html.PageLinks(Model, x => Url.Action("List", "Applications", new { PageNo = x, PageSize = Model.PageSize }))
+                     data-sks-actionlink="@pagerUrl">
+                    @Html.PageLinks(Model, PageUrl)
                 </div>
             </div>
         </div>
     }
 </div>
+

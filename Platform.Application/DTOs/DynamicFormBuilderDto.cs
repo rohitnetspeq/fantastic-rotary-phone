@@ -244,6 +244,15 @@ namespace Platform.Application.DTOs
     {
         public string Id { get; set; } = string.Empty;
         public string FormDefinitionId { get; set; } = string.Empty;
+        // List-only fields read from the form and its configured answer mapping, not legacy SP columns.
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public string? FormName { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public string? GenderName { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public DateTime? DateOfBirth { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public string? ContactNumber { get; set; }
         public string ApplicationNumber { get; set; } = string.Empty;
         public string ApplicationType { get; set; } = string.Empty;
         public int? StatusID { get; set; }
@@ -396,3 +405,4 @@ namespace Platform.Application.DTOs
     }
     #endregion
 }
+

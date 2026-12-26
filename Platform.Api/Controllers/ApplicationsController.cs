@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Platform.Application.Helpers;
+using Microsoft.AspNetCore.Mvc;
 using Platform.Application.DTOs;
 using Platform.Application.Interfaces;
 using Platform.Shared.Models;
@@ -55,16 +57,26 @@ namespace Platform.Api.Controllers
         }
 
         [HttpPost("getapplicationlistbyuser/{userId}")]
-        //[AllowAnonymous]
-        public async Task<ActionResult<ApiResponseDto<PaginatedResult<ApplicationListItemDto>>>> GetApplicationsListByUser(string userId, [FromBody] PagedRequest request)
+        [Authorize]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<ActionResult<ApiResponseDto<PaginatedResult<ApplicationListItemDto>>>> GetApplicationsListByUser(string userId, [FromBody] ApplicationListRequest request)
         {
             try
             {
-                var result = await _applicationService.GetApplicationsListByUserAsync(userId, request);
+                var currentUserId = SsoClaims.UserId(User);
+                if (string.IsNullOrWhiteSpace(currentUserId))
+                    return Unauthorized();
+                if (!string.Equals(userId, currentUserId, StringComparison.Ordinal))
+                    return Forbid();
+                var result = await _applicationService.GetApplicationsListByUserAsync(currentUserId, request);
                 if (!result.IsSuccess)
                     return BadRequest(new ApiResponseDto<PaginatedResult<ApplicationListItemDto>> { Success = false, Message = result.Message });
 
                 return Ok(new ApiResponseDto<PaginatedResult<ApplicationListItemDto>> { Success = true, Data = result.Data });
+            }
+            catch (DashboardCategoryAccessDeniedException)
+            {
+                return Forbid();
             }
             catch (Exception ex)
             {
@@ -126,3 +138,4 @@ namespace Platform.Api.Controllers
 
     }
 }
+
