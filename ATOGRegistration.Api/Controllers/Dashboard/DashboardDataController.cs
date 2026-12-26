@@ -1,0 +1,115 @@
+using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Application.DTOs.Dashboard;
+using ATOGRegistration.Application.DTOs.DynamicDashboard;
+using ATOGRegistration.Application.Interfaces;
+using ATOGRegistration.Domain.Enums;
+using ATOGRegistration.Infrastructure.Services;
+using ATOGRegistration.Shared.Models;
+using Azure.Core;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+
+namespace ATOGRegistration.Api.Controllers.Dashboard
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [AllowAnonymous]
+    public class DashboardDataController : ControllerBase
+    {
+        private readonly IDashboardService _dashboardService;
+        private readonly IApplicationService _applicationService;
+
+
+        public DashboardDataController(
+            IDashboardService dashboardService, IApplicationService applicationService
+
+
+            )
+        {
+            _dashboardService = dashboardService;
+            _applicationService = applicationService;
+        }
+
+        [HttpGet("get-dashboard-stats")]
+        public async Task<IActionResult> GetDashboardStats()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(ApiResponseDto<DashboardStatsDto>.Error("User ID not found in token."));
+            }
+
+            var result = await _dashboardService.GetDashboardStatsAsync(userId);
+            return result.IsSuccess
+                ? Ok(ApiResponseDto<DashboardStatsDto>.Ok(result.Data))
+                : BadRequest(ApiResponseDto<DashboardStatsDto>.Error(result.Message ?? "Some error occurred."));
+        }
+
+        #region dynamic dashboard
+        [HttpGet("applications")]
+        public async Task<ActionResult> GetApplications([FromQuery] ApplicationFilter filter)
+        {
+            try
+            {
+                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                var result = await _applicationService.GetFilteredApplicationsListByUserAsync(userId, filter);
+
+                if (!result.IsSuccess || result.Data is null)
+                {
+                    return BadRequest(ApiResponseDto<PaginatedResult<BeneficiaryDetailListItem>>.Error(
+                        result.Message ?? "Failed to fetch applications."));
+                }
+
+                var mappedItems = result.Data.Items.Select(x => new BeneficiaryDetailListItem
+                {
+                    ApplicationID = x.Id,
+                    Beneficiary = x.Name,
+                    ApplicationNumber = x.ApplicationNumber,
+                    FormDefinitionID = x.FormDefinitionId,
+                    Form = x.ApplicationType,
+                    Survey = x.SurveyName ?? string.Empty,
+                    District = x.DistrictName ?? string.Empty,
+                    Block = x.BlockName ?? string.Empty,
+                    GPU = x.GPUName ?? string.Empty,
+                    Age = x.Age,
+                    Gender = x.Gender,
+                    //Disability = x.DisabilityTypeName ?? string.Empty,
+                    Status = x.Status,
+                    IsConverted = false, // Not present on ApplicationListItemDto
+                    IsDeceased = false,  // Not present on ApplicationListItemDto
+                    Actions = null
+                }).ToList();
+
+                var mappedResult = PaginatedResult<BeneficiaryDetailListItem>.Create(
+                    mappedItems,
+                    result.Data.TotalCount,
+                    result.Data.Page,
+                    result.Data.PageSize
+                );
+
+                return Ok(ApiResponseDto<PaginatedResult<BeneficiaryDetailListItem>>.Ok(mappedResult));
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+
+
+        
+
+        [HttpGet("export-data")]
+        public async Task<ActionResult> GetExportData([FromQuery] ApplicationFilter filter)
+        {
+            var result = await _dashboardService.ExportDataAsync(filter);
+            return result.IsSuccess
+                ? Ok(ApiResponseDto<object>.Ok(result.Data))
+                : BadRequest(ApiResponseDto<object>.Error(result.Message!));
+        }
+        #endregion
+    }
+}

@@ -1,0 +1,79 @@
+@model ATOGRegistration.Application.DTOs.DashboardStatsDto
+
+@{
+    var path = Context.Request.Path.ToString().ToLower();
+}
+
+<div class="row g-3">
+    @if (path.Contains("masters") || path.Contains("surveys"))
+    {
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card">
+            <div class="stat-number">1</div>
+            <span class="stat-badge badge-surveys">Surveys</span>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card">
+            <div class="stat-number">1</div>
+            <span class="stat-badge badge-districts">Districts</span>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card">
+            <div class="stat-number">1</div>
+            <span class="stat-badge badge-blocks">Blocks</span>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card">
+            <div class="stat-number">1</div>
+            <span class="stat-badge badge-gpus">GPUs</span>
+        </div>
+    </div>
+    }
+    @if(path.Contains("official"))
+    {
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="stat-card">
+                <div class="stat-number">1</div>
+                <span class="stat-badge role-admin">Admins</span>
+            </div>
+        </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card">
+            <div class="stat-number">1</div>
+            <span class="stat-badge badge-inspectors">Inspectors</span>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card">
+            <div class="stat-number">1</div>
+            <span class="stat-badge badge-swos">SWOs</span>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-card">
+            <div class="stat-number">1</div>
+            <span class="stat-badge badge-hq-officials">HQ Officials</span>
+        </div>
+    </div>
+    }
+    @* @if(path.Contains("surveys"))
+    {
+        
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="stat-card">
+                <div class="stat-number">@Model.BeneficiaryRecords</div>
+                <span class="stat-badge badge-records">Beneficiary Records</span>
+            </div>
+        </div>
+    } *@
+    
+</div>

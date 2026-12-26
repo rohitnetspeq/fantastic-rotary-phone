@@ -3,7 +3,7 @@
 How to add the permission matrix (permissions, groups, role defaults, dynamic menus and permission-based UI) to a service.
 
 **Audience:** developers integrating the permission matrix into a service.
-**Reference implementation:** the Platform sample project (https://github.com/Netspeq-Solutions/Dynamic-Service). This guide explains **what** to do and **where to look**. Copy the code from the sample project rather than rewriting it.
+**Reference implementation:** the ATOGRegistration sample project (https://github.com/Netspeq-Solutions/Dynamic-Service). This guide explains **what** to do and **where to look**. Copy the code from the sample project rather than rewriting it.
 
 ## Contents
 
@@ -74,7 +74,7 @@ Web pages get their data from the API, so the API's `403` protects the data. No 
 **The gap:** a web action that never calls the API has nothing to trigger a `403`. Examples are a shell page that only renders HTML, an export built inside the web app, or a file served from disk. Those few actions must check the key themselves:
 
 ```csharp
-// inject IUserPermissions _permissions; add using Platform.Web.Middleware;
+// inject IUserPermissions _permissions; add using ATOGRegistration.Web.Middleware;
 if (!await _permissions.HasAsync("Master.Read"))
     throw new UnauthorizedApiException("You do not have permission to view configuration.");
 ```
@@ -290,7 +290,7 @@ Already done in the sample. For a new service:
 1. **Copy** `PermissionTagHelper.cs`, `permissions.js` and `_PermissionScript.cshtml` (section 3).
 2. **Register the tag helper** by adding this line to `_ViewImports.cshtml`:
    ```cshtml
-   @addTagHelper *, Platform.Web
+   @addTagHelper *, ATOGRegistration.Web
    ```
    Use your web project's assembly name. **Area views do not inherit `Views/_ViewImports.cshtml`.** Add the line to each `Areas/<Area>/Views/_ViewImports.cshtml` as well, or put one `_ViewImports.cshtml` in the project root so it applies everywhere.
 3. **Layout, one line**, after the jQuery script and before `RenderSectionAsync("Scripts")`:
@@ -463,7 +463,7 @@ Create one test user per role, with no direct permissions and no groups, so only
 | Two sidebar items highlighted | Two items share the same URL | Give them different URLs. |
 | Sidebar breaks on every page of a portal | A menu row has an unknown view component name | Set `IsActive = 0` on that row in SQL, then fix it. |
 | Group created but empty | The save failed after the group was created | Edit the group and tick the features again. |
-| `asp-permission` appears as text in the page source and the button never hides | The tag helper is not registered for that view | Add `@addTagHelper *, Platform.Web` to the `_ViewImports.cshtml` that applies to it, including the area's own file (section 8.1). |
+| `asp-permission` appears as text in the page source and the button never hides | The tag helper is not registered for that view | Add `@addTagHelper *, ATOGRegistration.Web` to the `_ViewImports.cshtml` that applies to it, including the area's own file (section 8.1). |
 | Button hidden for everyone except Super Admin | Mistyped key, or the role's users lack the key | Check the key on `/permission`. Give the role a group that has it. |
 | Script-built button flashes, or `can is not defined` | The CSS rule is missing, or `_PermissionScript` is not in the layout | Add the rule and the partial (section 8.1). |
 | Table columns misaligned after hiding | The attribute is on the `td` but not on the `th`, or the other way round | Put the same attribute on both. |

@@ -1,0 +1,123 @@
+@using ATOGRegistration.Web.Configuration
+@model GovernmentPortalTheme
+@{
+    var today = DateTime.Today;
+    var resources = Model.ServiceResources
+        .Where(r => r.IsEnabled
+            && string.Equals(r.ServiceId, Model.ServiceId, StringComparison.OrdinalIgnoreCase)
+            && (Model.ShowExpiredResources || !r.ExpiryDate.HasValue || r.ExpiryDate.Value.Date >= today))
+        .OrderBy(r => r.Category)
+        .ThenBy(r => r.DisplayOrder)
+        .ThenByDescending(r => r.PublicationDate)
+        .ToList();
+
+    string CategoryTitle(ServiceResourceCategory category) => category switch
+    {
+        ServiceResourceCategory.OfficialNotifications => "Official Notifications",
+        ServiceResourceCategory.UserManualsAndGuidelines => "User Manuals & Guidelines",
+        ServiceResourceCategory.ActsRulesAndGovernmentOrders => "Acts, Rules & Government Orders",
+        ServiceResourceCategory.FormsAndReferenceDocuments => "Forms & Reference Documents",
+        _ => "Other Official Resources"
+    };
+
+    string FormatDate(DateTime date) => date.Month == 9
+        ? $"{date:dd} Sept {date:yyyy}"
+        : date.ToString("dd MMM yyyy");
+}
+
+<style>
+    .gov-resources-table { border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; background: #fff; }
+    .gov-resources-table table { margin-bottom: 0; }
+    .gov-resources-table thead th { font-weight: 700; padding: .75rem .5rem; border-bottom: 1px solid #000; background: var(--gov-light-bg, #f7f9fc); white-space: nowrap; }
+    .gov-resources-table td { padding: .75rem .5rem; vertical-align: middle; }
+    .gov-resource-title { font-weight: 700; color: #000; }
+    .gov-resource-desc { color: #64748b; font-size: .9rem; }
+    .gov-resource-category { display: inline-block; font-size: .7rem; font-weight: 600; padding: .15rem .45rem; border: 1px solid #dee2e6; border-radius: 4px; background: var(--gov-light-bg, #f7f9fc); }
+    .gov-resource-type { display: inline-block; font-size: .7rem; font-weight: 600; padding: .1rem .4rem; border: 1px solid #dee2e6; border-radius: 4px; background: var(--gov-light-bg, #f7f9fc); margin-left: .25rem; }
+    .gov-resource-important { display: inline-block; font-size: .7rem; font-weight: 700; padding: .1rem .4rem; border-radius: 4px; background: #ffc107; color: #000; margin-left: .25rem; }
+    .btn-resource-action { background-color: var(--gov-accent); color: #fff; border: 0; font-weight: 600; padding: .4rem .9rem; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); display: inline-flex; align-items: center; gap: .5rem; text-align: center; line-height: 1.2; text-decoration: none; }
+    .btn-resource-action:hover { background-color: var(--gov-accent-hover); color: #fff; }
+    .btn-resource-action.btn-resource-wide { min-width: 140px; justify-content: center; }
+</style>
+
+<section id="downloads-resources" class="py-5" aria-labelledby="downloads-heading">
+    <div class="container-xl">
+        <div class="gov-section-header">
+            <div class="gov-section-eyebrow">Official Service Information</div>
+            <h2 id="downloads-heading" class="gov-section-title">Notifications &amp; Resources</h2>
+            <p class="text-muted">Access official announcements, application updates, guidelines, and documents related to this service.</p>
+        </div>
+
+        @if (!resources.Any())
+        {
+            <p class="text-muted mb-0">No notifications or resources are available at the moment.</p>
+        }
+        else
+        {
+            <div class="gov-resources-table table-responsive-md">
+                <table class="table table-borderless align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Title</th>
+                            <th scope="col">Published Date</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in resources)
+                        {
+                            var hasFile = !string.IsNullOrWhiteSpace(item.FileUrl);
+                            var url = hasFile ? item.FileUrl : item.ExternalUrl;
+                            var isExternal = url != null && url.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+                            var target = isExternal ? "_blank" : null;
+                            var isNotification = item.Category == ServiceResourceCategory.OfficialNotifications;
+                            <tr class="border-top gov-resource-row">
+                                <td class="gov-res-title">
+                                    <span class="gov-resource-title">@item.Title</span>
+                                    @if (item.IsImportant)
+                                    {
+                                        <span class="gov-resource-important">Important</span>
+                                    }
+                                    @if (hasFile && !string.IsNullOrWhiteSpace(item.FileType))
+                                    {
+                                        <span class="gov-resource-type" title="@(string.IsNullOrWhiteSpace(item.FileSize) ? item.FileType : item.FileType + ", " + item.FileSize)">@item.FileType</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Description))
+                                    {
+                                        <div class="gov-resource-desc">@item.Description</div>
+                                    }
+                                </td>
+                                <td class="text-nowrap gov-res-date">@(item.PublicationDate.HasValue ? FormatDate(item.PublicationDate.Value) : "")</td>
+                                <td class="gov-res-category"><span class="gov-resource-category">@CategoryTitle(item.Category)</span></td>
+                                <td class="text-end gov-res-action">
+                                    @if (!string.IsNullOrWhiteSpace(url))
+                                    {
+                                        if (isNotification)
+                                        {
+                                            <a href="@url" target="@target" rel="@(isExternal ? "noopener noreferrer" : null)" class="btn-resource-action btn-resource-wide">
+                                                <i class="fas fa-bullhorn" aria-hidden="true"></i><span>View <br class="d-none d-md-inline" />Notification</span>
+                                            </a>
+                                        }
+                                        else if (hasFile)
+                                        {
+                                            <a href="@url" target="@target" rel="@(isExternal ? "noopener noreferrer" : null)" class="btn-resource-action">
+                                                <i class="fas fa-download" aria-hidden="true"></i><span>Download</span>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a href="@url" target="@target" rel="@(isExternal ? "noopener noreferrer" : null)" class="btn-resource-action btn-resource-wide">
+                                                <i class="fas fa-external-link-alt" aria-hidden="true"></i><span>Visit Official <br class="d-none d-md-inline" />Source</span>
+                                            </a>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

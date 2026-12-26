@@ -1,0 +1,85 @@
+﻿@using ATOGRegistration.Web.Models.Instructions
+@{
+    var declaration = new InstructionDeclaration
+    {
+        Title = "Applicant Statutory Undertaking",
+        Intro = "I hereby declare that all information furnished, credentials uploaded, and technical instructor certifications submitted for this registration application are true and correct to the best of my knowledge. I understand that organizing adventure activities without prescribed safety standards will result in immediate cancellation of registration under Sikkim Tourism Rules.",
+        AgreeText = "I have read and agree to the above"
+    };
+}
+
+<div class="instr-card">
+    <h4 class="mb-1">Adventure Tour Operator – Instructions for Applicants</h4>
+    <p class="fw-semibold">Commercial Adventure Enterprise</p>
+    <p class="text-muted mb-0">Please review the prerequisites, document checklists, and statutory safety guidelines before proceeding to the registration application.</p>
+</div>
+
+<!-- ATO Guidelines -->
+<div class="instr-card">
+    <h5><span class="instr-step">1</span>Eligibility Prerequisites for Adventure Tour Operators</h5>
+    <ul class="small text-secondary mb-0 ps-3">
+        <li class="mb-2">Must be a registered agency, partnership firm, company, or resident enterprise having a permanent office premise in Sikkim.</li>
+        <li class="mb-2">Must employ certified technical adventure instructors/guides who hold Advance Mountaineering / Allied Adventure certification from recognized national institutes (e.g., HMI Darjeeling, NIM Uttarkashi, ABVIMAS Manali, NIMAS Dirang).</li>
+        <li class="mb-2">Must maintain standard rescue, first-aid, evacuation protocols, and emergency satellite/radio communication setups where applicable.</li>
+        <li>Must hold comprehensive public liability insurance coverage for high-risk adventure participants.</li>
+    </ul>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">2</span>Mandatory Supporting Documents Checklist</h5>
+    <div class="table-responsive small">
+        <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 35%;">Document Name</th>
+                    <th style="width: 25%;">Issuing Body</th>
+                    <th style="width: 40%;">Format &amp; Technical Specifications</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Firm / Trade License</td>
+                    <td>Municipal / Urban Dev. / DAC</td>
+                    <td>Valid Trade License copy (PDF/JPEG ≤ 2MB)</td>
+                </tr>
+                <tr>
+                    <td>Office Address Proof</td>
+                    <td>Revenue Dept / Lease Agreement</td>
+                    <td>Premises Lease / Ownership Deed (PDF ≤ 2MB)</td>
+                </tr>
+                <tr>
+                    <td>Technical Staff Certifications</td>
+                    <td>Recognized Mountaineering Institute</td>
+                    <td>Basic &amp; Advance Mountaineering Certificates (PDF)</td>
+                </tr>
+                <tr>
+                    <td>Equipment Safety &amp; Inventory Report</td>
+                    <td>Authorized Gear Manufacturer / Agency</td>
+                    <td>Inspection report of ropes, carabiners, life-vests (PDF)</td>
+                </tr>
+                <tr>
+                    <td>Public Liability Insurance</td>
+                    <td>Approved Insurance Carrier</td>
+                    <td>Valid policy copy covering adventure activities</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="instr-card">
+    <h5><span class="instr-step">3</span>Statutory Departmental Scrutiny &amp; Field Inspection</h5>
+    <p class="small text-secondary mb-2">
+        Every Adventure Tour Operator application undergoes a 3-tier departmental verification process:
+    </p>
+    <ol class="small text-secondary mb-0 ps-3">
+        <li class="mb-1"><strong>Tourism Officer (TO) Scrutiny:</strong> Verification of trade license, staff certificates, and equipment inventory.</li>
+        <li class="mb-1"><strong>Inspecting Authority (IA) Field Visit:</strong> Mandatory physical on-site inspection of gear, harnesses, safety protocols, and storage facilities.</li>
+        <li class="mb-1"><strong>Assistant Director Review:</strong> State-level technical compliance evaluation and inter-district clearance.</li>
+        <li><strong>District Tourism Officer (DTO) Sanction:</strong> Final grant of Registration Certificate with QR verification.</li>
+    </ol>
+</div>
+
+<div class="instr-card">
+    <partial name="~/Views/Shared/Instructions/_pvInstructionDeclaration.cshtml" model="declaration" />
+</div>

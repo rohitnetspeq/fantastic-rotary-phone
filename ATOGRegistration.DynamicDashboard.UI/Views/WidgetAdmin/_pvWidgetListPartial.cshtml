@@ -1,0 +1,108 @@
+@model ATOGRegistration.DynamicDashboard.Contracts.Response.PaginatedResult<ATOGRegistration.DynamicDashboard.Contracts.ViewModels.Widget.WidgetViewModel>
+
+@{
+    var serialNumber = (Model.Page - 1) * Model.PageSize;
+}
+
+<div id="DataGrid">
+
+    @if (Model.Items.Any())
+    {
+        <div class="table-responsive mb-3">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">NAME</th>
+                        <th scope="col">DESCRIPTION</th>
+                        <th scope="col">TYPE</th>
+                        <th scope="col">DATA PROVIDER</th>
+                        <th scope="col">PROVIDER URL</th>
+                        <th scope="col">STATUS</th>
+                        <th scope="col" class="text-end">ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@(++serialNumber)</td>
+
+                            <td class="">
+                                @item.WidgetID
+                            </td>
+
+                            <td>
+                                @item.WidgetName
+                            </td>
+
+                            <td>
+                                @(string.IsNullOrWhiteSpace(item.Description)
+                                                        ? "—"
+                                                        : item.Description)
+                    </td>
+
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    @item.WidgetType
+                                </span>
+                            </td>
+
+                            <td>
+                                @item.DataProvider
+                            </td>
+
+                            <td class="">
+                                @item.DataProviderUrl
+                            </td>
+
+                            <td>
+                        @if (item.IsActive)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                                        Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2">
+                                        Inactive
+                                    </span>
+                                }
+                            </td>
+
+                            <td class="text-end text-nowrap">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary btn-edit-widget"
+                                        data-id="@item.WidgetID">
+                                    Edit
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <h6>No widgets found</h6>
+            <p class="text-muted mb-0">
+                Try changing your search or create a new widget.
+            </p>
+        </div>
+    }
+
+    <div class="tdd-pagination-container"
+         data-tdd-page="@Model.Page"
+         data-tdd-page-size="@Model.PageSize"
+         data-tdd-total-count="@Model.TotalCount"
+         data-tdd-url="@Url.Action("Index", "WidgetAdmin")"
+         data-tdd-page-param="pageNo"
+         data-tdd-page-size-param="pageSize">
+    </div>
+
+</div>

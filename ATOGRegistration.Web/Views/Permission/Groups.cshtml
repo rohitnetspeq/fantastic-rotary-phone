@@ -1,0 +1,135 @@
+@model IEnumerable<ATOGRegistration.Application.DTOs.PermissionMatrix.PermissionGroupDto>
+
+@{
+    ViewData["Title"] = "Permission Groups";
+    ViewData["PageTitle"] = "Permission Groups";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+@section Styles
+{
+    <link rel="stylesheet" href="~/css/permission.css" />
+}
+
+<div class="custom-card p-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <small class="text-secondary">
+                Create and manage permission groups for officials
+            </small>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="/permission"
+               class="btn btn-sm btn-back px-3 rounded-2">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back
+            </a>
+
+            <a asp-action="ManageGroup"
+               class="btn btn-sm btn-primary-purple px-3 rounded-2">
+                <i class="bi bi-plus-lg me-1"></i>
+                Create Permission Group
+            </a>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table custom-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">GROUP NAME</th>
+                        <th style="width: 35%;">DESCRIPTION</th>
+                        <th class="text-center" style="width: 15%;">PERMISSIONS</th>
+                        <th class="text-center" style="width: 12%;">STATUS</th>
+                        <th class="text-end pe-3" style="width: 13%;">ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-dark">
+                                @item.GroupName
+                            </td>
+
+                            <td class="text-secondary">
+                                @(string.IsNullOrWhiteSpace(item.Description)
+                                                        ? "—"
+                                                        : item.Description)
+                    </td>
+
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark">
+                                    @item.PermissionCount
+                                </span>
+                            </td>
+
+                            <td class="text-center">
+                        @if (item.IsActive)
+                                {
+                                    <span class="badge bg-success-subtle text-success">
+                                        Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">
+                                        Inactive
+                                    </span>
+                                }
+                            </td>
+
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex align-items-center justify-content-end gap-3">
+
+                                    <a asp-action="ManageGroup"
+                                       asp-route-id="@item.GroupID"
+                                       class="action-manage d-inline-flex align-items-center"
+                                       title="Edit group and features">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+
+                                    @if (item.IsActive)
+                                    {
+                                        <form asp-action="DeactivateGroup"
+                                              asp-route-id="@item.GroupID"
+                                              method="post"
+                                              class="d-inline-flex m-0"
+                                              data-confirm-title="Deactivate group"
+                                              data-confirm="Its members lose the permissions it gives."
+                                              data-confirm-button="Deactivate">
+
+                                            <button type="submit"
+                                                    class="action-manage d-inline-flex align-items-center border-0 bg-transparent text-danger"
+                                                    title="Deactivate group">
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center">
+            <img src="~/images/no-thumb.png" /><br />
+            <span class="text-muted pt-2">No records available..</span>
+        </div>
+    }
+</div>
+
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>

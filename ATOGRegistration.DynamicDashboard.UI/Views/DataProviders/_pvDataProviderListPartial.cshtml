@@ -1,0 +1,60 @@
+@model ATOGRegistration.DynamicDashboard.Contracts.Response.PaginatedResult<ATOGRegistration.DynamicDashboard.Contracts.ViewModels.DataProvider.DataProviderViewModel>
+
+@{
+    var serialNumber = 0;
+}
+
+<div id="DataGrid">
+    @if (Model.Items.Count > 0)
+    {
+        <div class="table-responsive mb-3">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        @* <th scope="col">ID</th> *@
+                        <th scope="col">PROVIDER KEY</th>
+                        <th scope="col">NAME</th>
+                        <th scope="col">DATA SOURCE</th>
+                        <th scope="col">DESCRIPTION</th>
+                        <th scope="col" class="text-end pe-3"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="">@(++serialNumber)</td>
+                            @* <td class="">@item.DataProviderID</td> *@
+                            <td class="">@item.DataProviderKey</td>
+                            <td class="">@item.Name</td>
+                            <td class="">@item.DataSource</td>
+                            <td class="">@item.Description</td>
+                            <td class="text-end ">
+                                <a role="button" data-id="@item.DataProviderID" class="action-link action-edit">Edit</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <h6>No data providers found</h6>
+            <p class="text-muted mb-0">
+                Try changing your search or create a new provider.
+            </p>
+        </div>
+    }
+
+    <div class="tdd-pagination-container"
+         data-tdd-page="@Model.Page"
+         data-tdd-page-size="@Model.PageSize"
+         data-tdd-total-count="@Model.TotalCount"
+         data-tdd-url="@Url.Action("Index", "DataProviders")"
+         data-tdd-page-param="pageNo"
+         data-tdd-page-size-param="pageSize">
+    </div>
+</div>
