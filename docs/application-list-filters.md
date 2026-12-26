@@ -29,6 +29,13 @@ Add a second entry for the Tour Operator form (`35725f74-e1cb-44d9-aa46-3bb0d883
 
 Field mappings are server-controlled, not accepted from the browser. They affect displayed and filterable values only; the application's ownership and jurisdiction remain unchanged.
 
+## LINQ query and paging
+
+The application-list query uses EF Core LINQ (no new inline SQL). Access, application IDs, application number, base/workflow status and form/category filters run in the database. When no configured-answer filter or sort is requested, the database also counts and pages the results; only the selected submissions are parsed.
+
+Configured question names refer to scalar answers in `DataJson`. EF cannot translate arbitrary `JsonDocument` reads as database predicates. When filtering or sorting by those answers, the list reads the narrowed candidates using asynchronous enumeration, resolves the configured fields in C#, and counts matching records before returning the requested page. The default database ordering retains only the matching page; sorting on a dynamic field retains matching scalar projections before sorting and paging. Full submission JSON is not retained in the match list. This may cost more time and database I/O for very broad dynamic searches. At high volume, consider persisting/indexing normalized display fields in a separate future change; no such schema change is included here. DOB expects a calendar date in ISO `yyyy-MM-dd` form.
+
+
 ## API
 
 `POST /api/applications/getapplicationlistbyuser/{userId}`

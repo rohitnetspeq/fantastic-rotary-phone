@@ -1,94 +1,274 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Platform.Application.DTOs;
+using Platform.Domain.Entities;
 using Platform.Infrastructure.Data;
+using System.Globalization;
 using System.Text.Json;
 
 namespace Platform.Infrastructure.Services;
 
+/// <summary>The minimal projection needed to resolve configured answers from the latest submission.</summary>
+public sealed class ApplicationListCandidate
+{
+    public string ApplicationId { get; init; } = string.Empty;
+    public string FormDefinitionId { get; init; } = string.Empty;
+    public string? FormName { get; init; }
+    public string ApplicationNumber { get; init; } = string.Empty;
+    public string? ApplicantName { get; init; }
+    public string? Gender { get; init; }
+    public long? DistrictID { get; init; }
+    public DateTime CreatedOn { get; init; }
+    public DateTime? SubmittedOn { get; init; }
+    public string? DataJson { get; init; }
+}
+
 /// <summary>
-/// Read-only application-list projection from the latest applicant submission. Question keys can be configured
-/// per form in ApplicationList:Forms:{formId}; no question keys or tourism-specific logic in the list service.
+/// Read-only application-list fields. SQL-translatable filters and normal paging use EF LINQ.
+/// Dynamic question values are resolved in C# from the authorized candidate submissions.
 /// </summary>
 public sealed class ApplicationListFields
 {
-    public string ApplicationId { get; set; } = string.Empty;
-    public string FormDefinitionId { get; set; } = string.Empty;
-    public string? FormName { get; set; }
-    public string? ApplicantName { get; set; }
-    public string? Gender { get; set; }
-    public string? GenderName { get; set; }
-    public long? DistrictID { get; set; }
-    public string? DistrictName { get; set; }
-    public DateTime? DateOfBirth { get; set; }
-    public string? ContactNumber { get; set; }
+    public string ApplicationId { get; init; } = string.Empty;
+    public string FormDefinitionId { get; init; } = string.Empty;
+    public string? FormName { get; init; }
+    public string ApplicationNumber { get; init; } = string.Empty;
+    public string? ApplicantName { get; init; }
+    public string? Gender { get; init; }
+    public string? GenderName { get; init; }
+    public long? DistrictID { get; init; }
+    public string? DistrictName { get; init; }
+    public DateTime? DateOfBirth { get; init; }
+    public string? ContactNumber { get; init; }
 
-    public static IQueryable<ApplicationListFields> Query(ApplicationDbContext db, IConfiguration configuration)
+    /// <summary>Supply the existing permission/jurisdiction-filtered applications query.</summary>
+    public static IQueryable<ApplicationListCandidate> Query(
+        ApplicationDbContext db, IQueryable<utblFormBuilderApplication> applications)
     {
-        // Only server configuration can select submitted fields. The caller cannot request arbitrary answers.
-        var mappings = configuration.GetSection("ApplicationList:Forms").GetChildren()
-            .Select(form => new
-            {
-                FormDefinitionId = form.Key,
-                NameField = form["NameField"],
-                GenderField = form["GenderField"],
-                GenderMasterCode = form["GenderMasterCode"],
-                DistrictField = form["DistrictField"],
-                DateOfBirthField = form["DateOfBirthField"],
-                ContactNumberField = form["ContactNumberField"]
-            });
-        var json = JsonSerializer.Serialize(mappings);
+        var submissions = db.utblFormBuilderFormSubmissions.AsNoTracking();
+        return from application in applications
+               join submission in submissions on application.Id equals submission.ApplicationId
+               // Keep a single, deterministic latest submission for each application.
+               where submission.Id == submissions.Where(s => s.ApplicationId == application.Id)
+                   .OrderByDescending(s => s.SubmittedOn).ThenByDescending(s => s.Id)
+                   .Select(s => s.Id).FirstOrDefault()
+               join definition in db.utblFormBuilderFormDefinitions.AsNoTracking()
+                   on submission.FormDefinitionId equals definition.Id into definitions
+               from definition in definitions.DefaultIfEmpty()
+               select new ApplicationListCandidate
+               {
+                   ApplicationId = application.Id,
+                   FormDefinitionId = submission.FormDefinitionId,
+                   FormName = definition != null && definition.Name != "" ? definition.Name : application.ApplicationType,
+                   ApplicationNumber = application.ApplicationNumber,
+                   ApplicantName = application.Name,
+                   Gender = application.Gender,
+                   DistrictID = application.DistrictID,
+                   CreatedOn = application.CreatedOn,
+                   SubmittedOn = application.SubmittedOn,
+                   DataJson = submission.DataJson
+               };
+    }
 
-        // SqlQuery is composable (EF Core 8). OPENJSON compares literal question keys, not executable JSON paths;
-        // the mapping JSON is a SQL parameter. The guarded JSON read tolerates old/invalid submissions.
-        // One row per application even if there are multiple submissions. Date and district conversions cannot throw.
-        return db.Database.SqlQuery<ApplicationListFields>($$"""
-            SELECT A.Id AS ApplicationId, S.FormDefinitionId,
-                   COALESCE(NULLIF(F.Name, ''), A.ApplicationType) AS FormName,
-                   COALESCE(NULLIF(V.ApplicantName, ''), A.Name) AS ApplicantName,
-                   G.Gender,
-                   COALESCE(GI.Name, G.Gender) AS GenderName,
-                   G.DistrictID,
-                   D.DistrictName,
-                   TRY_CONVERT(date, V.DateOfBirth, 23) AS DateOfBirth,
-                   NULLIF(V.ContactNumber, '') AS ContactNumber
-            FROM dbo.utblFormBuilderApplications A
-            CROSS APPLY
-            (
-                SELECT TOP (1) S1.FormDefinitionId, S1.DataJson
-                FROM dbo.utblFormBuilderFormSubmissions S1
-                WHERE S1.ApplicationId = A.Id
-                ORDER BY S1.SubmittedOn DESC, S1.Id DESC
-            ) S
-            LEFT JOIN dbo.utblFormBuilderFormDefinitions F ON F.Id = S.FormDefinitionId
-            LEFT JOIN OPENJSON({{json}})
-                WITH
-                (
-                    FormDefinitionId nvarchar(450) '$.FormDefinitionId',
-                    NameField nvarchar(450) '$.NameField',
-                    GenderField nvarchar(450) '$.GenderField',
-                    GenderMasterCode nvarchar(100) '$.GenderMasterCode',
-                    DistrictField nvarchar(450) '$.DistrictField',
-                    DateOfBirthField nvarchar(450) '$.DateOfBirthField',
-                    ContactNumberField nvarchar(450) '$.ContactNumberField'
-                ) M ON M.FormDefinitionId = S.FormDefinitionId
-            OUTER APPLY
-            (
-                SELECT MAX(CASE WHEN J.[key] = COALESCE(M.NameField, 'name') THEN J.value END) AS ApplicantName,
-                       MAX(CASE WHEN J.[key] = COALESCE(M.GenderField, 'gender') THEN J.value END) AS Gender,
-                       MAX(CASE WHEN J.[key] = COALESCE(M.DistrictField, 'district') THEN J.value END) AS DistrictID,
-                       MAX(CASE WHEN J.[key] = COALESCE(M.DateOfBirthField, 'dateOfBirth') THEN J.value END) AS DateOfBirth,
-                       MAX(CASE WHEN J.[key] = COALESCE(M.ContactNumberField, 'contactNumber') THEN J.value END) AS ContactNumber
-                FROM OPENJSON(CASE WHEN ISJSON(S.DataJson) = 1 THEN S.DataJson ELSE N'{}' END) J
-                WHERE J.[type] IN (1, 2)
-            ) V
-            CROSS APPLY
-            (
-                SELECT COALESCE(NULLIF(V.Gender, ''), A.Gender) AS Gender,
-                       COALESCE(TRY_CONVERT(bigint, V.DistrictID), A.DistrictID) AS DistrictID
-            ) G
-            LEFT JOIN dbo.utblMstDistricts D ON D.DistrictID = G.DistrictID
-            LEFT JOIN dbo.utblMstLists GL ON GL.Code = M.GenderMasterCode
-            LEFT JOIN dbo.utblMstListItems GI ON GI.ListID = GL.ListID AND GI.ItemID = TRY_CONVERT(bigint, G.Gender)
-            """);
+    public static async Task<(List<ApplicationListFields> Items, int TotalCount)> GetPageAsync(
+        ApplicationDbContext db, IQueryable<utblFormBuilderApplication> applications,
+        IConfiguration configuration, ApplicationListRequest filters, int pageNumber, int pageSize)
+    {
+        var query = Query(db, applications);
+        if (!string.IsNullOrWhiteSpace(filters.ApplicationNumber))
+        {
+            var number = filters.ApplicationNumber.Trim();
+            query = query.Where(x => x.ApplicationNumber.Contains(number));
+        }
+        if (!string.IsNullOrWhiteSpace(filters.FormDefinitionId))
+        {
+            var id = filters.FormDefinitionId.Trim();
+            query = query.Where(x => x.FormDefinitionId == id);
+        }
+        if (!string.IsNullOrWhiteSpace(filters.FormName))
+        {
+            var name = filters.FormName.Trim();
+            query = query.Where(x => x.FormName != null && x.FormName.Contains(name));
+        }
+
+        var sort = (filters.SortBy ?? "").Trim().ToLowerInvariant();
+        var descending = filters.SortDescending;
+        var dynamicSort = sort is "name" or "applicantname" or "gender" or "district" or "districtname" or "dateofbirth" or "contactnumber";
+        var dynamicFilter = !string.IsNullOrWhiteSpace(filters.SearchTerm)
+            || !string.IsNullOrWhiteSpace(filters.ApplicantName)
+            || !string.IsNullOrWhiteSpace(filters.Gender)
+            || filters.DistrictID.HasValue
+            || !string.IsNullOrWhiteSpace(filters.DistrictName)
+            || filters.DateOfBirthFrom.HasValue || filters.DateOfBirthTo.HasValue
+            || !string.IsNullOrWhiteSpace(filters.ContactNumber);
+        var skip = (pageNumber - 1) * pageSize;
+
+        var ordered = sort switch
+        {
+            "applicationnumber" => descending ? query.OrderByDescending(x => x.ApplicationNumber) : query.OrderBy(x => x.ApplicationNumber),
+            "formname" or "category" => descending ? query.OrderByDescending(x => x.FormName) : query.OrderBy(x => x.FormName),
+            "submittedon" => descending ? query.OrderByDescending(x => x.SubmittedOn) : query.OrderBy(x => x.SubmittedOn),
+            "createdon" => descending ? query.OrderByDescending(x => x.CreatedOn) : query.OrderBy(x => x.CreatedOn),
+            _ => query.OrderByDescending(x => x.CreatedOn)
+        };
+        ordered = ordered.ThenByDescending(x => x.ApplicationId);
+
+        // Fast path: the count and page are both evaluated by the database. Only page submissions are parsed.
+        if (!dynamicFilter && !dynamicSort)
+        {
+            var count = await query.CountAsync();
+            if (skip >= count)
+                return (new List<ApplicationListFields>(), count);
+
+            var resolver = await LoadResolverAsync(db, configuration);
+            var candidates = await ordered.Skip(skip).Take(pageSize).ToListAsync();
+            return (candidates.Select(resolver).ToList(), count);
+        }
+
+        // Arbitrary configured JSON keys cannot be translated by EF's JSON-owned entity mapping.
+        // Scan only already-authorized candidates, streaming their submissions and retaining only resolved scalar fields.
+        // With database ordering, retain just the requested page; dynamic answer sorting needs all matching scalar rows.
+        var resolve = await LoadResolverAsync(db, configuration);
+        var matched = new List<ApplicationListFields>();
+        var totalCount = 0;
+        await foreach (var candidate in ordered.AsAsyncEnumerable())
+        {
+            var fields = resolve(candidate);
+            if (!Matches(fields, filters))
+                continue;
+
+            if (dynamicSort || (totalCount >= skip && matched.Count < pageSize))
+                matched.Add(fields);
+            totalCount++;
+        }
+
+        if (dynamicSort)
+        {
+            var comparer = StringComparer.OrdinalIgnoreCase;
+            var sorted = sort switch
+            {
+                "name" or "applicantname" => descending ? matched.OrderByDescending(x => x.ApplicantName, comparer) : matched.OrderBy(x => x.ApplicantName, comparer),
+                "gender" => descending ? matched.OrderByDescending(x => x.GenderName, comparer) : matched.OrderBy(x => x.GenderName, comparer),
+                "district" or "districtname" => descending ? matched.OrderByDescending(x => x.DistrictName, comparer) : matched.OrderBy(x => x.DistrictName, comparer),
+                "dateofbirth" => descending ? matched.OrderByDescending(x => x.DateOfBirth) : matched.OrderBy(x => x.DateOfBirth),
+                _ => descending ? matched.OrderByDescending(x => x.ContactNumber, comparer) : matched.OrderBy(x => x.ContactNumber, comparer)
+            };
+            matched = sorted.ThenByDescending(x => x.ApplicationId, StringComparer.Ordinal)
+                .Skip(skip).Take(pageSize).ToList();
+        }
+        return (matched, totalCount);
+    }
+
+    private static bool Matches(ApplicationListFields fields, ApplicationListRequest filters)
+    {
+        static bool Contains(string? value, string? filter) =>
+            string.IsNullOrWhiteSpace(filter) || (value?.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) ?? false);
+
+        return (string.IsNullOrWhiteSpace(filters.SearchTerm) ||
+                Contains(fields.ApplicationNumber, filters.SearchTerm) ||
+                Contains(fields.ApplicantName, filters.SearchTerm) ||
+                Contains(fields.ContactNumber, filters.SearchTerm))
+            && Contains(fields.ApplicantName, filters.ApplicantName)
+            && (string.IsNullOrWhiteSpace(filters.Gender) ||
+                string.Equals(fields.Gender, filters.Gender.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fields.GenderName, filters.Gender.Trim(), StringComparison.OrdinalIgnoreCase))
+            && (!filters.DistrictID.HasValue || fields.DistrictID == filters.DistrictID)
+            && Contains(fields.DistrictName, filters.DistrictName)
+            && (!filters.DateOfBirthFrom.HasValue || fields.DateOfBirth >= filters.DateOfBirthFrom.Value.Date)
+            && (!filters.DateOfBirthTo.HasValue || fields.DateOfBirth <= filters.DateOfBirthTo.Value.Date)
+            && Contains(fields.ContactNumber, filters.ContactNumber);
+    }
+
+    private sealed record FieldMapping(string Name, string Gender, string? GenderMasterCode,
+        string District, string DateOfBirth, string ContactNumber);
+
+    private static async Task<Func<ApplicationListCandidate, ApplicationListFields>> LoadResolverAsync(
+        ApplicationDbContext db, IConfiguration configuration)
+    {
+        var defaults = new FieldMapping("name", "gender", null, "district", "dateOfBirth", "contactNumber");
+        var mappings = configuration.GetSection("ApplicationList:Forms").GetChildren().ToDictionary(
+            form => form.Key,
+            form => new FieldMapping(form["NameField"] ?? defaults.Name, form["GenderField"] ?? defaults.Gender,
+                form["GenderMasterCode"], form["DistrictField"] ?? defaults.District,
+                form["DateOfBirthField"] ?? defaults.DateOfBirth, form["ContactNumberField"] ?? defaults.ContactNumber),
+            StringComparer.OrdinalIgnoreCase);
+
+        var districts = await db.utblMstDistricts.AsNoTracking()
+            .ToDictionaryAsync(x => x.DistrictID, x => x.DistrictName);
+        var codes = mappings.Values.Select(x => x.GenderMasterCode)
+            .OfType<string>().Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var genderLabels = new Dictionary<string, Dictionary<long, string>>(StringComparer.OrdinalIgnoreCase);
+        if (codes.Length > 0)
+        {
+            var labels = await (from list in db.utblMstLists.AsNoTracking()
+                                join item in db.utblMstListItems.AsNoTracking() on list.ListID equals item.ListID
+                                where codes.Contains(list.Code)
+                                select new { list.Code, item.ItemID, item.Name }).ToListAsync();
+            genderLabels = labels.GroupBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.ItemID, x => x.Name), StringComparer.OrdinalIgnoreCase);
+        }
+
+        return candidate =>
+        {
+            var map = mappings.TryGetValue(candidate.FormDefinitionId, out var configured) ? configured : defaults;
+            string? name = null, gender = null, district = null, dob = null, contact = null;
+            if (!string.IsNullOrWhiteSpace(candidate.DataJson))
+            {
+                try
+                {
+                    using var json = JsonDocument.Parse(candidate.DataJson);
+                    var answers = json.RootElement;
+                    if (answers.ValueKind == JsonValueKind.Object)
+                    {
+                        name = ReadAnswer(answers, map.Name);
+                        gender = ReadAnswer(answers, map.Gender);
+                        district = ReadAnswer(answers, map.District);
+                        dob = ReadAnswer(answers, map.DateOfBirth);
+                        contact = ReadAnswer(answers, map.ContactNumber);
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Older/malformed submissions still have their application-level fallback fields.
+                }
+            }
+
+            gender ??= candidate.Gender;
+            var districtId = long.TryParse(district, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedDistrict)
+                ? parsedDistrict : candidate.DistrictID;
+            var genderName = gender;
+            if (map.GenderMasterCode != null && genderLabels.TryGetValue(map.GenderMasterCode, out var labels)
+                && long.TryParse(gender, NumberStyles.Integer, CultureInfo.InvariantCulture, out var genderId)
+                && labels.TryGetValue(genderId, out var label))
+                genderName = label;
+
+            return new ApplicationListFields
+            {
+                ApplicationId = candidate.ApplicationId,
+                FormDefinitionId = candidate.FormDefinitionId,
+                FormName = candidate.FormName,
+                ApplicationNumber = candidate.ApplicationNumber,
+                ApplicantName = name ?? candidate.ApplicantName,
+                Gender = gender,
+                GenderName = genderName,
+                DistrictID = districtId,
+                DistrictName = districtId.HasValue && districts.TryGetValue(districtId.Value, out var districtName) ? districtName : null,
+                DateOfBirth = DateTime.TryParseExact(dob, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null,
+                ContactNumber = contact
+            };
+        };
+    }
+
+    private static string? ReadAnswer(JsonElement answers, string key)
+    {
+        if (!answers.TryGetProperty(key, out var value))
+            return null;
+        var text = value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number => value.GetRawText(),
+            _ => null
+        };
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
 }

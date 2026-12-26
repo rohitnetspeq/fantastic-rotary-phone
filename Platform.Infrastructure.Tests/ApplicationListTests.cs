@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Platform.Api.Controllers;
 using Platform.Application.DTOs;
 using Platform.Application.Interfaces;
+using Platform.Domain.Entities;
 using Platform.Infrastructure.Data;
 using Platform.Infrastructure.Services;
 using Platform.Shared.Models;
@@ -93,28 +94,110 @@ public class ApplicationListTests
     }
 
     [Fact]
-    public void Configured_form_fields_can_be_composed_with_sql_server_filters()
+    public void Candidate_query_translates_to_sql_server_with_filters_and_paging()
     {
-        // ToQueryString checks translation without depending on a live SQL Server.
         using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseSqlServer("Server=localhost;Database=ListTranslationOnly;Integrated Security=true;TrustServerCertificate=true")
             .Options);
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+
+        var sql = ApplicationListFields.Query(db, db.utblFormBuilderApplications.Where(a => a.CreatedById == "officer"))
+            .Where(x => x.FormDefinitionId == "guide")
+            .OrderByDescending(x => x.CreatedOn).ThenByDescending(x => x.ApplicationId)
+            .Skip(10).Take(10).ToQueryString();
+
+        Assert.Contains("utblFormBuilderFormSubmissions", sql);
+        Assert.Contains("CreatedById", sql);
+        Assert.Contains("FormDefinitionId", sql);
+        Assert.Contains("OFFSET", sql);
+    }
+
+    private static IConfiguration Configuration() => new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ApplicationList:Forms:guide:NameField"] = "name-of-the-applicant",
             ["ApplicationList:Forms:guide:DistrictField"] = "district-of-application",
-            ["ApplicationList:Forms:guide:DateOfBirthField"] = "date-of-birth"
+            ["ApplicationList:Forms:guide:DateOfBirthField"] = "date-of-birth",
+            ["ApplicationList:Forms:guide:ContactNumberField"] = "contact-number",
+            ["ApplicationList:Forms:guide:GenderMasterCode"] = "gender"
         }).Build();
 
-        var sql = (from a in db.utblFormBuilderApplications
-                   join field in ApplicationListFields.Query(db, configuration) on a.Id equals field.ApplicationId
-                   where field.DistrictID == 1 && field.DateOfBirth >= new DateTime(2000, 1, 1)
-                   orderby a.CreatedOn descending, a.Id descending
-                   select new { a.Id, field.ApplicantName, field.ContactNumber })
-            .Take(10).ToQueryString();
-        Assert.Contains("OPENJSON", sql);
-        Assert.Contains("name-of-the-applicant", sql);
-        Assert.Contains("DistrictID", sql);
-        Assert.Contains("DateOfBirth", sql);
+    private static async Task<ApplicationDbContext> SeedAsync()
+    {
+        var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        db.utblFormBuilderFormDefinitions.Add(new utblFormBuilderFormDefinition { Id = "guide", Name = "Guide registration" });
+        db.utblMstDistricts.Add(new utblMstDistrict { DistrictID = 1, DistrictName = "Gangtok" });
+        db.utblMstLists.Add(new utblMstList { ListID = 1, Code = "gender", Name = "Gender" });
+        db.utblMstListItems.Add(new utblMstListItem { ListID = 1, ItemID = 4, Name = "Female" });
+        void Add(string id, string owner, int day, string answers, string fallback = "")
+        {
+            db.utblFormBuilderApplications.Add(new utblFormBuilderApplication
+            {
+                Id = id, ApplicationNumber = id, CreatedById = owner, Name = fallback,
+                CreatedOn = new DateTime(2026, 12, day)
+            });
+            db.utblFormBuilderFormSubmissions.Add(new utblFormBuilderFormSubmission
+            {
+                Id = id + "-latest", ApplicationId = id, FormDefinitionId = "guide",
+                SubmittedOn = new DateTime(2026, 12, day), DataJson = answers, SubmittedById = owner
+            });
+        }
+        Add("a", "citizen", 20, """{"name-of-the-applicant":"Zara","gender":4,"district-of-application":1,"date-of-birth":"2000-05-06","contact-number":"9800000001"}""");
+        Add("b", "citizen", 19, """{"name-of-the-applicant":"Asha","gender":4,"district-of-application":1,"date-of-birth":"2001-01-01","contact-number":"9800000002"}""");
+        Add("c", "citizen", 21, "invalid json", "Legacy name");
+        Add("d", "other", 22, """{"name-of-the-applicant":"Hidden","gender":4,"district-of-application":1}""");
+        db.utblFormBuilderFormSubmissions.Add(new utblFormBuilderFormSubmission
+        {
+            Id = "a-older", ApplicationId = "a", FormDefinitionId = "guide",
+            SubmittedOn = new DateTime(2026, 12, 18), DataJson = """{"name-of-the-applicant":"Old name"}""", SubmittedById = "citizen"
+        });
+        await db.SaveChangesAsync();
+        return db;
+    }
+
+    [Fact]
+    public async Task Normal_page_uses_latest_submission_and_legacy_fallback_for_invalid_json()
+    {
+        using var db = await SeedAsync();
+        var visible = db.utblFormBuilderApplications.Where(a => a.CreatedById == "citizen");
+        var (items, count) = await ApplicationListFields.GetPageAsync(db, visible, Configuration(),
+            new ApplicationListRequest(), 1, 2);
+
+        Assert.Equal(3, count);
+        Assert.Equal(new[] { "c", "a" }, items.Select(x => x.ApplicationId));
+        Assert.Equal("Legacy name", items[0].ApplicantName);
+        Assert.Equal("Zara", items[1].ApplicantName);
+        Assert.Equal("Female", items[1].GenderName);
+        Assert.Equal("Gangtok", items[1].DistrictName);
+        Assert.Equal(new DateTime(2000, 5, 6), items[1].DateOfBirth);
+        Assert.Equal("9800000001", items[1].ContactNumber);
+    }
+
+    [Fact]
+    public async Task Dynamic_filters_count_all_matches_before_paging_and_sort_only_visible_applications()
+    {
+        using var db = await SeedAsync();
+        var visible = db.utblFormBuilderApplications.Where(a => a.CreatedById == "citizen");
+        var filters = new ApplicationListRequest
+        {
+            FormDefinitionId = "guide", Gender = "Female", DistrictID = 1, SortBy = "applicantName"
+        };
+
+        var (first, total) = await ApplicationListFields.GetPageAsync(db, visible, Configuration(), filters, 1, 1);
+        var (second, secondTotal) = await ApplicationListFields.GetPageAsync(db, visible, Configuration(), filters, 2, 1);
+        Assert.Equal(2, total);
+        Assert.Equal(2, secondTotal);
+        Assert.Equal("b", Assert.Single(first).ApplicationId);
+        Assert.Equal("a", Assert.Single(second).ApplicationId);
+
+        // Default newest-first order, dynamic filters still precede pagination.
+        filters.SortBy = "";
+        var (newest, matchingCount) = await ApplicationListFields.GetPageAsync(db, visible, Configuration(), filters, 1, 1);
+        Assert.Equal(2, matchingCount);
+        Assert.Equal("a", Assert.Single(newest).ApplicationId);
+        filters.DateOfBirthFrom = new DateTime(2001, 1, 1);
+        var (dobFiltered, dobCount) = await ApplicationListFields.GetPageAsync(db, visible, Configuration(), filters, 1, 1);
+        Assert.Equal(1, dobCount);
+        Assert.Equal("b", Assert.Single(dobFiltered).ApplicationId);
     }
 }

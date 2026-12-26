@@ -144,157 +144,83 @@ namespace Platform.Infrastructure.Services
                 if (filters.StatusDetailID.HasValue)
                     applications = applications.Where(a => a.StatusDetailID == filters.StatusDetailID.Value);
 
-                var fields = ApplicationListFields.Query(_context, _services.GetRequiredService<IConfiguration>());
-                var query = from application in applications
-                            join field in fields on application.Id equals field.ApplicationId
-                            select new { Application = application, Fields = field };
-
-                if (!string.IsNullOrWhiteSpace(filters.SearchTerm))
-                {
-                    var term = filters.SearchTerm.Trim();
-                    query = query.Where(x => x.Application.ApplicationNumber.Contains(term)
-                        || (x.Fields.ApplicantName != null && x.Fields.ApplicantName.Contains(term))
-                        || (x.Fields.ContactNumber != null && x.Fields.ContactNumber.Contains(term)));
-                }
-                if (!string.IsNullOrWhiteSpace(filters.ApplicationNumber))
-                {
-                    var term = filters.ApplicationNumber.Trim();
-                    query = query.Where(x => x.Application.ApplicationNumber.Contains(term));
-                }
-                if (!string.IsNullOrWhiteSpace(filters.FormDefinitionId))
-                {
-                    var formId = filters.FormDefinitionId.Trim();
-                    query = query.Where(x => x.Fields.FormDefinitionId == formId);
-                }
-                if (!string.IsNullOrWhiteSpace(filters.FormName))
-                {
-                    var term = filters.FormName.Trim();
-                    query = query.Where(x => x.Fields.FormName != null && x.Fields.FormName.Contains(term));
-                }
-                if (!string.IsNullOrWhiteSpace(filters.ApplicantName))
-                {
-                    var term = filters.ApplicantName.Trim();
-                    query = query.Where(x => x.Fields.ApplicantName != null && x.Fields.ApplicantName.Contains(term));
-                }
-                if (!string.IsNullOrWhiteSpace(filters.Gender))
-                {
-                    var gender = filters.Gender.Trim();
-                    query = query.Where(x => x.Fields.Gender == gender || x.Fields.GenderName == gender);
-                }
-                if (filters.DistrictID.HasValue)
-                    query = query.Where(x => x.Fields.DistrictID == filters.DistrictID.Value);
-                if (!string.IsNullOrWhiteSpace(filters.DistrictName))
-                {
-                    var district = filters.DistrictName.Trim();
-                    query = query.Where(x => x.Fields.DistrictName != null && x.Fields.DistrictName.Contains(district));
-                }
-                if (filters.DateOfBirthFrom.HasValue)
-                {
-                    var dobFrom = filters.DateOfBirthFrom.Value.Date;
-                    query = query.Where(x => x.Fields.DateOfBirth >= dobFrom);
-                }
-                if (filters.DateOfBirthTo.HasValue)
-                {
-                    var dobTo = filters.DateOfBirthTo.Value.Date;
-                    query = query.Where(x => x.Fields.DateOfBirth <= dobTo);
-                }
-                if (!string.IsNullOrWhiteSpace(filters.ContactNumber))
-                {
-                    var contact = filters.ContactNumber.Trim();
-                    query = query.Where(x => x.Fields.ContactNumber != null && x.Fields.ContactNumber.Contains(contact));
-                }
-
-                // Both total and page use precisely the same narrowed query; order has a deterministic tie-breaker.
-                var totalCount = await query.CountAsync();
-                if (totalCount == 0 || (long)(pageNumber - 1) * pageSize >= totalCount)
+                var (page, totalCount) = await ApplicationListFields.GetPageAsync(
+                    _context, applications, _services.GetRequiredService<IConfiguration>(), filters, pageNumber, pageSize);
+                if (page.Count == 0)
                     return Result<PaginatedResult<ApplicationListItemDto>>.Succeed(
                         new PaginatedResult<ApplicationListItemDto>(Array.Empty<ApplicationListItemDto>(), totalCount, pageNumber, pageSize));
-                var desc = filters.SortDescending;
-                var ordered = (filters.SortBy ?? "").Trim().ToLowerInvariant() switch
-                {
-                    "applicationnumber" => desc ? query.OrderByDescending(x => x.Application.ApplicationNumber) : query.OrderBy(x => x.Application.ApplicationNumber),
-                    "formname" or "category" => desc ? query.OrderByDescending(x => x.Fields.FormName) : query.OrderBy(x => x.Fields.FormName),
-                    "name" or "applicantname" => desc ? query.OrderByDescending(x => x.Fields.ApplicantName) : query.OrderBy(x => x.Fields.ApplicantName),
-                    "gender" => desc ? query.OrderByDescending(x => x.Fields.GenderName) : query.OrderBy(x => x.Fields.GenderName),
-                    "district" or "districtname" => desc ? query.OrderByDescending(x => x.Fields.DistrictName) : query.OrderBy(x => x.Fields.DistrictName),
-                    "dateofbirth" => desc ? query.OrderByDescending(x => x.Fields.DateOfBirth) : query.OrderBy(x => x.Fields.DateOfBirth),
-                    "contactnumber" => desc ? query.OrderByDescending(x => x.Fields.ContactNumber) : query.OrderBy(x => x.Fields.ContactNumber),
-                    "submittedon" => desc ? query.OrderByDescending(x => x.Application.SubmittedOn) : query.OrderBy(x => x.Application.SubmittedOn),
-                    "createdon" => desc ? query.OrderByDescending(x => x.Application.CreatedOn) : query.OrderBy(x => x.Application.CreatedOn),
-                    _ => query.OrderByDescending(x => x.Application.CreatedOn)
-                };
-                var rows = await ordered.ThenByDescending(x => x.Application.Id)
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Take(pageSize)
+
+                // Fetch legacy list metadata for just the selected applications, rechecking the same visibility query.
+                var pageIds = page.Select(x => x.ApplicationId).ToArray();
+                var rows = await applications.Where(x => pageIds.Contains(x.Id))
                     .Select(x => new
                     {
-                        x.Application.Id,
-                        x.Fields.FormDefinitionId,
-                        x.Fields.FormName,
-                        x.Fields.GenderName,
-                        x.Fields.DateOfBirth,
-                        x.Fields.ContactNumber,
-                        x.Application.ApplicationNumber,
-                        x.Application.ApplicationType,
-                        x.Application.Status,
-                        x.Application.StatusDetailID,
-                        Name = x.Fields.ApplicantName,
-                        x.Fields.DistrictID,
-                        x.Fields.DistrictName,
-                        x.Application.BlockID,
-                        BlockName = x.Application.Block != null ? x.Application.Block.BlockName : null,
-                        x.Application.GPUID,
-                        GPUName = x.Application.GPU != null ? x.Application.GPU.GPUName : null,
-                        x.Application.SurveyID,
-                        SurveyName = x.Application.Survey != null ? x.Application.Survey.SurveyName : null,
-                        x.Application.Age,
-                        x.Fields.Gender,
-                        x.Application.DisabilityTypeID,
-                        DisabilityTypeName = x.Application.DisabilityType != null ? x.Application.DisabilityType.Name : null,
-                        x.Application.CreatedOn,
-                        x.Application.SubmittedOn,
-                        CreatedBy = _context.utblUserProfiles.Where(p => p.UserId == x.Application.CreatedById).Select(p => p.Name).FirstOrDefault(),
-                        x.Application.LastModifiedOn,
-                        LastModifiedBy = _context.utblUserProfiles.Where(p => p.UserId == x.Application.LastModifiedById).Select(p => p.Name).FirstOrDefault()
+                        x.Id,
+                        x.ApplicationNumber,
+                        x.ApplicationType,
+                        x.Status,
+                        x.StatusDetailID,
+                        x.BlockID,
+                        BlockName = x.Block != null ? x.Block.BlockName : null,
+                        x.GPUID,
+                        GPUName = x.GPU != null ? x.GPU.GPUName : null,
+                        x.SurveyID,
+                        SurveyName = x.Survey != null ? x.Survey.SurveyName : null,
+                        x.Age,
+                        x.DisabilityTypeID,
+                        DisabilityTypeName = x.DisabilityType != null ? x.DisabilityType.Name : null,
+                        x.CreatedOn,
+                        x.SubmittedOn,
+                        CreatedBy = _context.utblUserProfiles.Where(p => p.UserId == x.CreatedById).Select(p => p.Name).FirstOrDefault(),
+                        x.LastModifiedOn,
+                        LastModifiedBy = _context.utblUserProfiles.Where(p => p.UserId == x.LastModifiedById).Select(p => p.Name).FirstOrDefault()
                     })
                     .ToListAsync();
 
-                var items = rows.Select(r => new ApplicationListItemDto
+                var rowsById = rows.ToDictionary(r => r.Id);
+                // Preserve selection order; a concurrently changed permission cannot widen the results.
+                var selected = page.Where(f => rowsById.ContainsKey(f.ApplicationId))
+                    .Select(f => (Fields: f, Row: rowsById[f.ApplicationId])).ToList();
+                var items = selected.Select(pair =>
                 {
-                    Id = r.Id,
-                    FormDefinitionId = r.FormDefinitionId,
-                    FormName = r.FormName,
-                    GenderName = r.GenderName,
-                    DateOfBirth = r.DateOfBirth,
-                    ContactNumber = r.ContactNumber,
-                    ApplicationNumber = r.ApplicationNumber,
-                    ApplicationType = r.ApplicationType,
-                    StatusID = (int)r.Status,
-                    Status = r.Status.ToString(),
-                    Name = r.Name ?? string.Empty,
-                    DistrictID = r.DistrictID,
-                    DistrictName = r.DistrictName,
-                    BlockID = r.BlockID,
-                    BlockName = r.BlockName,
-                    GPUID = r.GPUID,
-                    GPUName = r.GPUName,
-                    SurveyID = r.SurveyID,
-                    SurveyName = r.SurveyName,
-                    Age = r.Age,
-                    Gender = r.Gender,
-                    DisabilityTypeID = r.DisabilityTypeID,
-                    DisabilityTypeName = r.DisabilityTypeName,
-                    CreatedOn = r.CreatedOn,
-                    SubmittedOn = r.SubmittedOn,
-                    CreatedBy = r.CreatedBy ?? string.Empty,
-                    LastModifiedOn = r.LastModifiedOn,
-                    LastModifiedBy = r.LastModifiedBy
+                    var (f, r) = pair;
+                    return new ApplicationListItemDto
+                    {
+                        Id = r.Id,
+                        FormDefinitionId = f.FormDefinitionId,
+                        FormName = f.FormName,
+                        GenderName = f.GenderName,
+                        DateOfBirth = f.DateOfBirth,
+                        ContactNumber = f.ContactNumber,
+                        ApplicationNumber = r.ApplicationNumber,
+                        ApplicationType = r.ApplicationType,
+                        StatusID = (int)r.Status,
+                        Status = r.Status.ToString(),
+                        Name = f.ApplicantName ?? string.Empty,
+                        DistrictID = f.DistrictID,
+                        DistrictName = f.DistrictName,
+                        BlockID = r.BlockID,
+                        BlockName = r.BlockName,
+                        GPUID = r.GPUID,
+                        GPUName = r.GPUName,
+                        SurveyID = r.SurveyID,
+                        SurveyName = r.SurveyName,
+                        Age = r.Age,
+                        Gender = f.Gender,
+                        DisabilityTypeID = r.DisabilityTypeID,
+                        DisabilityTypeName = r.DisabilityTypeName,
+                        CreatedOn = r.CreatedOn,
+                        SubmittedOn = r.SubmittedOn,
+                        CreatedBy = r.CreatedBy ?? string.Empty,
+                        LastModifiedOn = r.LastModifiedOn,
+                        LastModifiedBy = r.LastModifiedBy
+                    };
                 }).ToList();
 
                 // Status names and colours come from the status master (custom status when the workflow set one)
-                foreach (var (item, row) in items.Zip(rows))
+                foreach (var (item, pair) in items.Zip(selected))
                 {
-                    var display = await _statusService.ResolveAsync((int)row.Status, row.StatusDetailID);
+                    var display = await _statusService.ResolveAsync((int)pair.Row.Status, pair.Row.StatusDetailID);
                     item.Status = display.Name;
                     item.StatusColor = display.Color;
                 }
