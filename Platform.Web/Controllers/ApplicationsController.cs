@@ -30,7 +30,9 @@ namespace Platform.Web.Controllers
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Index([FromQuery] ApplicationListQuery query)
         {
-            if (!ModelState.IsValid)
+            if (!ModelState.IsValid ||
+                (Request.Query.ContainsKey(nameof(ApplicationListQuery.DashboardCategory)) &&
+                 (query.DashboardCategory == null || OfficerDashboardCategory.Resolve(query.DashboardCategory) == null)))
                 return BadRequest("Invalid application filters.");
             return View(query);
         }
@@ -42,7 +44,9 @@ namespace Platform.Web.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
+                if (!ModelState.IsValid ||
+                    (Request.Query.ContainsKey(nameof(ApplicationListQuery.DashboardCategory)) &&
+                     (query.DashboardCategory == null || OfficerDashboardCategory.Resolve(query.DashboardCategory) == null)))
                     return BadRequest("Invalid application filters.");
                 var userId = SsoClaims.UserId(User);
                 if (string.IsNullOrWhiteSpace(userId))
@@ -70,6 +74,7 @@ namespace Platform.Web.Controllers
                     StatusDetailID = query.StatusDetailID,
                     SortBy = query.SortBy ?? string.Empty,
                     SortDescending = query.SortDescending,
+                    DashboardCategory = query.DashboardCategory,
                     ApplicationIds = hasIds
                         ? (query.ApplicationIds ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList()
                         : null

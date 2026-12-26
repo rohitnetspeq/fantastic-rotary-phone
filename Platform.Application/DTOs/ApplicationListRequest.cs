@@ -21,6 +21,9 @@ public class ApplicationListRequest : PagedRequest
 
     /// <summary>Optional IDs from a dashboard dataset. Null means no restriction; an empty array means no results.</summary>
     public List<string>? ApplicationIds { get; set; }
+
+    /// <summary>Optional authorized officer dashboard category; never an authorization grant.</summary>
+    public string? DashboardCategory { get; set; }
 }
 
 /// <summary>GET parameters for the MVC grid; page navigation can carry the dashboard's comma-separated IDs.</summary>
@@ -41,4 +44,5 @@ public class ApplicationListQuery : FilterQuery
     public string? SortBy { get; set; }
     public bool SortDescending { get; set; }
     public string? ApplicationIds { get; set; }
+    public string? DashboardCategory { get; set; }
 }

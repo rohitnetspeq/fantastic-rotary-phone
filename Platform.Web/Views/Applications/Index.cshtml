@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "My Applications";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
-    var retained = Context.Request.Query.Where(q => new[] { "ApplicationIds", "FormDefinitionId", "DistrictID", "StatusDetailID" }
+    var retained = Context.Request.Query.Where(q => new[] { "ApplicationIds", "DashboardCategory", "FormDefinitionId", "DistrictID", "StatusDetailID" }
         .Contains(q.Key, StringComparer.OrdinalIgnoreCase));
     var clearUrl = Url.Action("Index", "Applications") + Microsoft.AspNetCore.Http.QueryString.Create(retained).ToUriComponent();
 }
@@ -22,6 +22,13 @@
             @if (Context.Request.Query.ContainsKey("ApplicationIds"))
             {
                 <input type="hidden" name="ApplicationIds" value="@Model.ApplicationIds" />
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.DashboardCategory))
+            {
+                <input type="hidden" name="DashboardCategory" value="@Model.DashboardCategory" />
+            }
+            @if (Context.Request.Query.ContainsKey("ApplicationIds") || !string.IsNullOrWhiteSpace(Model.DashboardCategory))
+            {
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <span class="badge bg-info text-dark">Dashboard selection</span>
                     <a href="@Url.Action("Index", "Applications")">Show all accessible applications</a>

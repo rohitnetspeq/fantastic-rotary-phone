@@ -10,6 +10,8 @@ using Platform.Domain.Entities;
 using Platform.Infrastructure.Data;
 using Platform.Infrastructure.Services;
 using Platform.Shared.Models;
+using Platform.Workflow.Data;
+using Platform.Workflow.Models.Entities;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
@@ -22,6 +24,7 @@ public class ApplicationListTests
     {
         public string? UserId { get; private set; }
         public ApplicationListRequest? Request { get; private set; }
+        public bool DenyDashboardCategory { get; set; }
 
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
@@ -29,6 +32,9 @@ public class ApplicationListTests
                 throw new NotSupportedException(method?.Name);
             UserId = (string)args![0]!;
             Request = (ApplicationListRequest)args[1]!;
+            if (DenyDashboardCategory)
+                return Task.FromException<Result<PaginatedResult<ApplicationListItemDto>>>(
+                    new DashboardCategoryAccessDeniedException());
             return Task.FromResult(Result<PaginatedResult<ApplicationListItemDto>>.Succeed(
                 PaginatedResult<ApplicationListItemDto>.Create(Array.Empty<ApplicationListItemDto>(), 0, Request.PageNumber, Request.PageSize)));
         }
@@ -108,6 +114,87 @@ public class ApplicationListTests
         Assert.Contains("utblFormBuilderFormSubmissions", sql);
         Assert.Contains("CreatedById", sql);
         Assert.Contains("FormDefinitionId", sql);
+        Assert.Contains("OFFSET", sql);
+    }
+
+    [Theory]
+    [InlineData("TO_NEW_APPLICATION", "ATOGRegistration TO", "NEW_APPLICATION")]
+    [InlineData("TO_RETURNED_BY_DTO", "ATOGRegistration TO", "RETURNED_BY_DTO")]
+    [InlineData("TO_INSPECTION_REPORT", "ATOGRegistration TO", "INSPECTION_REPORT")]
+    [InlineData("TO_RESUBMITTED_BY_CITIZEN", "ATOGRegistration TO", "RESUBMITTED_BY_CITIZEN")]
+    [InlineData("IA_NEW_INSPECTION", "ATOGRegistration IA", "NEW_INSPECTION")]
+    [InlineData("IA_RE_INSPECTION", "ATOGRegistration IA", "RE_INSPECTION")]
+    [InlineData("DTO_RECEIVED_FROM_TO", "ATOGRegistration DTO", "RECEIVED_FROM_TO")]
+    [InlineData("DTO_PAYMENT_VERIFICATION", "ATOGRegistration DTO", "PAYMENT_VERIFICATION")]
+    [InlineData("DTO_RESUBMITTED_BY_APPLICANT", "ATOGRegistration DTO", "RESUBMITTED_BY_APPLICANT")]
+    public void Dashboard_category_resolves_to_required_role_and_classification(string key, string role, string category)
+    {
+        var resolved = OfficerDashboardCategory.Resolve(key.ToLowerInvariant());
+        Assert.NotNull(resolved);
+        Assert.Equal(role, resolved.OfficerRole);
+        Assert.Equal(category, resolved.Category);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("OTHER")]
+    [InlineData("ATOGRegistration DTO")]
+    [InlineData("NEW_APPLICATION")]
+    public void Unknown_or_ambiguous_dashboard_category_is_rejected(string key)
+        => Assert.Null(OfficerDashboardCategory.Resolve(key));
+
+    [Fact]
+    public async Task Wrong_dashboard_role_returns_forbidden()
+    {
+        var (controller, stub) = Controller("officer-1");
+        stub.DenyDashboardCategory = true;
+        var result = await controller.GetApplicationsListByUser("officer-1",
+            new ApplicationListRequest { DashboardCategory = "DTO_PAYMENT_VERIFICATION" });
+        Assert.IsType<ForbidResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task Dashboard_membership_requires_an_active_user_and_active_matching_role()
+    {
+        using var db = new WorkflowDbContext(new DbContextOptionsBuilder<WorkflowDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        db.utblWfUsers.Add(new utblWfUser { Id = "officer-1", DisplayName = "Officer" });
+        db.utblWfRoles.AddRange(
+            new utblWfRole { Id = 1, Name = "ATOGRegistration TO" },
+            new utblWfRole { Id = 2, Name = "ATOGRegistration DTO", IsActive = false });
+        db.utblWfUserRoles.AddRange(
+            new utblWfUserRole { UserId = "officer-1", RoleId = 1 },
+            new utblWfUserRole { UserId = "officer-1", RoleId = 2 });
+        await db.SaveChangesAsync();
+
+        Assert.True(await OfficerDashboardAccess.HasRoleAsync(db, "officer-1", "ATOGRegistration TO"));
+        Assert.False(await OfficerDashboardAccess.HasRoleAsync(db, "officer-1", "ATOGRegistration IA"));
+        Assert.False(await OfficerDashboardAccess.HasRoleAsync(db, "officer-1", "ATOGRegistration DTO"));
+        Assert.False(await OfficerDashboardAccess.HasRoleAsync(db, "other", "ATOGRegistration TO"));
+        (await db.utblWfUsers.SingleAsync()).IsActive = false;
+        await db.SaveChangesAsync();
+        Assert.False(await OfficerDashboardAccess.HasRoleAsync(db, "officer-1", "ATOGRegistration TO"));
+    }
+
+    [Fact]
+    public void Dashboard_category_composes_with_visibility_and_paging_in_sql_server()
+    {
+        using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlServer("Server=localhost;Database=ListTranslationOnly;Integrated Security=true;TrustServerCertificate=true")
+            .Options);
+        var role = "ATOGRegistration TO";
+        var category = "NEW_APPLICATION";
+        var userId = "officer-1";
+        var ids = db.DashboardOfficerApplications(userId)
+            .Where(x => x.OfficerRole == role && x.DashboardCategory == category)
+            .Select(x => x.ApplicationId);
+        var visible = db.utblFormBuilderApplications.Where(a => a.CreatedById == userId && ids.Contains(a.Id));
+        var sql = ApplicationListFields.Query(db, visible).OrderBy(x => x.ApplicationId)
+            .Skip(10).Take(10).ToQueryString();
+        Assert.Contains("[dbo].[udfDashboardOfficerApplications]", sql);
+        Assert.Contains("OfficerRole", sql);
+        Assert.Contains("DashboardCategory", sql);
+        Assert.Contains("CreatedById", sql);
         Assert.Contains("OFFSET", sql);
     }
 

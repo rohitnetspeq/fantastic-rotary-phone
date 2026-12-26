@@ -1,6 +1,6 @@
 # Application list filters and dashboard drill-down
 
-No database migration or change to dashboard statistics, form save, workflow, licence or payment procedures is required.
+No EF schema migration or change to form save, workflow, licence, payment or dashboard engine code is required. For category-based officer drill-down, apply the accompanying SQL script to share the existing officer statistics classification with the application list.
 
 ## Configure submitted form fields
 
@@ -54,16 +54,57 @@ The route ID must match the authenticated SSO user. Existing paging-only bodies 
 }
 ```
 
-Optional filters: applicationNumber, formDefinitionId, formName, applicantName, gender (raw value or master label), districtID, districtName, dateOfBirthFrom, dateOfBirthTo (inclusive calendar dates), contactNumber, searchTerm (number, applicant name, contact), status (base ApplicationStatus enum name or number), statusDetailID (workflow status ID), applicationIds (array). Empty applicationIds returns zero results; omitted/null does not restrict IDs. 5,000 distinct IDs maximum per direct API request. PageSize is 1–100. Optional sortBy: applicationNumber, formName, applicantName, gender, districtName, dateOfBirth, contactNumber, submittedOn, createdOn. Default order is newest first.
+Optional filters: applicationNumber, formDefinitionId, formName, applicantName, gender (raw value or master label), districtID, districtName, dateOfBirthFrom, dateOfBirthTo (inclusive calendar dates), contactNumber, searchTerm (number, applicant name, contact), status (base ApplicationStatus enum name or number), statusDetailID (workflow status ID), dashboardCategory (one of the keys below), applicationIds (array). Empty applicationIds returns zero results; omitted/null does not restrict IDs. 5,000 distinct IDs maximum per direct API request. PageSize is 1–100. Optional sortBy: applicationNumber, formName, applicantName, gender, districtName, dateOfBirth, contactNumber, submittedOn, createdOn. Default order is newest first.
 
-## Dashboard page target
+## Officer dashboard: category-based drill-down (recommended)
 
-Use existing dynamic dashboard drill-down navigation:
+Apply `Platform.Infrastructure/Data/Scripts/20261226_DashboardOfficerDrillDown.sql` to the actual application database **before** enabling the category links. It creates `dbo.udfDashboardOfficerApplications(@UserId)` and refactors `dbo.udspGetDashboardOfficerStatistics(@UserId)` to aggregate it. The procedure's single parameter, nine column names, and original eligibility/classification rules are preserved from the supplied SQL. No changes to the existing count widgets or the workflow definitions are necessary, other than setting the drill-down navigation.
 
-- Target type: page, URL: `/Applications`.
-- Parameter: `applicationIds`, mapped to a **required scalar comma-separated string** from the widget response, item or drill-down context. For example `/Applications?applicationIds=id1,id2`. The existing dashboard parameter resolver rejects array values and empty strings. Do not configure this parameter as optional for a count-specific page link.
-- Additional standard filters may be passed, e.g. formDefinitionId or statusDetailID.
+In each existing count widget, configure a page drill-down:
 
-The list independently rechecks access with ApplicationFilterService and applies all filters before calculating TotalCount and pagination. It does not accept a client-provided role, district authorization, or arbitrary SQL. The dashboard dataset must return the same distinct pending application IDs that the selected count includes, using the same role, jurisdiction and classification rules. Do not pass the numeric count itself or rely only on the current node name. The existing officer statistics procedure returns counts only, not IDs. A direct page target does not execute another dataset: to keep that procedure unchanged, configure a separate drill-down dataset as an inline table returning the qualifying rows, or configure the source widget dataset to also provide the scalar ID string if direct navigation is required. No dashboard engine changes are included. For zero results, the direct POST API accepts an empty array; a page drill-down requiring the CSV cannot navigate with an empty value. For large selections, prefer the inline table or the authenticated POST API rather than a long URL. Counts may change legitimately if workflow work is processed between dashboard and list refresh.
+- Target type: Page; URL: `/Applications`; open in same tab.
+- Parameter key: `dashboardCategory`; source: Static; value: the corresponding key in the table; required: true (and locked if desired).
+- Do not send user IDs, role names, district authorization or application IDs in the category link.
 
-The general MVC list now defaults to the application number, form name, applicant, gender, district, DOB, contact, existing status badges and action buttons. No amount/fee column was added. Filters on the page and its pager preserve the dashboard IDs until the user clears the selection. The original payment, workflow and licence actions remain available.
+| Existing statistics column | Static parameter value |
+|---|---|
+| TONewApplicationsCount | TO_NEW_APPLICATION |
+| TOReturnedByDTOCount | TO_RETURNED_BY_DTO |
+| TOInspectionReportCount | TO_INSPECTION_REPORT |
+| TOResubmittedByCitizenCount | TO_RESUBMITTED_BY_CITIZEN |
+| IANewInspectionCount | IA_NEW_INSPECTION |
+| IAReInspectionCount | IA_RE_INSPECTION |
+| DTOReceivedFromTOCount | DTO_RECEIVED_FROM_TO |
+| DTOPaymentVerificationCount | DTO_PAYMENT_VERIFICATION |
+| DTOResubmittedByApplicantCount | DTO_RESUBMITTED_BY_APPLICANT |
+
+Example resulting URL: `/Applications?dashboardCategory=TO_NEW_APPLICATION`.
+
+The MVC page preserves the category when applying/clearing ordinary filters or changing pages. The "Show all accessible applications" link removes it. A direct API request can use:
+
+```json
+{
+  "pageNumber": 1,
+  "pageSize": 20,
+  "dashboardCategory": "TO_NEW_APPLICATION",
+  "districtName": "Gangtok"
+}
+```
+
+The API requires the authenticated SSO identity to match the route user ID. The service resolves the category using the server-side allowlist and verifies live active membership in its required TO/IA/DTO role using the workflow directory. Unknown or empty category values fail; a missing/null category is the normal unfiltered list; wrong role returns HTTP 403. The SQL function again evaluates active roles, pending task eligibility and jurisdiction for the current user. EF Core composes the result with `ApplicationFilterService` visibility and all standard filters before counting and paging. There is no new inline SQL in the list service, and no ID list is transferred through a category URL.
+
+Count/list parity assumes the original statistics filters and application visibility agree for the signed-in officer. Visibility restrictions remain authoritative, so a mismatched SSO/workflow directory or visibility setting can produce a narrower list; task progress between requests can also change the count. The SQL procedure retains its original MAXRECURSION 32767 option. Composable EF queries use SQL Server's default recursion cap of 100; the current district/block/GPU tree is much shallower. Verify the supplied service/workflow identifiers and current function dependencies in the actual database. If your actual procedure has changed since the attached SQL version, extract its current classification instead of overwriting it with an older version.
+
+### Legacy ID-based drill-down (still supported)
+
+The page continues to support `/Applications?applicationIds=id1,id2` for smaller dynamic selections. A required scalar CSV is needed for that navigation mode; the direct API accepts an array. IDs restrict existing visibility and, if supplied alongside a category, further restrict category results. An empty ID selection returns no results.
+
+### Verify on development database
+
+1. Record the nine existing SP counts for TO, IA and DTO users before applying the script. Re-run after installation and confirm the same values with unchanged task data.
+2. For every category, compare its count with the unfiltered category page's TotalCount for the same signed-in officer. Verify application IDs, next page, filter retention and empty categories.
+3. Try a TO user opening a DTO link, another officer's route user ID, an inactive or missing role, and a user in a different district. Wrong roles and IDs must be refused; inaccessible applications must never appear.
+4. Test return, inspection clarification, resubmission and payment transitions for both services (workflow history and classification are unchanged).
+5. Run the application list tests and verify SQL translation, function execution and query performance in SQL Server before release. No .NET SDK or live SQL Server was available in the editing environment.
+
+The general MVC list now defaults to the application number, form name, applicant, gender, district, DOB, contact, existing status badges and action buttons. No amount/fee column was added. Filters on the page and its pager preserve the dashboard category or IDs until the user clears the selection. The original payment, workflow and licence actions remain available.

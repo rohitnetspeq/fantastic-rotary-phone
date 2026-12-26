@@ -12,6 +12,7 @@ using Platform.Infrastructure.Data;
 using Platform.Payment.Interfaces;
 using Platform.Payment.Models.Dtos;
 using Platform.Shared.Models;
+using Platform.Workflow.Data;
 using System.Data;
 using System.Text.Json;
 
@@ -115,11 +116,32 @@ namespace Platform.Infrastructure.Services
                     filters.DateOfBirthFrom.Value.Date > filters.DateOfBirthTo.Value.Date)
                     return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Invalid date of birth range.");
 
-                // Reuse the existing permission/jurisdiction query. IDs supplied by a dashboard only narrow it.
+                OfficerDashboardCategory? dashboardCategory = null;
+                if (filters.DashboardCategory != null)
+                {
+                    dashboardCategory = OfficerDashboardCategory.Resolve(filters.DashboardCategory);
+                    if (dashboardCategory == null)
+                        return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Invalid dashboard category.");
+                    if (!await OfficerDashboardAccess.HasRoleAsync(
+                        _services.GetRequiredService<WorkflowDbContext>(), currentUserId, dashboardCategory.OfficerRole))
+                        throw new DashboardCategoryAccessDeniedException();
+                }
+
+                // Reuse the existing permission/jurisdiction query. Dashboard filters can only narrow it.
                 var visible = await _applicationFilterService.GetApplicationQueryAsync();
                 var visibleIds = visible.Select(x => x.Application.Id).Distinct();
                 var applications = _context.utblFormBuilderApplications.AsNoTracking()
                     .Where(a => visibleIds.Contains(a.Id));
+
+                if (dashboardCategory != null)
+                {
+                    var role = dashboardCategory.OfficerRole;
+                    var category = dashboardCategory.Category;
+                    var dashboardIds = _context.DashboardOfficerApplications(currentUserId)
+                        .Where(x => x.OfficerRole == role && x.DashboardCategory == category)
+                        .Select(x => x.ApplicationId);
+                    applications = applications.Where(a => dashboardIds.Contains(a.Id));
+                }
 
                 if (filters.ApplicationIds != null)
                 {
@@ -248,6 +270,11 @@ namespace Platform.Infrastructure.Services
                 //var dtos = items.Select(MapToListItemDto).ToList();
                 var paginatedResult = new PaginatedResult<ApplicationListItemDto>(dtos, totalCount, pageNumber, pageSize);
                 return Result<PaginatedResult<ApplicationListItemDto>>.Succeed(paginatedResult);
+            }
+            catch (DashboardCategoryAccessDeniedException)
+            {
+                // The API maps this authorization failure to HTTP 403.
+                throw;
             }
             catch (Exception ex)
             {

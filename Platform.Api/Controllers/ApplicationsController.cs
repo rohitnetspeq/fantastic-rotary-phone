@@ -74,6 +74,10 @@ namespace Platform.Api.Controllers
 
                 return Ok(new ApiResponseDto<PaginatedResult<ApplicationListItemDto>> { Success = true, Data = result.Data });
             }
+            catch (DashboardCategoryAccessDeniedException)
+            {
+                return Forbid();
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving user applications");
