@@ -1,10 +1,11 @@
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
 using ATOGRegistration.Application.DTOs;
+using ATOGRegistration.Application.Helpers;
 using ATOGRegistration.Http.Abstractions;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Web.Models.Instructions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ATOGRegistration.Web.Controllers
 {
@@ -26,23 +27,52 @@ namespace ATOGRegistration.Web.Controllers
             _logger = logger;
             _memoryCache = memoryCache;
         }
-        public IActionResult Index()
+        public IActionResult Index([FromQuery] ApplicationListQuery query)
         {
-            return View();
+            if (!ModelState.IsValid ||
+                (Request.Query.ContainsKey(nameof(ApplicationListQuery.DashboardCategory)) &&
+                 (query.DashboardCategory == null || OfficerDashboardCategory.Resolve(query.DashboardCategory) == null)))
+                return BadRequest("Invalid application filters.");
+            return View(query);
         }
 
         /// <summary>Applications table and pager (partial), loaded into Index and paged by the shared grid pager.</summary>
         [HttpGet]
-        public async Task<IActionResult> List([FromQuery] FilterQuery query)
+        public async Task<IActionResult> List([FromQuery] ApplicationListQuery query)
         {
             try
             {
-                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-                var request = new PagedRequest
+                if (!ModelState.IsValid ||
+                    (Request.Query.ContainsKey(nameof(ApplicationListQuery.DashboardCategory)) &&
+                     (query.DashboardCategory == null || OfficerDashboardCategory.Resolve(query.DashboardCategory) == null)))
+                    return BadRequest("Invalid application filters.");
+                var userId = SsoClaims.UserId(User);
+                if (string.IsNullOrWhiteSpace(userId))
+                    return Unauthorized();
+
+                // Page drill-down parameters arrive as a scalar comma-separated list.
+                // A present but empty parameter must not silently revert to the full application list.
+                var request = new ApplicationListRequest
                 {
                     PageNumber = Math.Max(query.PageNo, 1),
-                    PageSize = query.PageSize is > 0 and <= 50 ? query.PageSize : 10,
-                    SearchTerm = query.SearchTerm ?? string.Empty
+                    PageSize = query.PageSize is > 0 and <= 100 ? query.PageSize : 10,
+                    SearchTerm = query.SearchTerm ?? string.Empty,
+                    ApplicationNumber = query.ApplicationNumber,
+                    FormDefinitionId = query.FormDefinitionId,
+                    FormName = query.FormName,
+                    ApplicantName = query.ApplicantName,
+                    Gender = query.Gender,
+                    DistrictID = query.DistrictID,
+                    DistrictName = query.DistrictName,
+                    DateOfBirthFrom = query.DateOfBirthFrom,
+                    DateOfBirthTo = query.DateOfBirthTo,
+                    ContactNumber = query.ContactNumber,
+                    Status = query.Status,
+                    StatusDetailID = query.StatusDetailID,
+                    SortBy = query.SortBy ?? string.Empty,
+                    SortDescending = query.SortDescending,
+                    DashboardCategory = query.DashboardCategory,
+                    
                 };
                 var result = await _httpService.PostAsync<ApiResponseDto<PaginatedResult<ApplicationListItemDto>>>($"/api/applications/getapplicationlistbyuser/{userId}", request);
                 if (result is not { Success: true } || result.Data == null)

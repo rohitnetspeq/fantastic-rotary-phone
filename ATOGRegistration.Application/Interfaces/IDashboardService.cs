@@ -7,7 +7,7 @@ namespace ATOGRegistration.Application.Interfaces
 {
     public interface IDashboardService
     {
-        Task<Result<DashboardStatsDto>> GetDashboardStatsAsync();
+        Task<Result<DashboardStatsDto>> GetDashboardStatsAsync(string userId);
         Task<PaginatedResult<BeneficiaryDetailListItem>> GetApplicationsAsync(ApplicationFilter filters);
         Task<Result<object>> GetAnalyticsAsync(ApplicationFilter filter);
         Task<Result<object>> GetDistrictDataEntryProgressAsync(ApplicationFilter filter);

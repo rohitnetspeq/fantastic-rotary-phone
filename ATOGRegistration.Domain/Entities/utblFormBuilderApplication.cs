@@ -23,7 +23,6 @@ namespace ATOGRegistration.Domain.Entities
         public long? GPUID { get; set; }
         public int? Age { get; set; }
         public string? Gender { get; set; } = string.Empty;
-        public long? DisabilityTypeID { get; set; }
         public bool IsConverted { get; set; } = false;
         public string CreatedById { get; set; } = string.Empty;
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;

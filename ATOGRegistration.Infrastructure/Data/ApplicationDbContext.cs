@@ -84,6 +84,9 @@ namespace ATOGRegistration.Infrastructure.Data
         public DbSet<ApplicationListItemDto> ApplicationListItemDtos { get; set; } = null!;
         public DbSet<FormEditDto> FormEditDtos { get; set; } = null!;
 
+
+        public IQueryable<DashboardOfficerApplicationRow> DashboardOfficerApplications(string userId) => FromExpression(() => DashboardOfficerApplications(userId));
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -97,6 +100,19 @@ namespace ATOGRegistration.Infrastructure.Data
             builder.Entity<FormEditDto>().ToView("FormEditDto").HasNoKey().Ignore(x => x.Licence).Ignore(x => x.Documents).Ignore(x => x.Print);
 
             builder.Entity<ApplicationExportDto>().HasNoKey().ToView(null);
+
+            builder.Entity<DashboardOfficerApplicationRow>()
+            .HasNoKey()
+            .ToView("DashboardOfficerApplicationRow");
+
+            builder.HasDbFunction(
+                typeof(ApplicationDbContext).GetMethod(
+                    nameof(DashboardOfficerApplications),
+                    new[] { typeof(string) })!)
+                .HasName("udfDashboardOfficerApplications")
+                .HasSchema("dbo")
+                .HasParameter("userId")
+                .HasStoreType("nvarchar(450)");
 
             // People's ids are Sikkim GO's sub: indexed, no foreign keys (there are no local accounts)
             builder.Entity<utblFormBuilderApplication>(entity =>
@@ -149,11 +165,6 @@ namespace ATOGRegistration.Infrastructure.Data
                 entity.HasOne(x => x.GPU)
                     .WithMany()
                     .HasForeignKey(x => x.GPUID)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasOne(x => x.DisabilityType)
-                    .WithMany()
-                    .HasForeignKey(x => x.DisabilityTypeID)
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(x => x.Survey)

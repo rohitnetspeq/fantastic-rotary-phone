@@ -244,6 +244,15 @@ namespace ATOGRegistration.Application.DTOs
     {
         public string Id { get; set; } = string.Empty;
         public string FormDefinitionId { get; set; } = string.Empty;
+        // List-only fields read from the form and its configured answer mapping, not legacy SP columns.
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public string? FormName { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public string? GenderName { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public DateTime? DateOfBirth { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public string? ContactNumber { get; set; }
         public string ApplicationNumber { get; set; } = string.Empty;
         public string ApplicationType { get; set; } = string.Empty;
         public int? StatusID { get; set; }
@@ -268,8 +277,6 @@ namespace ATOGRegistration.Application.DTOs
         public string? SurveyName { get; set; }
         public int? Age { get; set; }
         public string? Gender { get; set; } = string.Empty;
-        public long? DisabilityTypeID { get; set; }
-        public string? DisabilityTypeName { get; set; }
         public DateTime CreatedOn { get; set; }
 
         /// <summary>When it was first submitted (null for drafts); CreatedOn is when it was started.</summary>

@@ -27,11 +27,16 @@ namespace ATOGRegistration.Infrastructure.Services
             _currentUserService = currentUserService;
         }
 
-        public async Task<Result<DashboardStatsDto>> GetDashboardStatsAsync()
+        public async Task<Result<DashboardStatsDto>> GetDashboardStatsAsync(string userId)
         {
             try
             {
-                var results = await _context.Database.SqlQueryRaw<DashboardStatsDto>("EXEC udspGetStatsHighlight").ToListAsync();
+                var userIdParam = new SqlParameter("@UserId", userId);
+
+                var results = await _context.Database
+                    .SqlQueryRaw<DashboardStatsDto>("EXEC dbo.udspGetDashboardOfficerStatistics @UserId", userIdParam)
+                    .ToListAsync();
+
                 var result = results.FirstOrDefault() ?? new DashboardStatsDto();
                 return Result<DashboardStatsDto>.Succeed(result);
             }

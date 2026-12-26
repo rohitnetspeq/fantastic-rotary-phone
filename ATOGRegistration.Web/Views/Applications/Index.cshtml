@@ -1,39 +1,369 @@
+@model ATOGRegistration.Application.DTOs.ApplicationListQuery
+
 @{
     ViewData["Title"] = "My Applications";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+
+    var hasDashboardSelection =
+        !string.IsNullOrWhiteSpace(Model.DashboardCategory);
+
+    var dashboardCategoryTitle =
+        Model.DashboardCategory?.Trim().ToLowerInvariant().Replace("_", "") switch
+        {
+            "tonewapplication" => "New Applications",
+            "toreturnedbydto" => "Returned by DTO",
+            "toinspectionreport" => "Inspection Reports",
+            "toresubmittedbycitizen" => "Resubmitted by Citizen",
+
+            "ianewinspection" => "New Inspections",
+            "iareinspection" => "Re-inspections",
+
+            "dtoreceivedfromto" => "Received from TO",
+            "dtopaymentverification" => "Payment Verification",
+            "dtoresubmittedbyapplicant" => "Resubmitted by Applicant",
+
+            _ => "Selected Applications"
+        };
+
+    // Optional: return to the specific dashboard if its ID is supplied.
+    long? sourceDashboardId = null;
+
+    if (hasDashboardSelection &&
+        long.TryParse(Context.Request.Query["SourceDashboardId"].ToString(),
+            out var dashboardId) &&
+        dashboardId > 0)
+    {
+        sourceDashboardId = dashboardId;
+    }
+
+    var dashboardUrl = Url.Action("Index", "Dashboard", new
+    {
+        area = "",
+        id = sourceDashboardId
+    });
+
+    var allApplicationsUrl = Url.Action("Index", "Applications");
+
+    // Retain fixed filters when clearing only the application list filters.
+    var retained = Context.Request.Query.Where(q =>
+        new[]
+        {
+            "DashboardCategory",
+            "FormDefinitionId",
+            "DistrictID",
+            "StatusDetailID"
+        }.Contains(q.Key, StringComparer.OrdinalIgnoreCase)
+        ||
+        (sourceDashboardId.HasValue &&
+         string.Equals(q.Key, "SourceDashboardId",
+             StringComparison.OrdinalIgnoreCase)));
+
+    var clearUrl = allApplicationsUrl
+        + Microsoft.AspNetCore.Http.QueryString
+            .Create(retained).ToUriComponent();
 }
+
 @section Styles {
     <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/workflow/workflow.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/status-badges.css" asp-append-version="true" />
 }
+
 @Html.AntiForgeryToken()
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="fas fa-clipboard-list me-2"></i>Applications</h2>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+    <h2 class="mb-0">
+        <i class="fas fa-clipboard-list me-2"></i>Applications
+    </h2>
+
+    @if (hasDashboardSelection)
+    {
+        <a href="@dashboardUrl" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>
+            Back to Dashboard
+        </a>
+    }
+
 </div>
+
+@if (hasDashboardSelection)
+{
+    <div class="alert alert-info border-0 border-start border-primary border-4 mb-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <div>
+                <div class="small fw-semibold mb-1">
+                    <i class="fas fa-filter me-1"></i>
+                    Dashboard Selection
+                </div>
+
+                <h5 class="fw-bold mb-0">
+                    @dashboardCategoryTitle
+                </h5>
+            </div>
+
+            <a href="@allApplicationsUrl" class="btn btn-primary">
+                <i class="fas fa-list me-2"></i>
+                Show All Accessible Applications
+            </a>
+
+        </div>
+
+        <div class="small mt-2">
+            Clearing list filters will retain this dashboard selection.
+        </div>
+
+    </div>
+}
 
 <div class="card">
     <div class="card-body">
-        @* _pvApplicationList (Applications/List) is loaded here *@
-        <div id="applicationsContainer" data-list-url="@Url.Action("List", "Applications")">
+
+        <form method="get"
+              action="@allApplicationsUrl"
+              class="mb-4">
+
+            @if (hasDashboardSelection)
+            {
+                <input type="hidden"
+                       name="DashboardCategory"
+                       value="@Model.DashboardCategory" />
+
+                @if (sourceDashboardId.HasValue)
+                {
+                    <input type="hidden"
+                           name="SourceDashboardId"
+                           value="@sourceDashboardId" />
+                }
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.FormDefinitionId))
+            {
+                <input type="hidden"
+                       name="FormDefinitionId"
+                       value="@Model.FormDefinitionId" />
+            }
+
+            @if (Model.DistrictID.HasValue)
+            {
+                <input type="hidden"
+                       name="DistrictID"
+                       value="@Model.DistrictID" />
+            }
+
+            @if (Model.StatusDetailID.HasValue)
+            {
+                <input type="hidden"
+                       name="StatusDetailID"
+                       value="@Model.StatusDetailID" />
+            }
+
+            <input type="hidden"
+                   name="PageSize"
+                   value="@Model.PageSize" />
+
+            <input type="hidden"
+                   name="SortBy"
+                   value="@Model.SortBy" />
+
+            <input type="hidden"
+                   name="SortDescending"
+                   value="@(Model.SortDescending ? "true" : "false")" />
+
+            <div class="row g-3">
+
+                @* Advanced filters — retained for future use.
+
+                <div class="col-md-3">
+                    <label for="applicationNumber" class="form-label">
+                        Application ID
+                    </label>
+                    <input class="form-control"
+                           id="applicationNumber"
+                           name="ApplicationNumber"
+                           value="@Model.ApplicationNumber" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="formName" class="form-label">
+                        Category
+                    </label>
+                    <input class="form-control"
+                           id="formName"
+                           name="FormName"
+                           value="@Model.FormName" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="applicantName" class="form-label">
+                        Applicant name
+                    </label>
+                    <input class="form-control"
+                           id="applicantName"
+                           name="ApplicantName"
+                           value="@Model.ApplicantName" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="gender" class="form-label">
+                        Gender
+                    </label>
+                    <input class="form-control"
+                           id="gender"
+                           name="Gender"
+                           value="@Model.Gender" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="districtName" class="form-label">
+                        District
+                    </label>
+                    <input class="form-control"
+                           id="districtName"
+                           name="DistrictName"
+                           value="@Model.DistrictName" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="dateOfBirthFrom" class="form-label">
+                        Date of birth from
+                    </label>
+                    <input class="form-control"
+                           type="date"
+                           id="dateOfBirthFrom"
+                           name="DateOfBirthFrom"
+                           value="@(Model.DateOfBirthFrom?.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="dateOfBirthTo" class="form-label">
+                        Date of birth to
+                    </label>
+                    <input class="form-control"
+                           type="date"
+                           id="dateOfBirthTo"
+                           name="DateOfBirthTo"
+                           value="@(Model.DateOfBirthTo?.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="contactNumber" class="form-label">
+                        Contact number
+                    </label>
+                    <input class="form-control"
+                           type="tel"
+                           id="contactNumber"
+                           name="ContactNumber"
+                           value="@Model.ContactNumber" />
+                </div>
+
+                *@
+
+                <div class="col-md-3">
+                    <label for="applicationStatus" class="form-label">
+                        Status
+                    </label>
+
+                    <select class="form-select"
+                            id="applicationStatus"
+                            name="Status">
+
+                        <option value="">All statuses</option>
+
+                        @foreach (var status in new[]
+                                                {
+                                                "Draft",
+                                                "Submitted",
+                                                "Returned",
+                                                "Approved",
+                                                "Rejected",
+                                                "Withdrawn",
+                                                "PaymentPending"
+                                                })
+                        {
+                            <option value="@status"
+                                    selected="@(string.Equals(
+                                                                            Model.Status,
+                                                                            status,
+                                                                            StringComparison.OrdinalIgnoreCase))">
+
+                                @(status == "PaymentPending"
+                                                            ? "Payment pending"
+                                                            : status)
+
+                        </option>
+                                                }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="searchTerm" class="form-label">
+                        Search
+                    </label>
+
+                    <input class="form-control"
+                           id="searchTerm"
+                           name="SearchTerm"
+                           value="@Model.SearchTerm"
+                           placeholder="Application ID, name or contact" />
+                </div>
+
+                <div class="col-md-5 d-flex flex-wrap align-items-end gap-2">
+
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="fas fa-filter me-1"></i>
+                        Apply Filters
+                    </button>
+
+                    <a class="btn btn-outline-secondary"
+                       href="@clearUrl">
+                        <i class="fas fa-undo me-1"></i>
+                        Clear List Filters
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+        @* Applications table and pagination *@
+        <div id="applicationsContainer"
+             data-list-url="@(Url.Action("List", "Applications") + Context.Request.QueryString)">
+
             <div class="text-center py-4">
                 <div class="spinner-border text-primary" role="status">
                     <span class="visually-hidden">Loading...</span>
                 </div>
             </div>
+
         </div>
+
     </div>
 </div>
 
-@* Why a form could not be opened (Forms/Edit, ViewSubmission, … redirect back here); shown by custom-ajax.js *@
-<div id="toastr-type" data-msg="@(TempData["Error"] != null ? "error" : TempData["Type"])"></div>
-<div id="toastr-message" data-msg="@(TempData["Error"] ?? TempData["Message"])"></div>
+@* Application and workflow feedback *@
+<div id="toastr-type"
+     data-msg="@(TempData["Error"] != null ? "error" : TempData["Type"])">
+</div>
+
+<div id="toastr-message"
+     data-msg="@(TempData["Error"] ?? TempData["Message"])">
+</div>
 
 @await Html.PartialAsync("_WorkflowActionModal")
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="~/js/shared/upload-prepare.js" asp-append-version="true"></script>
-    <script src="~/js/workflow/workflow-actions.js" asp-append-version="true"></script>
-    <script src="~/js/formsubmit/applications-list.js" asp-append-version="true"></script>
+
+    <script src="~/js/shared/upload-prepare.js"
+            asp-append-version="true"></script>
+
+    <script src="~/js/workflow/workflow-actions.js"
+            asp-append-version="true"></script>
+
+    <script src="~/js/formsubmit/applications-list.js"
+            asp-append-version="true"></script>
 }

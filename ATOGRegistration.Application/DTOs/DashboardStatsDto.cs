@@ -2,14 +2,15 @@ namespace ATOGRegistration.Application.DTOs
 {
     public class DashboardStatsDto
     {
-        public int Surveys { get; set; }
-        public int Districts { get; set; }
-        public int Blocks { get; set; }
-        public int GPUs { get; set; }
-        public int Admins { get; set; }
-        public int Inspectors { get; set; }
-        public int SWOs { get; set; }
-        public int HQOfficials { get; set; }
-        public int BeneficiaryRecords { get; set; }
+        public int TONewApplicationsCount { get; set; }
+        public int TOReturnedByDTOCount { get; set; }
+        public int TOInspectionReportCount { get; set; }
+        public int TOResubmittedByCitizenCount { get; set; }
+        public int IANewInspectionCount { get; set; }
+        public int IAReInspectionCount { get; set; }
+        public int DTOReceivedFromTOCount { get; set; }
+        public int DTOPaymentVerificationCount { get; set; }
+        public int DTOResubmittedByApplicantCount { get; set; }
     }
+
 }
