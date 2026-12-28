@@ -19,6 +19,56 @@
             return;
         }
 
+        const $loader = $('#applicationsListLoader');
+
+        const listUrl = new URL(
+            $container.attr('data-list-url'),
+            window.location.href
+        );
+
+        const pendingRequests = new Set();
+
+        function isListRequest(settings) {
+            const requestUrl = new URL(
+                settings.url,
+                window.location.href
+            );
+
+            return requestUrl.origin === listUrl.origin &&
+                requestUrl.pathname.toLowerCase() ===
+                listUrl.pathname.toLowerCase();
+        }
+
+        $(document).on('ajaxSend.applicationList',
+            function (event, xhr, settings) {
+
+                if (!isListRequest(settings)) {
+                    return;
+                }
+
+                pendingRequests.add(xhr);
+
+                $loader.removeClass('d-none');
+                $container.addClass('d-none');
+                $container.attr('aria-busy', 'true');
+            }
+        );
+
+        $(document).on('ajaxComplete.applicationList',
+            function (event, xhr) {
+
+                if (!pendingRequests.delete(xhr)) {
+                    return;
+                }
+
+                if (pendingRequests.size === 0) {
+                    $loader.addClass('d-none');
+                    $container.removeClass('d-none');
+                    $container.attr('aria-busy', 'false');
+                }
+            }
+        );
+
         /** Loads the list; after an action, reloads the page of the list the user was on. */
         function load(url) {
             $.get(url || $container.data('list-url')).done(function (html) {

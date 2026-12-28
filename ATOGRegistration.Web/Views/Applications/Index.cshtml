@@ -330,15 +330,14 @@
         </form>
 
         @* Applications table and pagination *@
+        <div id="applicationsListLoader" class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+
         <div id="applicationsContainer"
              data-list-url="@(Url.Action("List", "Applications") + Context.Request.QueryString)">
-
-            <div class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-
         </div>
 
     </div>

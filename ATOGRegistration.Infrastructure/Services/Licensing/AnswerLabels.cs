@@ -166,11 +166,33 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
         /// <summary>A stored choice: the value, or a { value, text } answer's value.</summary>
         private static string? ChoiceValue(JsonNode? node) => node is JsonObject o ? Plain(o["value"]) : Plain(node);
 
+        //private static string? MasterList(JsonObject element)
+        //{
+        //    var url = Str((element["choicesByUrl"] as JsonObject)?["url"]);
+        //    var match = url == null ? null : ListParameter.Match(url);
+        //    return match is { Success: true } && match.Groups[1].Value.Length > 0 ? Uri.UnescapeDataString(match.Groups[1].Value) : null;
+        //}
         private static string? MasterList(JsonObject element)
         {
             var url = Str((element["choicesByUrl"] as JsonObject)?["url"]);
             var match = url == null ? null : ListParameter.Match(url);
-            return match is { Success: true } && match.Groups[1].Value.Length > 0 ? Uri.UnescapeDataString(match.Groups[1].Value) : null;
+
+            // Preserve legacy/master-list answer resolution.
+            if (match is { Success: true } && match.Groups[1].Value.Length > 0)
+                return Uri.UnescapeDataString(match.Groups[1].Value);
+
+            // These forms use the built-in district master through jurisdiction choices.
+            if (string.Equals(Str(element["masterList"]), "jurisdiction:district",
+                StringComparison.OrdinalIgnoreCase))
+                return "district";
+
+            // Also handle saved district questions with the URL but no masterList metadata.
+            if (!string.IsNullOrWhiteSpace(url) &&
+                Regex.IsMatch(url, @"(?:^|/)Jurisdictions/Choices/district(?:[/?#]|$)",
+                    RegexOptions.IgnoreCase))
+                return "district";
+
+            return null;
         }
 
         private static string ValueName(JsonObject element) => Str(element["valueName"]) is { Length: > 0 } v ? v : Str(element["name"]) ?? string.Empty;
