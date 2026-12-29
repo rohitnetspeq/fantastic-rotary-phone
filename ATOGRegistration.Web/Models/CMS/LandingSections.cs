@@ -74,6 +74,8 @@ namespace ATOGRegistration.Web.Models.CMS
     public sealed record LandingSectionListItem(string Key, bool IsRequired, bool IsPublished, int? PublishedOrder,
         DateTime UpdatedAt, DateTime? PublishedAt, string Version, LandingSectionEditModel Draft);
 
+    public sealed record LandingAssetInfoResult(string Key, string FileName, long Length, bool CanPreview);
+
     public sealed record LandingAssetUploadResult(string Key, string FileName, string ContentType, long Length, string PublishedUrl);
 
     public sealed record PublishedLandingSection(string Key, int Order, string Title, string? Subtitle, string? Eyebrow,

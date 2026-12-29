@@ -126,9 +126,37 @@ namespace ATOGRegistration.Web.Areas.Admin.Controllers
             {
                 var asset = await _client.UploadAsync(key, file, cancellationToken);
                 if (asset == null) return BadRequest(new { message = "The resource file could not be uploaded." });
-                return Json(new { key = asset.Key, fileName = asset.FileName });
+                return Json(new { key = asset.Key, fileName = asset.FileName, length = asset.Length });
             }
             catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
+        }
+
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> DraftAssetInfo(string key, string assetKey, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(assetKey)) return NotFound();
+            try
+            {
+                var asset = await _client.DraftAssetInfoAsync(key, assetKey, cancellationToken);
+                if (asset == null) return NotFound();
+                return Json(new { key = asset.Key, fileName = asset.FileName, length = asset.Length, canPreview = asset.CanPreview });
+            }
+            catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
+        }
+
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> DraftAssetFile(string key, string assetKey, bool preview, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(assetKey)) return NotFound();
+            var file = await _client.DownloadDraftAssetAsync(key, assetKey, cancellationToken);
+            if (file == null) return NotFound();
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            // Only known PDF/raster-image types may be displayed inline. Office documents are downloaded.
+            if (preview && file.ContentType is ("application/pdf" or "image/jpeg" or "image/png" or "image/gif" or "image/bmp" or "image/webp"))
+                return File(file.FileStream, file.ContentType);
+            return File(file.FileStream, "application/octet-stream", file.FileName);
         }
 
         [HttpPost]

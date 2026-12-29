@@ -178,6 +178,19 @@ namespace ATOGRegistration.Infrastructure.Tests
                 await db.SaveChangesAsync();
                 var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["LandingCms:UploadRoot"] = root }).Build();
                 var service = new LandingAssetService(db, new UnusedScanner(), config, new TestEnvironment { ContentRootPath = root });
+                var draftInfo = await service.GetDraftInfoAsync(section.Key, referenced.Key, default);
+                Assert.NotNull(draftInfo);
+                Assert.Equal("one.pdf", draftInfo!.FileName);
+                Assert.True(draftInfo.CanPreview);
+                var draftFile = await service.GetDraftFileAsync(section.Key, referenced.Key, default);
+                Assert.NotNull(draftFile);
+                Assert.Equal("application/pdf", draftFile!.Value.ContentType);
+                Assert.Equal("referenced", System.Text.Encoding.UTF8.GetString(draftFile.Value.Content));
+                var otherSection = await sections.CreateAsync(Draft("Other"), "editor", default);
+                Assert.Null(await service.GetDraftInfoAsync(otherSection.Key, referenced.Key, default));
+                Assert.Null(await service.GetDraftFileAsync(otherSection.Key, referenced.Key, default));
+                Assert.Null(await service.GetPublishedAsync(referenced.Key, default));
+
                 await service.PromoteDraftAsync(section.Key, default);
                 Assert.Equal(referenced.PrivatePath, referenced.PublishedPath);
                 Assert.Null(unreferenced.PublishedPath);
@@ -283,6 +296,8 @@ namespace ATOGRegistration.Infrastructure.Tests
             public List<string> Promoted { get; } = new();
             public Task PromoteDraftAsync(string key, CancellationToken cancellationToken) { Promoted.Add(key); return Task.CompletedTask; }
             public Task<LandingAssetUploadDto> UploadDraftAsync(string key, IFormFile file, string actor, CancellationToken cancellationToken) => throw new NotSupportedException();
+            public Task<LandingAssetInfoDto?> GetDraftInfoAsync(string sectionKey, string assetKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+            public Task<(string FileName, string ContentType, byte[] Content)?> GetDraftFileAsync(string sectionKey, string assetKey, CancellationToken cancellationToken) => throw new NotSupportedException();
             public Task<(string FileName, string ContentType, byte[] Content)?> GetPublishedAsync(string key, CancellationToken cancellationToken) => throw new NotSupportedException();
         }
 

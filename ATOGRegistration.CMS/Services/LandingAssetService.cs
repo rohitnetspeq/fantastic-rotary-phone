@@ -97,6 +97,43 @@ namespace ATOGRegistration.CMS.Services
             await _db.SaveChangesAsync(cancellationToken);
         }
 
+        // Access is restricted to an asset linked to this section's current draft, including a freshly staged upload.
+        private async Task<LandingAsset?> FindDraftAssetAsync(string sectionKey, string assetKey, CancellationToken cancellationToken)
+        {
+            if (!LandingSectionValidation.IsKey(sectionKey) || !LandingSectionValidation.IsKey(assetKey)) return null;
+            return await _db.LandingAssets.AsNoTracking().SingleOrDefaultAsync(asset => asset.Key == assetKey &&
+                asset.Revisions.Any(link => link.SectionRevision.Section.Key == sectionKey &&
+                    link.SectionRevision.Section.DraftRevisionId == link.SectionRevisionId), cancellationToken);
+        }
+
+        private static string? PreviewMediaType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".pdf" => "application/pdf",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".gif" => "image/gif",
+            ".bmp" => "image/bmp",
+            ".webp" => "image/webp",
+            _ => null
+        };
+
+        public async Task<LandingAssetInfoDto?> GetDraftInfoAsync(string sectionKey, string assetKey, CancellationToken cancellationToken)
+        {
+            var asset = await FindDraftAssetAsync(sectionKey, assetKey, cancellationToken);
+            if (asset == null || !File.Exists(ResolvePath(asset.PrivatePath, asset.Key))) return null;
+            return new LandingAssetInfoDto(asset.Key, asset.OriginalFileName, asset.Length, PreviewMediaType(asset.PrivatePath) != null);
+        }
+
+        public async Task<(string FileName, string ContentType, byte[] Content)?> GetDraftFileAsync(string sectionKey, string assetKey, CancellationToken cancellationToken)
+        {
+            var asset = await FindDraftAssetAsync(sectionKey, assetKey, cancellationToken);
+            if (asset == null) return null;
+            var path = ResolvePath(asset.PrivatePath, asset.Key);
+            if (!File.Exists(path)) return null;
+            return (asset.OriginalFileName, PreviewMediaType(asset.PrivatePath) ?? "application/octet-stream",
+                await File.ReadAllBytesAsync(path, cancellationToken));
+        }
+
         public async Task<(string FileName, string ContentType, byte[] Content)?> GetPublishedAsync(string assetKey, CancellationToken cancellationToken)
         {
             if (!Guid.TryParseExact(assetKey, "N", out _)) return null;
