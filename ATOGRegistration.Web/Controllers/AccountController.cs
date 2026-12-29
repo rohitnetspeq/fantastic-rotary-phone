@@ -24,32 +24,40 @@ namespace ATOGRegistration.Web.Controllers
         /// <summary>Starts a sign-in at Sikkim GO (OpenID Connect); it sends the person back to /signin-oidc.</summary>
         [HttpGet("signin/sso")]
         [AllowAnonymous]
-        public IActionResult SsoSignInStart()
+        public IActionResult SsoSignInStart(string? formId = null)
         {
+            formId = NormalizeFormId(formId);
+            if (formId != null && User.Identity?.IsAuthenticated == true)
+                return RedirectToAction(nameof(SignedIn), new { formId });
             if (!_sso.IsConfigured)
-                return RedirectToAction(nameof(Login));
+                return RedirectToAction(nameof(Login), new { formId });
             return Challenge(new AuthenticationProperties
             {
-                RedirectUri = Url.Action(nameof(SignedIn))
+                RedirectUri = Url.Action(nameof(SignedIn), new { formId })
             }, SsoSignIn.Scheme);
         }
 
         /// <summary>Sends signed-in users with an application role to their dashboard.</summary>
         [HttpGet("signed-in")]
         [Authorize]
-        public IActionResult SignedIn()
+        public IActionResult SignedIn(string? formId = null)
         {
             // Signed in with Sikkim GO but no role in this application: Access Denied (Logout is there)
             var roles = UserRoleClaims.GetRoles(User);
             if (roles.Count == 0)
                 return RedirectToAction("AccessDenied", "Home");
+            formId = NormalizeFormId(formId);
+            if (formId != null)
+                return RedirectToAction("Submit", "Forms", new { area = "", id = formId });
             return RedirectToAction("Index", "Dashboard", new { area = "" });
         }
 
         [HttpGet("login")]
         [AllowAnonymous]
-        public IActionResult Login(bool signedOut = false)
+        public IActionResult Login(bool signedOut = false, string? formId = null)
         {
+            formId = NormalizeFormId(formId);
+            ViewBag.FormId = formId;
             ViewBag.SignedOut = signedOut;
             ViewBag.SsoName = _sso.IsConfigured ? _sso.Name : null;
 
@@ -57,9 +65,12 @@ namespace ATOGRegistration.Web.Controllers
             // person just signed out (going there again would sign them straight back in). Otherwise the page shows the
             // "Sign in with Sikkim GO" button.
             if (_sso.IsConfigured && _sso.AutoRedirect && !signedOut && TempData.Peek("Error") == null)
-                return RedirectToAction(nameof(SsoSignInStart));
+                return RedirectToAction(nameof(SsoSignInStart), new { formId });
             return View();
         }
+
+        private static string? NormalizeFormId(string? value) =>
+            Guid.TryParse(value, out var id) && id != Guid.Empty ? id.ToString("D") : null;
 
         [HttpPost("logout")]
         [ValidateAntiForgeryToken]

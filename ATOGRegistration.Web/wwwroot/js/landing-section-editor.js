@@ -13,6 +13,8 @@
     const iconSearch = document.getElementById('landing-icon-search');
     const iconResults = document.getElementById('landing-icon-results');
     const iconEmpty = document.getElementById('landing-icon-empty');
+    const presentation = document.getElementById('landing-presentation');
+    const sectionActions = document.getElementById('landing-section-actions');
     const editorBindings = new WeakMap();
     const expandedItems = new WeakSet();
     const expandedPages = new WeakSet();
@@ -226,6 +228,47 @@
         });
         renderAction();
     }
+    // Internal actions use typed routes, never a pasted redirect URL.
+    function portalActions(parent, owner) {
+        owner.Actions = owner.Actions || [];
+        const wrapper = element('div', 'border rounded p-3 mb-3');
+        parent.appendChild(wrapper);
+        function render() {
+            wrapper.replaceChildren();
+            wrapper.appendChild(element('div', 'form-label fw-semibold', 'Portal buttons (optional)'));
+            owner.Actions.forEach((action, index) => {
+                const row = element('div', 'border rounded p-3 mb-2');
+                wrapper.appendChild(row);
+                field(row, 'Button label', action, 'Label');
+                const label = element('label', 'form-label', 'Action');
+                const select = element('select', 'form-select');
+                [['sign-in', 'Sign in with Sikkim GO'], ['dashboard', 'Open dashboard / track application'],
+                 ['apply', 'Apply for a specific form'], ['section', 'Go to homepage section']].forEach(([value, title]) => {
+                    const option = element('option', '', title); option.value = value; select.appendChild(option);
+                });
+                select.value = action.Kind;
+                label.appendChild(select); row.appendChild(label);
+                const target = element('div'); row.appendChild(target);
+                function renderTarget() {
+                    target.replaceChildren();
+                    if (action.Kind === 'apply') field(target, 'Form definition ID (GUID)', action, 'Target');
+                    if (action.Kind === 'section') field(target, 'Landing section key (32 characters)', action, 'Target');
+                }
+                select.addEventListener('change', () => { action.Kind = select.value; action.Target = null; markDirty(); renderTarget(); });
+                renderTarget();
+                const primaryLabel = element('label', 'form-check mb-2');
+                const primary = element('input', 'form-check-input'); primary.type = 'checkbox'; primary.checked = !!action.Primary;
+                primary.addEventListener('change', () => { action.Primary = primary.checked; markDirty(); });
+                primaryLabel.append(primary, document.createTextNode(' Primary button')); row.appendChild(primaryLabel);
+                row.appendChild(button('Remove button', () => { owner.Actions.splice(index, 1); markDirty(); render(); }, 'btn btn-sm btn-outline-danger'));
+            });
+            if (owner.Actions.length < 3)
+                wrapper.appendChild(button('Add portal button', () => {
+                    owner.Actions.push({ Label: '', Kind: 'sign-in', Target: null, Primary: true }); markDirty(); render();
+                }, 'btn btn-sm btn-outline-primary'));
+        }
+        render();
+    }
     function renderItems() {
         syncEditors(); disposeEditors(itemsContainer);
         const names = { cards: 'card', steps: 'step', resources: 'resource', accordion: 'question' };
@@ -253,6 +296,7 @@
                 checkLabel.append(check, document.createTextNode(' Important')); body.appendChild(checkLabel);
             }
             if (currentLayout === 'cards' || currentLayout === 'resources') actionControls(body, item);
+            if (currentLayout === 'cards') portalActions(body, item);
             const move = target => {
                 [content.Items[target], content.Items[index]] = [content.Items[index], content.Items[target]];
                 markDirty(); renderItems(); itemsContainer.children[target].querySelector('summary').focus();
@@ -292,6 +336,10 @@
     }
     function renderLayout() {
         const isRich = currentLayout === 'rich-text';
+        document.getElementById('landing-presentation-panel').hidden = currentLayout !== 'cards';
+        presentation.value = content.Presentation || '';
+        sectionActions.replaceChildren();
+        portalActions(sectionActions, content);
         document.getElementById('landing-rich-panel').hidden = !isRich;
         document.getElementById('landing-items-panel').hidden = isRich;
         document.getElementById('landing-pages-panel').hidden = currentLayout !== 'cards';
@@ -302,9 +350,10 @@
     }
     jQuery(rich).summernote(summernoteOptions(200, html => { content.Html = html; markDirty(); }));
     jQuery(rich).next('.note-editor').find('.note-editable').attr({ role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Section content' });
+    presentation.addEventListener('change', () => { content.Presentation = presentation.value || null; markDirty(); });
     layout.addEventListener('change', () => {
         syncEditors();
-        if ((content.Items.length || pages.length || (content.Html && content.Html.trim())) && !window.confirm('Changing the layout removes this draft’s current items, section content and detail pages. Continue?')) { layout.value = currentLayout; return; }
+        if ((content.Items.length || pages.length || (content.Actions || []).length || content.Presentation || (content.Html && content.Html.trim())) && !window.confirm('Changing the layout removes this draft’s current items, section content, buttons and detail pages. Continue?')) { layout.value = currentLayout; return; }
         content = { Html: null, Items: [] }; pages = []; currentLayout = layout.value; markDirty(); renderLayout();
     });
     document.getElementById('landing-add-item').addEventListener('click', () => {

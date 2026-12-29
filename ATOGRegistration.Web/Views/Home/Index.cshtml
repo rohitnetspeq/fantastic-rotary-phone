@@ -1,6 +1,7 @@
 @using Microsoft.Extensions.Options
 @using ATOGRegistration.Web.Configuration
 @using ATOGRegistration.Web.Services.CMS
+@using ATOGRegistration.Web.Models.CMS
 @inject IOptionsSnapshot<GovernmentPortalTheme> PortalTheme
 @inject LandingSectionClient LandingSections
 @{
@@ -8,11 +9,14 @@
     var theme = PortalTheme.Value;
     var activeTheme = theme.GetTheme();
     ViewData["Title"] = theme.ServiceName;
+    var publishedSections = await LandingSections.PublishedAsync(Context.RequestAborted);
 }
 
 <!-- ======================================================================
      1. Citizen Hero Section
      ====================================================================== -->
+@if (!publishedSections.Any(s => s.Layout == LandingLayouts.Cards && s.Content.Presentation == "hero"))
+{
 <section class="gov-hero-section" aria-labelledby="hero-heading">
     <div class="container-xl">
         <div class="row align-items-center g-4 g-lg-5">
@@ -40,6 +44,7 @@
         </div>
     </div>
 </section>
+}
 
 <!-- ======================================================================
      2. SPSDA Key Service Metrics Floating Bar
@@ -102,9 +107,6 @@
      ====================================================================== -->
 @* @await Html.PartialAsync("_CitizenQuickAccess", theme) *@
 
-@{
-    var publishedSections = await LandingSections.PublishedAsync(Context.RequestAborted);
-}
 @if (publishedSections.Count > 0)
 {
     @await Html.PartialAsync("_LandingSections", publishedSections)

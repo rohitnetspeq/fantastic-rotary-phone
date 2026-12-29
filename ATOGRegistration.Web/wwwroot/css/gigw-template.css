@@ -216,6 +216,27 @@
     --gov-footer-link: #E0E4E9;
 }
 
+/* Optional theme; existing portal themes remain unchanged. */
+[data-theme="royal-navy"],
+.theme-royal-navy {
+    --gov-primary: #173A59;
+    --gov-primary-rgb: 23, 58, 89;
+    --gov-primary-dark: #112C43;
+    --gov-secondary: #10273C;
+    --gov-accent: #2C608B;
+    --gov-accent-rgb: 44, 96, 139;
+    --gov-accent-hover: #204B70;
+    --gov-highlight: #F4D06C;
+    --gov-hero-gradient: linear-gradient(120deg, #16354F 0%, #1E4265 65%, #1C5672 100%);
+    --gov-hero-pattern: radial-gradient(circle at 85% 20%, rgba(255,255,255,.12) 0%, transparent 42%);
+    --gov-card-badge-bg: #E4EFF8;
+    --gov-card-badge-text: #234E76;
+    --gov-light-bg: #F5F7FA;
+    --gov-border: #D6E0E9;
+    --gov-footer-bg: #132B40;
+    --gov-footer-link: #E4EDF6;
+}
+
 /* ==========================================================================
    Shared semantic tokens (same in every theme)
    ========================================================================== */
@@ -1059,4 +1080,26 @@ body.high-contrast .gov-quick-access-section {
     vertical-align: -2px;
     border: 1.5px solid #ffffff;
     box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+}
+
+
+/* Shared controls, independent of the existing dashboard/status components. */
+[data-theme="royal-navy"] .btn-primary {
+    color: #fff;
+    background-color: var(--gov-primary);
+    border-color: var(--gov-primary);
+}
+[data-theme="royal-navy"] .btn-primary:hover,
+[data-theme="royal-navy"] .btn-primary:focus-visible {
+    background-color: var(--gov-primary-dark);
+    border-color: var(--gov-primary-dark);
+}
+[data-theme="royal-navy"] .btn-outline-primary {
+    color: var(--gov-primary);
+    border-color: var(--gov-primary);
+}
+[data-theme="royal-navy"] .btn-outline-primary:hover,
+[data-theme="royal-navy"] .btn-outline-primary:focus-visible {
+    color: #fff;
+    background-color: var(--gov-primary);
 }

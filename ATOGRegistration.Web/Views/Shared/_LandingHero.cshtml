@@ -1,0 +1,63 @@
+@using ATOGRegistration.Web.Models.CMS
+@using ATOGRegistration.Shared.Models
+@using ATOGRegistration.Web.Configuration
+@using Microsoft.Extensions.Options
+@inject IOptionsSnapshot<GovernmentPortalTheme> PortalTheme
+@model PublishedLandingSection
+@{
+    var anchor = $"cms-{Model.Key}";
+    var panel = Model.Content.Items.FirstOrDefault();
+}
+<section id="@anchor" tabindex="-1" class="landing-home-hero" aria-labelledby="@anchor-heading">
+    <div class="container-xl">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-7">
+                @if (!string.IsNullOrWhiteSpace(Model.Eyebrow))
+                {
+                    <div class="landing-hero-eyebrow">@Model.Eyebrow</div>
+                }
+                <h1 id="@anchor-heading">@Model.Title</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+                {
+                    <p class="landing-hero-description">@Model.Subtitle</p>
+                }
+                <partial name="_LandingActions" model="Model.Content.Actions" />
+            </div>
+            @if (panel != null)
+            {
+                <div class="col-lg-5">
+                    <article class="landing-hero-panel">
+                        <div class="landing-hero-art">
+                            <img src="@Url.Content(PortalTheme.Value.HeroIllustrationPath)" alt="" />
+                        </div>
+                        <div class="p-4">
+                            @if (!string.IsNullOrWhiteSpace(panel.PillLabel)) { <span class="gov-card-badge mb-2">@panel.PillLabel</span> }
+                            <h2 class="h5 fw-bold">@if (LandingIconCatalog.Contains(panel.Icon)) { <i class="fa-solid fa-@panel.Icon me-2" aria-hidden="true"></i> }@panel.Title</h2>
+                            <div class="landing-card-body small">@Html.Raw(panel.Html)</div>
+                            @if (!string.IsNullOrWhiteSpace(panel.FooterText)) { <p class="small border-top pt-3">@panel.FooterText</p> }
+                            <partial name="_LandingActions" model="panel.Actions" />
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+        @if (Model.Content.Items.Count > 1)
+        {
+            <div class="landing-hero-highlights">
+                @foreach (var item in Model.Content.Items.Skip(1))
+                {
+                    <div>
+                        @if (LandingIconCatalog.Contains(item.Icon)) { <span class="landing-hero-highlight-icon"><i class="fa-solid fa-@item.Icon" aria-hidden="true"></i></span> }
+                        <div class="landing-hero-highlight-copy">
+                            <strong>@item.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(item.PillLabel)) { <span class="d-block small">@item.PillLabel</span> }
+                        @if (!string.IsNullOrWhiteSpace(item.Html)) { <div class="small">@Html.Raw(item.Html)</div> }
+                        @if (!string.IsNullOrWhiteSpace(item.FooterText)) { <div class="small">@item.FooterText</div> }
+                        <partial name="_LandingActions" model="item.Actions" />
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

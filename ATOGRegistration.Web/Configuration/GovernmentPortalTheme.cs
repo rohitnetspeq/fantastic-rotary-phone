@@ -25,7 +25,7 @@ namespace ATOGRegistration.Web.Configuration
 
         public string LogoLightPath { get; set; } = "~/images/sikkim-government-logo-light.webp";
         public string LogoDarkPath { get; set; } = "~/images/sikkim-government-logo-dark.webp";
-        public string HeroIllustrationPath { get; set; } = "~/images/sikkim-government-neutral-service-banner.webp";
+        public string HeroIllustrationPath { get; set; } = "~/images/mountains-banner.webp";
         public string EligibilityImagePath { get; set; } = "~/images/service-eligibility.svg";
         public string DocumentsImagePath { get; set; } = "~/images/service-documents.svg";
         public string FeesImagePath { get; set; } = "~/images/service-fees.svg";
@@ -377,6 +377,15 @@ namespace ATOGRegistration.Web.Configuration
                 PrimaryButtonClass = "btn-gov-accent",
                 SecondaryButtonClass = "btn-outline-gov-light",
                 FooterClass = "gov-footer"
+            },
+            ["Royal Navy"] = new ThemeDefinition
+            {
+                Name = "Royal Navy",
+                Slug = "royal-navy",
+                PrimaryHex = "#173A59",
+                AccentHex = "#2C608B",
+                Description = "Deep navy, blue and warm gold for public services.",
+                RecommendedDepartments = "Tourism, public service portals"
             }
         };
 

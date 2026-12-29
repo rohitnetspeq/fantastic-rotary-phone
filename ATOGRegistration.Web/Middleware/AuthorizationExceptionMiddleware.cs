@@ -54,7 +54,7 @@ namespace ATOGRegistration.Web.Middleware
                     var tempData = context.RequestServices.GetRequiredService<ITempDataDictionaryFactory>().GetTempData(context);
                     tempData["Error"] = ex.Message;
                     tempData.Save();
-                    context.Response.Redirect("/Account/Login");
+                    context.Response.Redirect("/Account/signin/sso");
                     return;
                 }
 
@@ -65,7 +65,7 @@ namespace ATOGRegistration.Web.Middleware
                     context.Response.ContentType = "text/html; charset=utf-8";
                     await context.Response.WriteAsync("<!DOCTYPE html><html><body style=\"font-family:sans-serif;padding:2rem\"><h3>Access denied</h3><p>"
                         + System.Net.WebUtility.HtmlEncode(ex.Message)
-                        + "</p><form method=\"get\" action=\"/Account/Login\"><button type=\"submit\">Back to sign in</button></form></body></html>");
+                        + "</p><form method=\"get\" action=\"/Account/signin/sso\"><button type=\"submit\">Back to sign in</button></form></body></html>");
                     return;
                 }
 
