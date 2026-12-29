@@ -5,7 +5,7 @@
 *@
 @{
     var error = ViewData["Error"] as string;
-    // Keep every current filter (including a deliberately empty ApplicationIds) in pager/reload URLs.
+    // Keep current filters in pager/reload URLs.
     var filterQuery = Microsoft.AspNetCore.Http.QueryString.Create(Context.Request.Query
         .Where(q => !string.Equals(q.Key, "PageNo", StringComparison.OrdinalIgnoreCase)
                  && !string.Equals(q.Key, "PageSize", StringComparison.OrdinalIgnoreCase)));
@@ -14,44 +14,45 @@
         pagerUrl, new Dictionary<string, string?> { ["PageNo"] = page.ToString(), ["PageSize"] = Model.PageSize.ToString() });
 }
 <div id="applicationsGrid" data-current-url="@(Context.Request.Path + Context.Request.QueryString)">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Application ID</th>
-                    <th>Category</th>
-                    <th>Applicant name</th>
-                    <th>Gender</th>
-                    <th>District</th>
-                    <th>Date of birth</th>
-                    <th>Contact number</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+    <div class="table-responsive application-table-wrap">
+        <table class="table table-hover align-middle application-table" role="table" aria-label="Applications">
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Application ID</th>
+                    <th scope="col" role="columnheader">Category</th>
+                    <th scope="col" role="columnheader">Applicant name</th>
+                    <th scope="col" role="columnheader">Gender</th>
+                    <th scope="col" role="columnheader">District</th>
+                    <th scope="col" role="columnheader">Date of birth</th>
+                    <th scope="col" role="columnheader">Contact number</th>
+                    <th scope="col" role="columnheader">Status</th>
+                    <th scope="col" role="columnheader">Actions</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 @if (!string.IsNullOrEmpty(error))
                 {
-                    <tr>
-                        <td colspan="9" class="text-center text-danger"><i class="fas fa-exclamation-triangle me-2"></i>@error</td>
+                    <tr class="application-empty" role="row">
+                        <td role="cell" colspan="9" class="text-center text-danger"><i class="fas fa-exclamation-triangle me-2"></i>@error</td>
                     </tr>
                 }
                 else if (Model.Items.Count == 0)
                 {
-                    <tr><td colspan="9" class="text-center text-muted">No applications found</td></tr>
+                    <tr class="application-empty" role="row"><td role="cell" colspan="9" class="text-center text-muted">No applications found</td></tr>
                 }
                 @foreach (var app in Model.Items)
                 {
                     var wf = app.Workflow;
-                    <tr>
-                        <td>@app.ApplicationNumber</td>
-                        <td>@(app.FormName ?? app.ApplicationType ?? "-")</td>
-                        <td>@(string.IsNullOrEmpty(app.Name) ? "-" : app.Name)</td>
-                        <td>@(app.GenderName ?? app.Gender ?? "-")</td>
-                        <td>@(app.DistrictName ?? "-")</td>
-                        <td>@(app.DateOfBirth?.ToString("dd MMM yyyy") ?? "-")</td>
-                        <td>@(app.ContactNumber ?? "-")</td>
-                        <td>
+                    <tr class="application-record" role="row">
+                        <td role="cell" class="application-field application-number"><span class="application-field-label" aria-hidden="true">Application ID</span><span class="application-field-value">@app.ApplicationNumber</span></td>
+                        <td role="cell" class="application-field application-category"><span class="application-field-label" aria-hidden="true">Category</span><span class="application-field-value">@(app.FormName ?? app.ApplicationType ?? "-")</span></td>
+                        <td role="cell" class="application-field application-name"><span class="application-field-label" aria-hidden="true">Applicant name</span><span class="application-field-value">@(string.IsNullOrEmpty(app.Name) ? "-" : app.Name)</span></td>
+                        <td role="cell" class="application-field application-gender"><span class="application-field-label" aria-hidden="true">Gender</span><span class="application-field-value">@(app.GenderName ?? app.Gender ?? "-")</span></td>
+                        <td role="cell" class="application-field application-district"><span class="application-field-label" aria-hidden="true">District</span><span class="application-field-value">@(app.DistrictName ?? "-")</span></td>
+                        <td role="cell" class="application-field application-dob"><span class="application-field-label" aria-hidden="true">Date of birth</span><span class="application-field-value">@(app.DateOfBirth?.ToString("dd MMM yyyy") ?? "-")</span></td>
+                        <td role="cell" class="application-field application-contact"><span class="application-field-label" aria-hidden="true">Contact number</span><span class="application-field-value">@(app.ContactNumber ?? "-")</span></td>
+                        <td role="cell" class="application-field application-status-cell">
+                            <span class="application-field-label" aria-hidden="true">Status</span>
                             <partial name="_pvApplicationStatus" model="@(new ATOGRegistration.Application.DTOs.ApplicationStatusDisplayDto { Name = string.IsNullOrEmpty(app.Status) ? "-" : app.Status, Color = app.StatusColor })" />
                             @if (!string.IsNullOrEmpty(app.PaymentNote))
                             {
@@ -110,8 +111,11 @@
                                 }
                             }
                         </td>
-                        <td class="text-nowrap">
-                            <partial name="_pvApplicationRowActions" model="app" />
+                        <td role="cell" class="application-field application-actions-cell">
+                            <span class="application-field-label" aria-hidden="true">Actions</span>
+                            <div class="application-actions">
+                                <partial name="_pvApplicationRowActions" model="app" />
+                            </div>
                         </td>
                     </tr>
                 }
@@ -123,8 +127,8 @@
     {
         <div class="ns-grid-pager" data-sks-target="#applicationsGrid">
             <div class="row">
-                <div class="d-none d-sm-block col-md-3 col-sm-3">@Model.TotalCount &nbsp;Record(s)</div>
-                <div class="col-md-9 col-sm-9 ns-pagination text-right" data-sks-target="#applicationsGrid"
+                <div class="col-md-3 col-12 application-record-count">@Model.TotalCount &nbsp;Record(s)</div>
+                <div class="col-md-9 col-12 ns-pagination" data-sks-target="#applicationsGrid"
                      data-sks-actionlink="@pagerUrl">
                     @Html.PageLinks(Model, PageUrl)
                 </div>

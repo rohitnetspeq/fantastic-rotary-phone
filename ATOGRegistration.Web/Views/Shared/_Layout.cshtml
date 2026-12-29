@@ -12,13 +12,15 @@
     <title>@brand.Title</title>
     <link rel="icon" href="@Url.Content(PortalTheme.Value.LogoDarkPath)" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/gigw-template.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link href="~/font-awesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/ATOGRegistration.Web.styles.css" asp-append-version="true" />
     <link href="~/lib/toastr/toastr.min.css" rel="stylesheet" />
     @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/portal-theme.css" asp-append-version="true" />
 </head>
-<body>
+<body data-theme="@PortalTheme.Value.GetThemeSlug()">
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">

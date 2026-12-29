@@ -241,6 +241,10 @@
    Shared semantic tokens (same in every theme)
    ========================================================================== */
 :root {
+    --gov-surface: #ffffff;
+    --gov-control-border: #8795a5;
+    --gov-radius: 8px;
+    --gov-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --gov-text: #1B2430; /* 15.7:1 on white */
     --gov-text-muted: #4B5767; /* 7.3:1 on white */
     --gov-success: #146C43; /* 6.4:1 */
@@ -258,7 +262,7 @@
    ========================================================================== */
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--gov-font-family);
     color: var(--gov-text);
     background-color: #ffffff;
     line-height: 1.6;
