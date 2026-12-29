@@ -12,6 +12,10 @@ namespace ATOGRegistration.CMS.Services
         public static string SanitizeLanding(string html)
         {
             var sanitizer = CreateSanitizer();
+            sanitizer.AllowedTags.Add("div");
+            sanitizer.AllowedTags.Add("span");
+            sanitizer.AllowedTags.Add("pre");
+            sanitizer.AllowedTags.Add("code");
             sanitizer.AllowedAttributes.Add("class");
             sanitizer.AllowedClasses.Add("fa-solid");
             foreach (var icon in LandingIconCatalog.Icons) sanitizer.AllowedClasses.Add("fa-" + icon.Key);

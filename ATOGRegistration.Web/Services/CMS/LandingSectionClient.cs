@@ -56,6 +56,18 @@ namespace ATOGRegistration.Web.Services.CMS
         public async Task<ATOGRegistration.Shared.Models.FileResponseDto?> DownloadAsync(string key, CancellationToken cancellationToken) =>
             await _http.GetFileAsync($"api/landing-assets/{Uri.EscapeDataString(key)}", cancellationToken);
 
+        public async Task<LandingAssetInfoResult?> DraftAssetInfoAsync(string key, string assetKey, CancellationToken cancellationToken)
+        {
+            var response = await _http.GetAsync<ApiResponseDto<LandingAssetInfoResult>>(
+                Url($"{Uri.EscapeDataString(key)}/assets/{Uri.EscapeDataString(assetKey)}/info"), cancellationToken);
+            if (response is not { Success: true })
+                throw new InvalidOperationException(response?.Message ?? "The draft attachment could not be loaded.");
+            return response.Data;
+        }
+
+        public Task<FileResponseDto?> DownloadDraftAssetAsync(string key, string assetKey, CancellationToken cancellationToken) =>
+            _http.GetFileAsync(Url($"{Uri.EscapeDataString(key)}/assets/{Uri.EscapeDataString(assetKey)}/file"), cancellationToken);
+
         public async Task<LandingAssetUploadResult?> UploadAsync(string key, IFormFile file, CancellationToken cancellationToken)
         {
             var response = await _http.UploadFileAsync<ApiResponseDto<LandingAssetUploadResult>>($"api/landing-sections/{Uri.EscapeDataString(key)}/assets", file, cancellationToken);

@@ -93,6 +93,30 @@ namespace ATOGRegistration.Api.Controllers.CMS
         }
 
         [Authorize(Roles = AppRoles.SuperAdmin)]
+        [HttpGet("{key}/assets/{assetKey}/info")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> DraftAssetInfo(string key, string assetKey, CancellationToken cancellationToken)
+        {
+            if (_assets == null) return StatusCode(503, ApiResponseDto<object>.Error("Landing asset storage is unavailable."));
+            var asset = await _assets.GetDraftInfoAsync(key, assetKey, cancellationToken);
+            return asset == null
+                ? NotFound(ApiResponseDto<object>.Error("The draft attachment could not be found."))
+                : Ok(ApiResponseDto<LandingAssetInfoDto>.Ok(asset));
+        }
+
+        [Authorize(Roles = AppRoles.SuperAdmin)]
+        [HttpGet("{key}/assets/{assetKey}/file")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> DraftAssetFile(string key, string assetKey, CancellationToken cancellationToken)
+        {
+            if (_assets == null) return StatusCode(503);
+            var asset = await _assets.GetDraftFileAsync(key, assetKey, cancellationToken);
+            if (asset == null) return NotFound();
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return File(asset.Value.Content, asset.Value.ContentType, asset.Value.FileName);
+        }
+
+        [Authorize(Roles = AppRoles.SuperAdmin)]
         [HttpPost("{key}/publish")]
         public async Task<IActionResult> Publish(string key, LandingSectionVersionRequest request, CancellationToken cancellationToken)
         {

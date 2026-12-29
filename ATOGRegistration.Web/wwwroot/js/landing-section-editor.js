@@ -194,6 +194,47 @@
                 const status = element('p', 'small text-muted', item.AssetKey ? 'A file is attached. Choose another file to replace it.' : 'No file attached.');
                 status.setAttribute('role', 'status');
                 actionFields.appendChild(status);
+                const attachmentLinks = element('div', 'd-flex flex-wrap gap-2 mb-2');
+                actionFields.appendChild(attachmentLinks);
+                function assetUrl(base, assetKey, preview) {
+                    const url = new URL(base, window.location.href);
+                    url.searchParams.set('key', form.dataset.sectionKey);
+                    url.searchParams.set('assetKey', assetKey);
+                    if (preview) url.searchParams.set('preview', 'true');
+                    return url.toString();
+                }
+                function showAttachment(asset, unsaved) {
+                    if (item.AssetKey !== asset.key || !status.isConnected) return;
+                    const size = Number.isFinite(asset.length) ? ' (' + (asset.length / 1024 / 1024).toFixed(2) + ' MB)' : '';
+                    status.textContent = 'Attached: ' + asset.fileName + size + (unsaved ? '. Save the draft to use this file.' : '');
+                    attachmentLinks.replaceChildren();
+                    if (asset.canPreview) {
+                        const view = element('a', 'btn btn-sm btn-outline-primary', 'View file');
+                        view.href = assetUrl(form.dataset.assetFileUrl, asset.key, true);
+                        view.target = '_blank'; view.rel = 'noopener noreferrer';
+                        attachmentLinks.appendChild(view);
+                    }
+                    const download = element('a', 'btn btn-sm btn-outline-secondary', 'Download file');
+                    download.href = assetUrl(form.dataset.assetFileUrl, asset.key, false);
+                    attachmentLinks.appendChild(download);
+                }
+                async function loadAttachment(assetKey, unsaved = false) {
+                    status.textContent = 'Loading attachment details...';
+                    attachmentLinks.replaceChildren();
+                    try {
+                        const response = await fetch(assetUrl(form.dataset.assetInfoUrl, assetKey, false), {
+                            credentials: 'same-origin', headers: { 'Accept': 'application/json' }, cache: 'no-store'
+                        });
+                        if (!response.ok) throw new Error('Attachment details unavailable (' + response.status + ').');
+                        const asset = await response.json();
+                        if (asset.key !== assetKey || !asset.fileName) throw new Error('Invalid attachment response.');
+                        showAttachment(asset, unsaved);
+                    } catch (e) {
+                        if (item.AssetKey === assetKey && status.isConnected)
+                            status.textContent = 'File attached, but details could not be loaded: ' + e.message;
+                    }
+                }
+                if (item.AssetKey && form.dataset.sectionKey) loadAttachment(item.AssetKey);
                 if (!form.dataset.sectionKey) {
                     actionFields.appendChild(element('p', 'alert alert-info', 'Save this section as a draft before uploading a file.'));
                 } else {
@@ -207,11 +248,14 @@
                         locked.forEach(control => { control.disabled = true; });
                         pendingUploads++; status.textContent = 'Uploading...';
                         try {
-                            const response = await fetch(form.dataset.uploadUrl, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
+                            /*const response = await fetch(form.dataset.uploadUrl, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } });*/
+                            const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+                            const response = await fetch(form.dataset.uploadUrl, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'RequestVerificationToken': token } });
                             const result = await response.json();
                             if (!response.ok || !result.key) throw new Error(result.message || 'Upload failed.');
                             item.AssetKey = result.key; item.ExternalUrl = null; item.DetailPageKey = null; markDirty();
-                            status.textContent = 'Attached: ' + result.fileName + '. Save the draft to use this file.';
+                            showAttachment({ key: result.key, fileName: result.fileName, length: result.length,
+                                canPreview: /\.(pdf|jpe?g|png|gif|bmp|webp)$/i.test(result.fileName || '') }, true);
                         } catch (e) { status.textContent = 'Upload failed: ' + e.message; }
                         finally { pendingUploads--; locked.forEach(control => { control.disabled = false; }); }
                     }, 'btn btn-outline-primary mt-2');
