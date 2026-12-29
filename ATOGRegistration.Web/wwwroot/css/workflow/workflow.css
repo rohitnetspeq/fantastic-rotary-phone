@@ -3,10 +3,10 @@
    ========================================================================= */
 
 :root {
-    --wf-accent: #4f46e5;
-    --wf-accent-soft: #eef2ff;
-    --wf-border: #e2e8f0;
-    --wf-muted: #64748b;
+    --wf-accent: var(--gov-primary, #4f46e5);
+    --wf-accent-soft: var(--gov-card-badge-bg, #eef2ff);
+    --wf-border: var(--gov-border, #e2e8f0);
+    --wf-muted: var(--gov-text-muted, #64748b);
     --wf-canvas-bg: #f8fafc;
     --wf-dot: #cbd5e1;
     --wf-card-bg: #ffffff;

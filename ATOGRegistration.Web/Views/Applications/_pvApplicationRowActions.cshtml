@@ -26,14 +26,18 @@
     var showGenerate = offersActions && wf!.TaskType == WorkflowHtml.GenerateTask;
 }
 <div class="btn-group btn-group-sm" role="group">
-    <a href="@viewUrl" class="btn btn-outline-primary" title="View Details"><i class="fas fa-eye"></i></a>
+    <a href="@viewUrl" class="btn btn-outline-primary" title="View Details" aria-label="View details"><i class="fas fa-eye" aria-hidden="true"></i> <span class="application-action-label">View</span></a>
 </div>
 
 @if (showEdit)
 {
     <div class="btn-group btn-group-sm" role="group">
-        <a href="@editUrl" class="btn @(isApplicantTask || isDraft ? "btn-primary-purple" : "btn-outline-primary")" title="@(isDraft ? "Continue the application and submit it" : isUpload ? "Upload documents" : isProvide ? "Fill in the requested details" : isApplicantTask ? "Correct and resubmit" : "Edit Details")">
+        <a href="@editUrl" class="btn @(isApplicantTask || isDraft ? "btn-primary-purple" : "btn-outline-primary")" aria-label="@(isDraft ? "Continue application" : isUpload ? "Upload documents" : isProvide ? "Fill details" : isApplicantTask ? "Correct and resubmit" : "Edit details")" title="@(isDraft ? "Continue the application and submit it" : isUpload ? "Upload documents" : isProvide ? "Fill in the requested details" : isApplicantTask ? "Correct and resubmit" : "Edit Details")">
             <i class="fas @(isDraft ? "fa-play" : isUpload ? "fa-upload" : isProvide ? "fa-file-pen" : "fa-edit")"></i>@(isDraft ? " Continue" : isUpload ? " Upload" : isProvide ? " Fill details" : isApplicantTask ? " Correct" : "")
+            @if (!isDraft && !isApplicantTask)
+            {
+                <span class="application-action-label">Edit</span>
+            }
         </a>
     </div>
 }

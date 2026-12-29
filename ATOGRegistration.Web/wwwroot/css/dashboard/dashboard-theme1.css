@@ -1,5 +1,5 @@
 /* ========================================================
-   DYNAMIC DASHBOARD - EMMIS MODERN NAVY & SAGE - HOST THEME ADAPTER
+   DYNAMIC DASHBOARD - GOVERNMENT PORTAL - HOST THEME ADAPTER
    ======================================================== */
 
 /* Explicit scoped foundation: do not depend on root Bootstrap aliases. */
@@ -10,46 +10,46 @@
 #dashboardFilterConfigModal,
 #addWidgetModal,
 #widgetConfigModal {
-    --dd-primary: #203e70;
-    --dd-primary-hover: #162d54;
-    --dd-primary-light: #edf3fa;
+    --dd-primary: var(--gov-primary);
+    --dd-primary-hover: var(--gov-primary-dark);
+    --dd-primary-light: var(--gov-card-badge-bg);
     --dd-primary-contrast: #ffffff;
     --dd-surface: #ffffff;
-    --dd-surface-secondary: #f4f7f6;
-    --dd-text: #202e39;
-    --dd-text-heading: #203e70;
-    --dd-text-muted: #52656b;
-    --dd-border-color: #dce5e4;
+    --dd-surface-secondary: var(--gov-light-bg);
+    --dd-text: var(--gov-text);
+    --dd-text-heading: var(--gov-primary);
+    --dd-text-muted: var(--gov-text-muted);
+    --dd-border-color: var(--gov-border);
     --dd-border-width: 1px;
     --dd-radius-sm: 10px;
     --dd-radius-md: 10px;
     --dd-radius-lg: 14px;
-    --dd-success: #006b58;
-    --dd-danger: #ba1a1a;
+    --dd-success: var(--gov-success);
+    --dd-danger: var(--gov-danger);
     --dd-warning: #87521e;
-    --dd-focus-outline: 3px solid #203e70;
-    --dd-focus-ring: 0 0 0 3px rgba(32, 62, 112, 0.22);
+    --dd-focus-outline: 3px solid var(--gov-primary);
+    --dd-focus-ring: 0 0 0 3px rgba(var(--gov-primary-rgb), 0.22);
 }
 
 /* Theme integration */
 :where(:is(#dashboardGrid, #reportViewer), #dashboardFilters) {
     --bs-body-bg: #ffffff;
-    --bs-body-color: #202e39;
-    --bs-secondary-color: #52656b;
+    --bs-body-color: var(--gov-text);
+    --bs-secondary-color: var(--gov-text-muted);
     --bs-border-width: 1px;
-    --bs-border-color: #dce5e4;
+    --bs-border-color: var(--gov-border);
     --bs-border-radius: 10px;
-    --bs-tertiary-bg: #f4f7f6;
-    --bs-primary: #203e70;
+    --bs-tertiary-bg: var(--gov-light-bg);
+    --bs-primary: var(--gov-primary);
     font-family: inherit;
-    color: #202e39;
+    color: var(--gov-text);
 }
 
 /* Dashboard canvas and EMMIS host layout integration. */
 .content-card:has(:is(#dashboardGrid, #reportViewer)),
 .container-fluid:has(> #dashboardAntiForgeryForm),
 :is(#dashboardGrid, #reportViewer) {
-    --dd-dashboard-bg: #eef3f2;
+    --dd-dashboard-bg: var(--gov-light-bg);
 }
 
 .content-card:has(:is(#dashboardGrid, #reportViewer)) {
@@ -70,7 +70,7 @@
     --dd-gauge-stroke-width: 12;
     --dd-gauge-value-size: 2rem;
     --dd-progress-height: 6px;
-    --dd-progress-fill-bg: #203e70;
+    --dd-progress-fill-bg: var(--gov-primary);
     --dd-progress-item-gap: 0.625rem;
     --dd-list-item-bg: #ffffff;
     --dd-list-item-padding: 0.625rem 0.75rem;
@@ -82,13 +82,13 @@
     --dd-badge-padding: 0.35em 0.8em;
     --dd-pagination-mobile-button-size: 40px;
     --dd-widget-bg: #ffffff;
-    --dd-widget-color: #202e39;
+    --dd-widget-color: var(--gov-text);
     --dd-widget-border-width: 1px;
-    --dd-widget-border-color: #dce5e4;
+    --dd-widget-border-color: var(--gov-border);
     --dd-widget-radius: 14px;
     --dd-widget-shadow: 0 1px 2px rgba(24, 48, 59, 0.04), 0 4px 14px rgba(24, 48, 59, 0.06);
     --dd-widget-header-bg: #ffffff;
-    --dd-widget-header-color: #203e70;
+    --dd-widget-header-color: var(--gov-primary);
     --dd-widget-header-border-color: transparent;
     --dd-widget-title-size: 0.9375rem;
     --dd-widget-title-weight: 600;
@@ -100,18 +100,18 @@
 
 :is(#dashboardGrid, #reportViewer) {
     /* Metric widgets */
-    --dd-metric-color: #203e70;
+    --dd-metric-color: var(--gov-primary);
     --dd-metric-font-size: 2.125rem;
     --dd-metric-mobile-font-size: 1.75rem;
     --dd-metric-font-weight: 750;
     --dd-metric-line-height: 1.1;
     --dd-metric-value-margin: 0;
-    --dd-metric-label-color: #52656b;
+    --dd-metric-label-color: var(--gov-text-muted);
     --dd-metric-label-size: 0.8125rem;
     --dd-metric-label-weight: 500;
     --dd-metric-label-transform: none;
     --dd-metric-label-spacing: 0.01em;
-    --dd-metric-subtitle-color: #52656b;
+    --dd-metric-subtitle-color: var(--gov-text-muted);
     --dd-metric-subtitle-size: 0.8125rem;
     /* Modern metric presentation */
     --dd-metric-gap: 0.875rem;
@@ -120,32 +120,32 @@
     --dd-metric-icon-font-size: 1.25rem;
     --dd-metric-icon-radius: 12px;
     --dd-metric-icon-bg: #e5f2ef;
-    --dd-metric-icon-color: #006b58;
+    --dd-metric-icon-color: var(--gov-success);
     --dd-metric-decoration-size: 5.5rem;
     --dd-metric-decoration-offset: -2rem;
-    --dd-metric-decoration-color: #203e70;
+    --dd-metric-decoration-color: var(--gov-primary);
     --dd-metric-decoration-opacity: 0.06;
     /* Gauge widgets */
-    --dd-gauge-track-color: #dce5e4;
-    --dd-gauge-fill-color: #203e70;
-    --dd-gauge-value-color: #203e70;
-    --dd-gauge-label-color: #52656b;
+    --dd-gauge-track-color: var(--gov-border);
+    --dd-gauge-fill-color: var(--gov-primary);
+    --dd-gauge-value-color: var(--gov-primary);
+    --dd-gauge-label-color: var(--gov-text-muted);
     /* Progress widgets */
-    --dd-progress-track-bg: #dce5e4;
-    --dd-progress-label-color: #202e39;
-    --dd-progress-value-color: #52656b;
+    --dd-progress-track-bg: var(--gov-border);
+    --dd-progress-label-color: var(--gov-text);
+    --dd-progress-value-color: var(--gov-text-muted);
     --dd-progress-value-weight: 600;
     --dd-progress-radius: 10px;
     /* List widgets */
-    --dd-list-item-color: #202e39;
-    --dd-list-item-border-color: #dce5e4;
-    --dd-list-item-hover-bg: #f4f7f6;
-    --dd-list-primary-color: #203e70;
-    --dd-list-label-color: #202e39;
-    --dd-list-value-color: #52656b;
+    --dd-list-item-color: var(--gov-text);
+    --dd-list-item-border-color: var(--gov-border);
+    --dd-list-item-hover-bg: var(--gov-light-bg);
+    --dd-list-primary-color: var(--gov-primary);
+    --dd-list-label-color: var(--gov-text);
+    --dd-list-value-color: var(--gov-text-muted);
     /* Chart widgets */
     --dd-chart-bg: transparent;
-    --dd-chart-color-1: #203e70;
+    --dd-chart-color-1: var(--gov-primary);
     --dd-chart-color-2: #168477;
     --dd-chart-color-3: #b47b36;
     --dd-chart-color-4: #b65c68;
@@ -172,11 +172,11 @@
     /* Chart typography and axes */
     --dd-chart-font-size: 12;
     --dd-chart-font-weight: 400;
-    --dd-chart-text-color: #52656b;
+    --dd-chart-text-color: var(--gov-text-muted);
     --dd-chart-grid-color: #e8eeed;
-    --dd-chart-axis-color: #dce5e4;
+    --dd-chart-axis-color: var(--gov-border);
     /* Chart legend */
-    --dd-chart-legend-color: #202e39;
+    --dd-chart-legend-color: var(--gov-text);
     --dd-chart-legend-font-size: 12;
     --dd-chart-legend-box-width: 9;
     --dd-chart-legend-box-height: 9;
@@ -184,9 +184,9 @@
     --dd-chart-legend-point-style: true;
     /* Chart tooltip */
     --dd-chart-tooltip-bg: #ffffff;
-    --dd-chart-tooltip-title-color: #203e70;
-    --dd-chart-tooltip-color: #202e39;
-    --dd-chart-tooltip-border-color: #dce5e4;
+    --dd-chart-tooltip-title-color: var(--gov-primary);
+    --dd-chart-tooltip-color: var(--gov-text);
+    --dd-chart-tooltip-border-color: var(--gov-border);
     --dd-chart-tooltip-border-width: 1;
     --dd-chart-tooltip-radius: 10;
     --dd-chart-tooltip-padding: 10;
@@ -203,17 +203,17 @@
 :is(#dashboardGrid, #reportViewer) {
     /* Filter container */
     --dd-filter-bg: #ffffff;
-    --dd-filter-border-color: #dce5e4;
+    --dd-filter-border-color: var(--gov-border);
     --dd-filter-radius: 14px;
     --dd-filter-shadow: 0 1px 2px rgba(24, 48, 59, 0.04), 0 4px 14px rgba(24, 48, 59, 0.05);
     /* Filter labels */
-    --dd-filter-label-color: #203e70;
+    --dd-filter-label-color: var(--gov-primary);
     --dd-filter-label-size: 0.8125rem;
     --dd-filter-label-weight: 600;
     /* Filter controls */
     --dd-filter-control-bg: #ffffff;
-    --dd-filter-control-color: #202e39;
-    --dd-filter-control-border-color: #dce5e4;
+    --dd-filter-control-color: var(--gov-text);
+    --dd-filter-control-border-color: var(--gov-border);
     --dd-filter-control-border-width: 1px;
     --dd-filter-control-radius: 8px;
     --dd-filter-control-font-size: 0.875rem;
@@ -222,12 +222,12 @@
     --dd-filter-control-padding-y: 0.375rem;
     --dd-filter-control-padding-x: 0.625rem;
     --dd-filter-select-padding-end: 2.25rem;
-    --dd-filter-placeholder-color: #52656b;
+    --dd-filter-placeholder-color: var(--gov-text-muted);
     /* Focus and disabled states */
-    --dd-filter-focus-border-color: #203e70;
-    --dd-filter-focus-ring: 0 0 0 3px rgba(32, 62, 112, 0.22);
-    --dd-filter-disabled-bg: #f4f7f6;
-    --dd-filter-disabled-color: #52656b;
+    --dd-filter-focus-border-color: var(--gov-primary);
+    --dd-filter-focus-ring: 0 0 0 3px rgba(var(--gov-primary-rgb), 0.22);
+    --dd-filter-disabled-bg: var(--gov-light-bg);
+    --dd-filter-disabled-color: var(--gov-text-muted);
 }
 
 /* ========================================================
@@ -235,16 +235,16 @@
    ======================================================== */
 
 :is(#dashboardGrid, #reportViewer) {
-    --dd-filter-toggle-bg: #edf3fa;
-    --dd-filter-toggle-color: #203e70;
-    --dd-filter-toggle-border-color: #d4e1ef;
+    --dd-filter-toggle-bg: var(--gov-card-badge-bg);
+    --dd-filter-toggle-color: var(--gov-primary);
+    --dd-filter-toggle-border-color: var(--gov-border);
     --dd-filter-toggle-radius: 8px;
     --dd-filter-toggle-font-size: 0.8125rem;
     --dd-filter-toggle-weight: 600;
-    --dd-filter-toggle-active-bg: #edf3fa;
-    --dd-filter-toggle-active-color: #203e70;
+    --dd-filter-toggle-active-bg: var(--gov-card-badge-bg);
+    --dd-filter-toggle-active-color: var(--gov-primary);
     /* Active filter count */
-    --dd-filter-count-bg: #203e70;
+    --dd-filter-count-bg: var(--gov-primary);
     --dd-filter-count-color: #ffffff;
     --dd-filter-count-padding-x: 0.25rem;
 }
@@ -263,34 +263,34 @@
     --dd-button-sm-font-size: 0.8125rem;
     --dd-button-sm-padding: 0.35rem 0.85rem;
     /* Primary buttons */
-    --dd-button-primary-bg: #203e70;
+    --dd-button-primary-bg: var(--gov-primary);
     --dd-button-primary-color: #ffffff;
-    --dd-button-primary-border-color: #203e70;
-    --dd-button-primary-hover-bg: #162d54;
+    --dd-button-primary-border-color: var(--gov-primary);
+    --dd-button-primary-hover-bg: var(--gov-primary-dark);
     --dd-button-primary-hover-color: #ffffff;
-    --dd-button-primary-hover-border-color: #162d54;
+    --dd-button-primary-hover-border-color: var(--gov-primary-dark);
     /* Outline buttons */
-    --dd-button-outline-color: #203e70;
-    --dd-button-outline-border-color: #203e70;
-    --dd-button-outline-hover-bg: #203e70;
+    --dd-button-outline-color: var(--gov-primary);
+    --dd-button-outline-border-color: var(--gov-primary);
+    --dd-button-outline-hover-bg: var(--gov-primary);
     --dd-button-outline-hover-color: #ffffff;
-    --dd-button-outline-hover-border-color: #203e70;
+    --dd-button-outline-hover-border-color: var(--gov-primary);
     /* Export */
-    --dd-export-color: #006b58;
-    --dd-export-border-color: #006b58;
-    --dd-export-hover-bg: #006b58;
+    --dd-export-color: var(--gov-success);
+    --dd-export-border-color: var(--gov-success);
+    --dd-export-hover-bg: var(--gov-success);
     --dd-export-hover-color: #ffffff;
-    --dd-export-hover-border-color: #006b58;
+    --dd-export-hover-border-color: var(--gov-success);
     /* Reset and back */
-    --dd-reset-color: #52656b;
-    --dd-reset-border-color: #dce5e4;
-    --dd-reset-hover-bg: #f4f7f6;
-    --dd-reset-hover-color: #202e39;
-    --dd-reset-hover-border-color: #52656b;
+    --dd-reset-color: var(--gov-text-muted);
+    --dd-reset-border-color: var(--gov-border);
+    --dd-reset-hover-bg: var(--gov-light-bg);
+    --dd-reset-hover-color: var(--gov-text);
+    --dd-reset-hover-border-color: var(--gov-text-muted);
     /* Save layout */
-    --dd-save-bg: #006b58;
+    --dd-save-bg: var(--gov-success);
     --dd-save-color: #ffffff;
-    --dd-save-border-color: #006b58;
+    --dd-save-border-color: var(--gov-success);
     --dd-save-hover-bg: #005345;
     --dd-save-hover-border-color: #005345;
     /* Unsaved layout */
@@ -302,14 +302,14 @@
     --dd-save-warning-hover-border-color: #87521e;
     /* Widget menu */
     --dd-menu-button-bg: transparent;
-    --dd-menu-button-color: #52656b;
+    --dd-menu-button-color: var(--gov-text-muted);
     --dd-menu-button-border-color: transparent;
-    --dd-menu-button-hover-bg: #edf3fa;
-    --dd-menu-button-hover-color: #203e70;
-    --dd-menu-button-hover-border-color: #d4e1ef;
+    --dd-menu-button-hover-bg: var(--gov-card-badge-bg);
+    --dd-menu-button-hover-color: var(--gov-primary);
+    --dd-menu-button-hover-border-color: var(--gov-border);
     /* Table actions */
-    --dd-table-action-color: #203e70;
-    --dd-table-action-hover-color: #162d54;
+    --dd-table-action-color: var(--gov-primary);
+    --dd-table-action-hover-color: var(--gov-primary-dark);
     --dd-table-action-font-size: 0.8125rem;
     --dd-table-action-weight: 600;
 }
@@ -320,13 +320,13 @@
 
 :is(#dashboardGrid, #reportViewer) {
     --dd-table-bg: #ffffff;
-    --dd-table-color: #202e39;
-    --dd-table-border-color: #dce5e4;
+    --dd-table-color: var(--gov-text);
+    --dd-table-border-color: var(--gov-border);
     --dd-table-font-size: 0.875rem;
     /* Table headers */
-    --dd-table-header-bg: #f4f7f6;
+    --dd-table-header-bg: var(--gov-light-bg);
     --dd-table-header-color: #40576a;
-    --dd-table-header-border-color: #dce5e4;
+    --dd-table-header-border-color: var(--gov-border);
     --dd-table-header-font-size: 0.75rem;
     --dd-table-header-font-weight: 600;
     --dd-table-header-text-transform: uppercase;
@@ -334,16 +334,16 @@
     --dd-table-header-padding: 0.5rem 0.75rem;
     --dd-table-cell-padding: 0.5rem 0.75rem;
     /* Row appearance */
-    --dd-table-striped-bg: #f8faf9;
-    --dd-table-hover-bg: #edf3fa;
+    --dd-table-striped-bg: var(--gov-light-bg);
+    --dd-table-hover-bg: var(--gov-card-badge-bg);
     /* Sorting controls */
-    --dd-table-sort-icon-color: #52656b;
-    --dd-table-sort-active-color: #203e70;
-    --dd-table-sort-hover-color: #203e70;
+    --dd-table-sort-icon-color: var(--gov-text-muted);
+    --dd-table-sort-active-color: var(--gov-primary);
+    --dd-table-sort-hover-color: var(--gov-primary);
     /* Table cell progress */
     --dd-table-progress-height: 8px;
-    --dd-table-progress-track-bg: #dce5e4;
-    --dd-table-progress-fill-bg: #006b58;
+    --dd-table-progress-track-bg: var(--gov-border);
+    --dd-table-progress-fill-bg: var(--gov-success);
     --dd-table-progress-radius: 50rem;
 }
 
@@ -354,7 +354,7 @@
 :is(#dashboardGrid, #reportViewer) {
     /* Card container */
     --dd-table-card-bg: #ffffff;
-    --dd-table-card-border-color: #dce5e4;
+    --dd-table-card-border-color: var(--gov-border);
     --dd-table-card-border-width: 1px;
     --dd-table-card-radius: 12px;
     --dd-table-card-shadow: 0 1px 3px rgba(24, 48, 59, 0.06);
@@ -363,15 +363,15 @@
     /* Field layout */
     --dd-table-card-field-padding: 0.5rem 0;
     --dd-table-card-field-gap: 0.75rem;
-    --dd-table-card-separator-color: #dce5e4;
+    --dd-table-card-separator-color: var(--gov-border);
     --dd-table-card-separator-width: 1px;
     /* Field labels */
     --dd-table-card-label-width: 38%;
-    --dd-table-card-label-color: #52656b;
+    --dd-table-card-label-color: var(--gov-text-muted);
     --dd-table-card-label-size: 0.8125rem;
     --dd-table-card-label-weight: 600;
     /* Field values */
-    --dd-table-card-value-color: #202e39;
+    --dd-table-card-value-color: var(--gov-text);
     --dd-table-card-value-size: 0.875rem;
     --dd-table-card-value-weight: 400;
 }
@@ -383,8 +383,8 @@
     --dd-badge-radius: 50rem;
     --dd-badge-font-weight: 600;
     /* Primary */
-    --dd-badge-primary-bg: #e0e9f5;
-    --dd-badge-primary-color: #203e70;
+    --dd-badge-primary-bg: var(--gov-card-badge-bg);
+    --dd-badge-primary-color: var(--gov-primary);
     /* Success */
     --dd-badge-success-bg: #dcfce7;
     --dd-badge-success-color: #166534;
@@ -398,7 +398,7 @@
     --dd-badge-info-bg: #e0f2fe;
     --dd-badge-info-color: #0369a1;
     /* Secondary */
-    --dd-badge-secondary-bg: #dce5e4;
+    --dd-badge-secondary-bg: var(--gov-border);
     --dd-badge-secondary-color: #34483f;
     /* Dark */
     --dd-badge-dark-bg: #343a40;
@@ -412,10 +412,10 @@
     --dd-form-type-font-size: 0.6875rem;
     --dd-form-type-font-weight: 500;
     --dd-form-type-line-height: 1;
-    --dd-badge-form-a-bg: #edf3fa;
-    --dd-badge-form-a-color: #203e70;
-    --dd-badge-form-b-bg: #f4f7f6;
-    --dd-badge-form-b-color: #52656b;
+    --dd-badge-form-a-bg: var(--gov-card-badge-bg);
+    --dd-badge-form-a-color: var(--gov-primary);
+    --dd-badge-form-b-bg: var(--gov-light-bg);
+    --dd-badge-form-b-color: var(--gov-text-muted);
 }
 
 /* ========================================================
@@ -426,9 +426,9 @@
 .widget-drilldown-action-menu {
     /* Menu appearance */
     --dd-dropdown-bg: #ffffff;
-    --dd-dropdown-color: #202e39;
+    --dd-dropdown-color: var(--gov-text);
     --dd-dropdown-border-width: 1px;
-    --dd-dropdown-border-color: #dce5e4;
+    --dd-dropdown-border-color: var(--gov-border);
     --dd-dropdown-radius: 10px;
     --dd-dropdown-shadow: 0 4px 8px rgba(24, 48, 59, 0.06), 0 12px 28px rgba(24, 48, 59, 0.12);
     --dd-dropdown-font-size: 0.8125rem;
@@ -436,19 +436,19 @@
     --dd-dropdown-item-font-weight: 500;
     --dd-dropdown-item-padding: 0.375rem 1rem;
     /* Hover and active states */
-    --dd-dropdown-hover-bg: #edf3fa;
-    --dd-dropdown-hover-color: #203e70;
-    --dd-dropdown-active-bg: #203e70;
+    --dd-dropdown-hover-bg: var(--gov-card-badge-bg);
+    --dd-dropdown-hover-color: var(--gov-primary);
+    --dd-dropdown-active-bg: var(--gov-primary);
     --dd-dropdown-active-color: #ffffff;
     /* Disabled state */
-    --dd-dropdown-disabled-color: #52656b;
+    --dd-dropdown-disabled-color: var(--gov-text-muted);
     /* Divider */
-    --dd-dropdown-divider-color: #dce5e4;
+    --dd-dropdown-divider-color: var(--gov-border);
     /* Action icons */
-    --dd-dropdown-configure-icon-color: #203e70;
-    --dd-dropdown-remove-icon-color: #ba1a1a;
+    --dd-dropdown-configure-icon-color: var(--gov-primary);
+    --dd-dropdown-remove-icon-color: var(--gov-danger);
     /* Focus */
-    --dd-dropdown-focus-outline: 3px solid #203e70;
+    --dd-dropdown-focus-outline: 3px solid var(--gov-primary);
 }
 
 /* ========================================================
@@ -457,43 +457,43 @@
 
 :is(#dashboardGrid, #reportViewer) {
     /* General appearance */
-    --dd-pagination-color: #52656b;
+    --dd-pagination-color: var(--gov-text-muted);
     --dd-pagination-font-size: 0.875rem;
     /* Record information */
-    --dd-pagination-info-color: #52656b;
+    --dd-pagination-info-color: var(--gov-text-muted);
     --dd-pagination-info-weight: 400;
     /* Page buttons */
     --dd-pagination-button-bg: #ffffff;
-    --dd-pagination-button-color: #202e39;
-    --dd-pagination-button-border-color: #dce5e4;
+    --dd-pagination-button-color: var(--gov-text);
+    --dd-pagination-button-border-color: var(--gov-border);
     --dd-pagination-button-radius: 8px;
     --dd-pagination-button-size: 36px;
     /* Hover */
-    --dd-pagination-hover-bg: #edf3fa;
-    --dd-pagination-hover-color: #203e70;
-    --dd-pagination-hover-border-color: #203e70;
+    --dd-pagination-hover-bg: var(--gov-card-badge-bg);
+    --dd-pagination-hover-color: var(--gov-primary);
+    --dd-pagination-hover-border-color: var(--gov-primary);
     /* Active page */
-    --dd-pagination-active-bg: #203e70;
+    --dd-pagination-active-bg: var(--gov-primary);
     --dd-pagination-active-color: #ffffff;
-    --dd-pagination-active-border-color: #203e70;
+    --dd-pagination-active-border-color: var(--gov-primary);
     --dd-pagination-active-weight: 600;
     /* Disabled buttons */
-    --dd-pagination-disabled-bg: #f4f7f6;
-    --dd-pagination-disabled-color: #52656b;
-    --dd-pagination-disabled-border-color: #dce5e4;
+    --dd-pagination-disabled-bg: var(--gov-light-bg);
+    --dd-pagination-disabled-color: var(--gov-text-muted);
+    --dd-pagination-disabled-border-color: var(--gov-border);
     --dd-pagination-disabled-opacity: 0.45;
     /* Ellipsis */
-    --dd-pagination-ellipsis-color: #52656b;
+    --dd-pagination-ellipsis-color: var(--gov-text-muted);
     /* Page size */
-    --dd-pagination-size-label-color: #52656b;
+    --dd-pagination-size-label-color: var(--gov-text-muted);
     --dd-pagination-select-bg: #ffffff;
-    --dd-pagination-select-color: #202e39;
-    --dd-pagination-select-border-color: #dce5e4;
+    --dd-pagination-select-color: var(--gov-text);
+    --dd-pagination-select-border-color: var(--gov-border);
     --dd-pagination-select-radius: 8px;
     --dd-pagination-select-height: 36px;
     /* Focus */
-    --dd-pagination-focus-border-color: #203e70;
-    --dd-pagination-focus-outline: 3px solid #203e70;
+    --dd-pagination-focus-border-color: var(--gov-primary);
+    --dd-pagination-focus-outline: 3px solid var(--gov-primary);
     --dd-pagination-focus-ring: none;
 }
 
@@ -502,18 +502,18 @@
    ======================================================== */
 
 :is(#dashboardGrid, #reportViewer) {
-    --dd-drilldown-bg: #edf3fa;
-    --dd-drilldown-border-color: #dce5e4;
+    --dd-drilldown-bg: var(--gov-card-badge-bg);
+    --dd-drilldown-border-color: var(--gov-border);
     --dd-drilldown-border-width: 1px;
     --dd-drilldown-gap: 0.5rem;
     --dd-drilldown-padding: 0.375rem 0.5rem;
     --dd-drilldown-margin-bottom: 0.5rem;
-    --dd-drilldown-color: #52656b;
+    --dd-drilldown-color: var(--gov-text-muted);
     --dd-drilldown-font-size: 0.75rem;
     --dd-drilldown-font-weight: 400;
     --dd-drilldown-line-height: 1.5;
-    --dd-drilldown-hover-bg: #edf3fa;
-    --dd-drilldown-focus-outline: 3px solid #203e70;
+    --dd-drilldown-hover-bg: var(--gov-card-badge-bg);
+    --dd-drilldown-focus-outline: 3px solid var(--gov-primary);
 }
 
 :is(#dashboardGrid, #reportViewer),
@@ -521,8 +521,8 @@
 #addWidgetModal,
 #widgetConfigModal {
     --dd-loader-bg: rgba(255, 255, 255, 0.75);
-    --dd-loader-color: #52656b;
-    --dd-loader-spinner-color: #203e70;
+    --dd-loader-color: var(--gov-text-muted);
+    --dd-loader-spinner-color: var(--gov-primary);
     --dd-loader-font-size: 0.875rem;
     --dd-loader-font-weight: 500;
     --dd-loader-spinner-size: 1.5rem;
@@ -540,15 +540,15 @@
     --dd-message-font-size: 0.875rem;
     --dd-message-font-weight: 400;
     --dd-message-line-height: 1.5;
-    --dd-empty-bg: #f8faf9;
-    --dd-empty-color: #52656b;
-    --dd-empty-border-color: #dce5e4;
+    --dd-empty-bg: var(--gov-light-bg);
+    --dd-empty-color: var(--gov-text-muted);
+    --dd-empty-border-color: var(--gov-border);
     --dd-empty-text-align: center;
     --dd-warning-message-bg: #fffbeb;
     --dd-warning-message-color: #92400e;
     --dd-warning-message-border-color: #fcd34d;
     --dd-error-bg: #fff1f2;
-    --dd-error-color: #ba1a1a;
+    --dd-error-color: var(--gov-danger);
     --dd-error-border-color: #fda4af;
 }
 /* ========================================================
@@ -556,7 +556,7 @@
    ======================================================== */
 
 :where(:is(#dashboardGrid, #reportViewer), #dashboardFilters, .dashboard-actions) :focus-visible {
-    outline: 3px solid #203e70;
+    outline: 3px solid var(--gov-primary);
     outline-offset: 2px;
 }
 
@@ -599,6 +599,6 @@
 
 /* Visible keyboard focus on the light widget header. */
 :is(#dashboardGrid, #reportViewer) .dashboard-widget-header :focus-visible {
-    outline: 3px solid #203e70;
+    outline: 3px solid var(--gov-primary);
     outline-offset: 2px;
 }

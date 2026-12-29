@@ -29,6 +29,7 @@
     <link href="~/lib/toastr/toastr.min.css" rel="stylesheet" />
     @await RenderSectionAsync("Styles", required: false)
     <link href="~/css/dashboard/dashboard-theme1.css" rel="stylesheet" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal-theme.css" asp-append-version="true" />
     <script>try { if (localStorage.getItem('gov_sidebar') === 'collapsed') { document.documentElement.classList.add('sidebar-collapsed'); } } catch (error) { console.warn('Unable to restore navigation preference.', error); }</script>
 </head>
 <body data-theme="@theme.GetThemeSlug()" class="authenticated-body d-flex flex-column min-vh-100">

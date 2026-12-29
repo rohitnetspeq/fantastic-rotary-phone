@@ -1,0 +1,249 @@
+/* Platform theme bridge. Load after vendor, page and dashboard styles.
+   Palette lives in gigw-template.css; no service-specific colours here.
+   Keep status/error/success semantics separate from the identity colour. */
+body[data-theme] {
+    --bs-primary: var(--gov-primary);
+    --bs-primary-rgb: var(--gov-primary-rgb);
+    --bs-body-color: var(--gov-text);
+    --bs-body-font-family: var(--gov-font-family);
+    --bs-link-color: var(--gov-accent);
+    --bs-border-color: var(--gov-border);
+    --primary-purple: var(--gov-primary); /* compatibility with existing views */
+    --body-bg: var(--gov-light-bg);
+    --card-border: var(--gov-border);
+    font-family: var(--gov-font-family);
+    color: var(--gov-text);
+}
+
+body[data-theme] :is(.btn-primary, .btn-primary-purple) {
+    color: var(--gov-surface);
+    background-color: var(--gov-primary);
+    border-color: var(--gov-primary);
+}
+body[data-theme] :is(.btn-primary, .btn-primary-purple):is(:hover, :focus, :active),
+body[data-theme] :is(.btn-primary, .btn-primary-purple).active,
+body[data-theme] .show > :is(.btn-primary, .btn-primary-purple).dropdown-toggle {
+    color: var(--gov-surface);
+    background-color: var(--gov-primary-dark);
+    border-color: var(--gov-primary-dark);
+}
+body[data-theme] .btn-outline-primary {
+    color: var(--gov-primary);
+    border-color: var(--gov-primary);
+}
+body[data-theme] .btn-outline-primary:is(:hover, :focus, :active),
+body[data-theme] .btn-outline-primary.active,
+body[data-theme] .show > .btn-outline-primary.dropdown-toggle,
+body[data-theme] .btn-check:checked + .btn-outline-primary {
+    color: var(--gov-surface);
+    background-color: var(--gov-primary);
+    border-color: var(--gov-primary);
+}
+body[data-theme] .btn-check:checked + .btn-primary {
+    background-color: var(--gov-primary-dark);
+    border-color: var(--gov-primary-dark);
+}
+body[data-theme] :is(.btn-primary, .btn-primary-purple, .btn-outline-primary):disabled {
+    opacity: .65;
+}
+body[data-theme] :is(.text-primary, .text-primary-purple, .text-primary-emphasis) {
+    color: var(--gov-primary) !important;
+}
+body[data-theme] .bg-primary { background-color: var(--gov-primary) !important; }
+body[data-theme] .bg-primary-subtle { background-color: var(--gov-card-badge-bg) !important; }
+body[data-theme] .border-primary { border-color: var(--gov-primary) !important; }
+body[data-theme] .text-muted { color: var(--gov-text-muted) !important; }
+
+.authenticated-main :is(h1.page-title, .portal-page-title, .form-title) {
+    color: var(--gov-primary);
+    font-weight: 700;
+}
+.authenticated-main :is(.card, .content-card, .modal-content) {
+    border-color: var(--gov-border);
+    border-radius: var(--gov-radius);
+}
+.authenticated-main :is(.form-control, .form-select) {
+    color: var(--gov-text);
+    border-color: var(--gov-control-border);
+    border-radius: var(--gov-radius);
+}
+body[data-theme] :is(.form-control, .form-select, .form-check-input):focus {
+    border-color: var(--gov-accent);
+    box-shadow: 0 0 0 .2rem rgba(var(--gov-primary-rgb), .15);
+}
+body[data-theme] .form-check-input:checked,
+body[data-theme] .form-check-input[type="checkbox"]:indeterminate {
+    background-color: var(--gov-primary);
+    border-color: var(--gov-primary);
+}
+body[data-theme] .form-control.is-invalid,
+body[data-theme] .form-select.is-invalid,
+body[data-theme] .form-control.input-validation-error {
+    border-color: var(--gov-danger);
+}
+body[data-theme] .form-control.is-valid,
+body[data-theme] .form-select.is-valid { border-color: var(--gov-success); }
+body[data-theme] .dropdown-item:is(:active, .active),
+body[data-theme] .nav-pills .nav-link.active {
+    color: var(--gov-surface);
+    background-color: var(--gov-primary);
+}
+.authenticated-main .app-status-primary {
+    background: var(--gov-card-badge-bg);
+    color: var(--gov-primary);
+}
+
+/* Shared pager markup is used by multiple partials; preserve its events/URLs. */
+.authenticated-main .ns-grid-pager {
+    background: var(--gov-light-bg);
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+    color: var(--gov-text-muted);
+    font-size: .875rem;
+    font-weight: 500;
+    padding: .65rem .8rem;
+}
+.authenticated-main .ns-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .35rem;
+    float: none;
+}
+.authenticated-main .ns-pagination :is(label, .pager-label, .page-size-label) {
+    color: var(--gov-text-muted);
+}
+.authenticated-main .ns-pagination :is(.page-size, .page-number) {
+    width: auto;
+    max-width: 100%;
+    min-height: 34px;
+    color: var(--gov-text);
+    border: 1px solid var(--gov-control-border);
+    border-radius: var(--gov-radius);
+}
+.authenticated-main .ns-pagination a.ns-page-link {
+    background: var(--gov-surface);
+    color: var(--gov-primary);
+    border: 1px solid var(--gov-border);
+}
+.authenticated-main .ns-pagination a.ns-page-link:hover {
+    background: var(--gov-card-badge-bg);
+    color: var(--gov-primary-dark);
+    border-color: var(--gov-primary);
+}
+.authenticated-main .ns-pagination a.ns-page-link-disabled {
+    background: var(--gov-light-bg);
+    color: var(--gov-text-muted);
+    border: 1px solid var(--gov-border);
+}
+
+/* SurveyJS runtime theme: override the renderer's palette, not schema or model.
+   Both the legacy and current variable names are intentionally mapped. */
+#surveyContainer.portal-survey :is(.sd-root-modern, .sd-root) {
+    --sjs-primary-backcolor: var(--gov-primary) !important;
+    --sjs-primary-backcolor-dark: var(--gov-primary-dark) !important;
+    --sjs-primary-backcolor-light: var(--gov-card-badge-bg) !important;
+    --sjs-primary-forecolor: var(--gov-surface) !important;
+    --sjs-general-backcolor: var(--gov-surface) !important;
+    --sjs-general-backcolor-dim: var(--gov-light-bg) !important;
+    --sjs-general-backcolor-dim-light: var(--gov-light-bg) !important;
+    --sjs-general-forecolor: var(--gov-text) !important;
+    --sjs-general-forecolor-light: var(--gov-text-muted) !important;
+    --sjs-border-default: var(--gov-control-border) !important;
+    --sjs-border-light: var(--gov-border) !important;
+    --sjs-font-family: var(--gov-font-family) !important;
+    --primary: var(--gov-primary) !important;
+    --primary-dark: var(--gov-primary-dark) !important;
+    --primary-light: var(--gov-card-badge-bg) !important;
+    --primary-foreground: var(--gov-surface) !important;
+    --foreground: var(--gov-text) !important;
+    --background: var(--gov-surface) !important;
+    font-family: var(--gov-font-family) !important;
+    accent-color: var(--gov-primary);
+}
+.portal-form-page {
+    max-width: 100%;
+    padding-inline: 0;
+}
+.portal-form-page .form-page-header {
+    border: 1px solid var(--gov-border) !important;
+    border-inline-start: 4px solid var(--gov-primary) !important;
+}
+#surveyContainer.portal-survey .sd-title__text {
+    color: var(--gov-primary);
+    font-weight: 700;
+}
+#surveyContainer.portal-survey:not(.form-view-container) .sd-question__title {
+    font-size: .95rem;
+    line-height: 1.45;
+}
+#surveyContainer.portal-survey:not(.form-view-container) .sd-question {
+    margin-bottom: .85rem !important;
+}
+#surveyContainer.portal-survey .sd-btn {
+    min-height: 42px;
+    white-space: normal;
+}
+#surveyContainer.portal-survey .sd-btn--action {
+    background-color: var(--gov-primary);
+    border-color: var(--gov-primary);
+    color: var(--gov-surface);
+}
+#surveyContainer.portal-survey .sd-btn--action:hover {
+    background-color: var(--gov-primary-dark);
+    border-color: var(--gov-primary-dark);
+}
+#surveyContainer.portal-survey .sd-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+#surveyContainer.portal-survey :is(input, select, textarea, button, [tabindex]):focus-visible {
+    outline: 3px solid var(--gov-focus-inner) !important;
+    outline-offset: 0 !important;
+    box-shadow: 0 0 0 6px var(--gov-focus-outer) !important;
+}
+/* Select2 dropdowns may be attached to body rather than the survey host. */
+body[data-theme] .select2-container--bootstrap-5 .select2-results__option--highlighted[aria-selected],
+body[data-theme] .select2-container--bootstrap-5 .select2-results__option--highlighted.select2-results__option--selectable {
+    background: var(--gov-primary);
+    color: var(--gov-surface);
+}
+body[data-theme] .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+body[data-theme] .select2-container--bootstrap-5.select2-container--open .select2-selection {
+    border-color: var(--gov-accent);
+    box-shadow: 0 0 0 .2rem rgba(var(--gov-primary-rgb), .15);
+}
+
+@media (max-width: 767.98px) {
+    #surveyContainer.portal-survey:not(.form-view-container) .sd-page {
+        padding: .5rem !important;
+    }
+    #surveyContainer.portal-survey .sd-navigation .sd-btn {
+        min-height: 44px;
+    }
+    .portal-form-page .form-page-header .form-title { overflow-wrap: anywhere; }
+}
+
+/* Preserve the portal's accessibility mode after late-loading adapters. */
+html.high-contrast body[data-theme] :is(.btn-primary, .btn-primary-purple, .btn-outline-primary),
+body.high-contrast[data-theme] :is(.btn-primary, .btn-primary-purple, .btn-outline-primary) {
+    background: #000 !important;
+    color: #ffff00 !important;
+    border-color: #ffff00 !important;
+}
+html.high-contrast #surveyContainer.portal-survey :is(input, textarea, select, .sd-btn),
+body.high-contrast #surveyContainer.portal-survey :is(input, textarea, select, .sd-btn) {
+    background-color: #000 !important;
+    color: #fff !important;
+    border-color: #fff !important;
+}
+
+html.high-contrast body[data-theme] :is(.text-primary, .text-primary-purple, .text-muted, .text-primary-emphasis),
+body.high-contrast[data-theme] :is(.text-primary, .text-primary-purple, .text-muted, .text-primary-emphasis) {
+    color: #fff !important;
+}
+@media print {
+    #surveyContainer.portal-survey .sd-navigation { display: none !important; }
+}
