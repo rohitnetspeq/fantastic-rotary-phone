@@ -11,9 +11,19 @@ namespace ATOGRegistration.Web.Models.CMS
         public const string RichText = "rich-text";
     }
 
+    public sealed class LandingActionModel
+    {
+        public string Label { get; set; } = string.Empty;
+        public string Kind { get; set; } = string.Empty;
+        public string? Target { get; set; }
+        public bool Primary { get; set; }
+    }
+
     public sealed class LandingContentModel
     {
         public string? Html { get; set; }
+        public string? Presentation { get; set; }
+        public List<LandingActionModel> Actions { get; set; } = new();
         public List<LandingContentItemModel> Items { get; set; } = new();
     }
 
@@ -32,6 +42,7 @@ namespace ATOGRegistration.Web.Models.CMS
         public string? DetailPageKey { get; set; }
         public string? AssetKey { get; set; }
         public string? ActionLabel { get; set; }
+        public List<LandingActionModel> Actions { get; set; } = new();
     }
 
     public sealed class LandingDetailPageModel

@@ -5,9 +5,22 @@
 {
     var preview = ViewData["LandingDraftPreview"] as bool? == true;
     var anchor = $"cms-{cmsSection.Key}";
-    <section id="@anchor" tabindex="-1" class="py-5 landing-section @(cmsSection.Order % 2 == 1 ? "landing-section-alternate" : "") @(cmsSection.Layout == LandingLayouts.Cards ? "landing-cards-section" : "")" aria-labelledby="@anchor-heading">
+    var presentation = cmsSection.Layout == LandingLayouts.Cards ? cmsSection.Content.Presentation : null;
+    if (presentation == "hero")
+    {
+        @await Html.PartialAsync("_LandingHero", cmsSection)
+        continue;
+    }
+    var presentationClass = presentation switch
+    {
+        "highlights" => "landing-highlights",
+        "registration" => "landing-registration",
+        "quick-links" => "landing-quick-links",
+        _ => ""
+    };
+    <section id="@anchor" tabindex="-1" class="py-5 landing-section @presentationClass @(cmsSection.Order % 2 == 1 ? "landing-section-alternate" : "") @(cmsSection.Layout == LandingLayouts.Cards ? "landing-cards-section" : "")" aria-labelledby="@anchor-heading">
         <div class="container-xl">
-            <div class="gov-section-header @(cmsSection.Layout == LandingLayouts.Steps || cmsSection.Layout == LandingLayouts.Accordion ? "text-center" : "")">
+            <div class="gov-section-header @(cmsSection.Layout == LandingLayouts.Steps || cmsSection.Layout == LandingLayouts.Accordion || presentation is "registration" or "quick-links" ? "text-center" : "")">
                 @if (!string.IsNullOrWhiteSpace(cmsSection.Eyebrow)) { <div class="gov-section-eyebrow">@cmsSection.Eyebrow</div> }
                 <h2 id="@anchor-heading" class="gov-section-title">@cmsSection.Title</h2>
                 @if (!string.IsNullOrWhiteSpace(cmsSection.Subtitle)) { <p class="text-muted">@cmsSection.Subtitle</p> }
@@ -59,22 +72,35 @@
                     </div></div></div>
                     break;
                 default:
-                    <div class="row row-cols-1 row-cols-md-@Math.Max(1, Math.Min(cmsSection.Content.Items.Count, 3)) g-4">
+                    <div class="row row-cols-1 @(presentation == "registration" ? "row-cols-md-2 justify-content-center" : presentation == null ? $"row-cols-md-{Math.Max(1, Math.Min(cmsSection.Content.Items.Count, 3))}" : $"row-cols-sm-2 row-cols-lg-{Math.Max(1, Math.Min(cmsSection.Content.Items.Count, 5))}") g-4">
                     @foreach (var item in cmsSection.Content.Items)
                     {
-                        <div class="col"><article class="gov-card p-4 h-100">
-                            <div class="d-flex align-items-center gap-3 mb-3">
-                                @if (LandingIconCatalog.Contains(item.Icon)) { <span class="landing-card-icon"><i class="fa-solid fa-@item.Icon" aria-hidden="true"></i></span> }
-                                <div>@if (!string.IsNullOrWhiteSpace(item.PillLabel)) { <span class="gov-card-badge mb-1">@item.PillLabel</span> }<h3 class="h6 fw-bold mb-0">@item.Title</h3></div>
-                            </div>
+                        <div class="col"><article class="gov-card p-4 h-100 @(presentation == "registration" ? "landing-registration-card" : "")">
+                            @if (presentation == "registration")
+                            {
+                                <div class="landing-registration-card-header">
+                                    @if (LandingIconCatalog.Contains(item.Icon)) { <span class="landing-card-icon"><i class="fa-solid fa-@item.Icon" aria-hidden="true"></i></span> }
+                                    @if (!string.IsNullOrWhiteSpace(item.PillLabel)) { <span class="gov-card-badge landing-registration-pill">@item.PillLabel</span> }
+                                </div>
+                                <h3 class="landing-registration-card-title">@item.Title</h3>
+                            }
+                            else
+                            {
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    @if (LandingIconCatalog.Contains(item.Icon)) { <span class="landing-card-icon"><i class="fa-solid fa-@item.Icon" aria-hidden="true"></i></span> }
+                                    <div>@if (!string.IsNullOrWhiteSpace(item.PillLabel)) { <span class="gov-card-badge mb-1">@item.PillLabel</span> }<h3 class="h6 fw-bold mb-0">@item.Title</h3></div>
+                                </div>
+                            }
                             <div class="small text-secondary landing-card-body">@Html.Raw(item.Html)</div>
                             @if (!string.IsNullOrWhiteSpace(item.DetailPageKey) && cmsSection.DetailPages.Any(x => x.Key == item.DetailPageKey)) { if (preview) { <a asp-area="Admin" asp-controller="LandingSections" asp-action="PreviewDetail" asp-route-key="@cmsSection.Key" asp-route-pageKey="@item.DetailPageKey" class="btn btn-sm btn-outline-primary mt-3 align-self-start">@(item.ActionLabel ?? "View details")</a> } else { <a asp-area="" asp-controller="Landing" asp-action="Detail" asp-route-sectionKey="@cmsSection.Key" asp-route-pageKey="@item.DetailPageKey" class="btn btn-sm btn-outline-primary mt-3 align-self-start">@(item.ActionLabel ?? "View details")</a> } } else if (!string.IsNullOrWhiteSpace(item.ExternalUrl)) { <a href="@item.ExternalUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary mt-3 align-self-start">@(item.ActionLabel ?? "View details")</a> }
+                            <partial name="_LandingActions" model="item.Actions" />
                             @if (!string.IsNullOrWhiteSpace(item.FooterText)) { <div class="mt-auto pt-3"><div class="border-top pt-2 small text-muted">@item.FooterText</div></div> }
                         </article></div>
                     }
                     </div>
                     break;
             }
+            <partial name="_LandingActions" model="cmsSection.Content.Actions" />
         </div>
     </section>
 }

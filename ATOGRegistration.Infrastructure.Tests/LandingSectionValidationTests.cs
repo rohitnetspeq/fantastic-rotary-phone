@@ -22,6 +22,69 @@ namespace ATOGRegistration.Infrastructure.Tests
         }
 
         [Fact]
+        public void Existing_saved_content_without_portal_actions_remains_valid()
+        {
+            var content = System.Text.Json.JsonSerializer.Deserialize<LandingContent>(
+                "{\"Items\":[{\"Title\":\"Existing card\"}]}")!;
+            LandingSectionValidation.ValidateAndSanitize(new SaveLandingSectionRequest { Title = "Existing", Content = content }, true);
+            Assert.Null(content.Presentation);
+            Assert.Empty(content.Actions);
+            Assert.Empty(content.Items[0].Actions);
+        }
+
+        [Theory]
+        [InlineData("hero")]
+        [InlineData("highlights")]
+        [InlineData("registration")]
+        [InlineData("quick-links")]
+        public void Card_variants_accept_typed_portal_actions(string variant)
+        {
+            var id = Guid.NewGuid();
+            var request = new SaveLandingSectionRequest
+            {
+                Title = "Portal",
+                Content = new LandingContent
+                {
+                    Presentation = variant,
+                    Actions = new() { new() { Label = "Sign in", Kind = "sign-in" } },
+                    Items = new() { new() { Title = "Form", Actions = new() {
+                        new() { Label = "Apply", Kind = "apply", Target = id.ToString("B") }
+                    } } }
+                }
+            };
+            LandingSectionValidation.ValidateAndSanitize(request, true);
+            Assert.Equal(id.ToString("D"), request.Content.Items[0].Actions[0].Target);
+        }
+
+        [Theory]
+        [InlineData("apply", "https://example.com")]
+        [InlineData("section", "javascript:alert(1)")]
+        [InlineData("sign-in", "https://example.com")]
+        [InlineData("unknown", null)]
+        public void Unsafe_or_invalid_portal_actions_are_rejected(string kind, string? target)
+        {
+            var request = new SaveLandingSectionRequest
+            {
+                Title = "Portal",
+                Content = new LandingContent { Actions = new() {
+                    new() { Label = "Action", Kind = kind, Target = target }
+                } }
+            };
+            Assert.Throws<ArgumentException>(() => LandingSectionValidation.ValidateAndSanitize(request, false));
+        }
+
+        [Fact]
+        public void Non_card_presentations_are_rejected()
+        {
+            var request = new SaveLandingSectionRequest
+            {
+                Title = "Portal", Layout = LandingLayouts.Steps,
+                Content = new LandingContent { Presentation = "hero" }
+            };
+            Assert.Throws<ArgumentException>(() => LandingSectionValidation.ValidateAndSanitize(request, false));
+        }
+
+        [Fact]
         public void Content_and_detail_pages_are_sanitized_and_linked_by_key()
         {
             var key = Guid.NewGuid().ToString("N");

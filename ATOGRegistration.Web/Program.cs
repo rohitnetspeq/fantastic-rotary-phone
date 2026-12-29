@@ -32,7 +32,7 @@ builder.Services.AddHttpClient<IHttpService, HttpService>(client =>
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        options.LoginPath = "/Account/Login/";
+        options.LoginPath = "/Account/signin/sso";
         // This site's own idle timeout (Sso:SessionIdleMinutes, default 30), sliding; Sikkim GO's tokens are renewed meanwhile
         options.ExpireTimeSpan = TimeSpan.FromMinutes(Math.Max(5, builder.Configuration.GetValue<int?>("Sso:SessionIdleMinutes") ?? 30));
         options.SlidingExpiration = true;
@@ -46,7 +46,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
         options.Events.OnRedirectToLogin = context =>
         {
-            context.Response.Redirect("/Account/Login");
+            context.Response.Redirect("/Account/signin/sso");
             return Task.CompletedTask;
         };
     })

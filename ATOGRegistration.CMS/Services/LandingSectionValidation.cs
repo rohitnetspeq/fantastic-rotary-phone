@@ -24,6 +24,13 @@ namespace ATOGRegistration.CMS.Services
             if (request.Content.Items.Count > 200 || request.DetailPages.Count > 200)
                 throw new ArgumentException("A section cannot contain more than 200 items or detail pages.");
 
+            request.Content.Presentation = OptionalText(request.Content.Presentation, 30, "Presentation");
+            if (request.Content.Presentation is not (null or "hero" or "highlights" or "registration" or "quick-links"))
+                throw new ArgumentException("Select a supported presentation.");
+            if (request.Content.Presentation != null && request.Layout != LandingLayouts.Cards)
+                throw new ArgumentException("Presentation variants are supported by card sections only.");
+            ValidateActions(request.Content.Actions);
+
             request.Content.Html = CleanHtml(request.Content.Html, "Section content");
             if (request.Layout == LandingLayouts.RichText && request.Content.Items.Count != 0)
                 throw new ArgumentException("A rich text section cannot contain layout items.");
@@ -50,6 +57,9 @@ namespace ATOGRegistration.CMS.Services
             foreach (var item in request.Content.Items)
             {
                 if (item == null) throw new ArgumentException("Section items cannot be empty.");
+                ValidateActions(item.Actions);
+                if (request.Layout != LandingLayouts.Cards && item.Actions.Count > 0)
+                    throw new ArgumentException("Portal actions on items are supported by cards only.");
                 item.Title = RequiredText(item.Title, 200, "Item title");
                 item.Html = CleanHtml(item.Html, "Item content");
                 item.Icon = OptionalText(item.Icon, 50, "Card icon");
@@ -70,11 +80,44 @@ namespace ATOGRegistration.CMS.Services
                 if (item.AssetKey != null && !IsKey(item.AssetKey))
                     throw new ArgumentException("Invalid asset key.");
                 var targets = (item.ExternalUrl != null ? 1 : 0) + (item.DetailPageKey != null ? 1 : 0) + (item.AssetKey != null ? 1 : 0);
+                if (request.Content.Presentation == "hero" && targets > 0)
+                    throw new ArgumentException("Hero cards use portal actions instead of legacy links.");
                 if (targets > 1) throw new ArgumentException("Each item can have only one action target.");
                 if (item.DetailPageKey != null && request.Layout != LandingLayouts.Cards)
                     throw new ArgumentException("Only cards can link to detail pages.");
                 if (item.AssetKey != null && request.Layout != LandingLayouts.Resources)
                     throw new ArgumentException("Only resources can reference uploaded files.");
+            }
+        }
+
+        private static void ValidateActions(List<LandingAction>? actions)
+        {
+            if (actions == null || actions.Count > 3)
+                throw new ArgumentException("Add up to three portal actions.");
+            foreach (var action in actions)
+            {
+                if (action == null) throw new ArgumentException("Action cannot be empty.");
+                action.Label = RequiredText(action.Label, 100, "Action label");
+                action.Target = OptionalText(action.Target, 100, "Action target");
+                switch (action.Kind)
+                {
+                    case "apply":
+                        if (!Guid.TryParse(action.Target, out var formId) || formId == Guid.Empty)
+                            throw new ArgumentException("Enter a valid form definition ID.");
+                        action.Target = formId.ToString("D");
+                        break;
+                    case "section":
+                        if (!IsKey(action.Target))
+                            throw new ArgumentException("Enter a valid landing section key.");
+                        break;
+                    case "sign-in":
+                    case "dashboard":
+                        if (action.Target != null)
+                            throw new ArgumentException("This action does not need a target.");
+                        break;
+                    default:
+                        throw new ArgumentException("Select a supported portal action.");
+                }
             }
         }
 

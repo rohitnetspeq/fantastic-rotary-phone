@@ -142,14 +142,14 @@ namespace ATOGRegistration.Web.Services
                     OnRemoteFailure = context =>
                     {
                         Fail(context.HttpContext, context.Failure?.Message);
-                        context.Response.Redirect("/Account/Login");
+                        context.Response.Redirect("/Account/signin/sso");
                         context.HandleResponse();
                         return Task.CompletedTask;
                     },
                     OnAccessDenied = context =>
                     {
                         Fail(context.HttpContext, "The sign-in was cancelled.");
-                        context.Response.Redirect("/Account/Login");
+                        context.Response.Redirect("/Account/signin/sso");
                         context.HandleResponse();
                         return Task.CompletedTask;
                     }
@@ -225,7 +225,7 @@ namespace ATOGRegistration.Web.Services
             context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ATOGRegistration.Sso")
                 .LogWarning("Starting the session failed: {Message}", message);
             Fail(context.HttpContext, message);
-            context.Response.Redirect("/Account/Login");
+            context.Response.Redirect("/Account/signin/sso");
             context.HandleResponse();
         }
 

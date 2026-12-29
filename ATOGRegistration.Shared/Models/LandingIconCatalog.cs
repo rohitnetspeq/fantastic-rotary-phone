@@ -31,7 +31,14 @@ namespace ATOGRegistration.Shared.Models
             new LandingIcon("clock", "Time"),
             new LandingIcon("indian-rupee-sign", "Fees"),
             new LandingIcon("shield-halved", "Security"),
-            new LandingIcon("globe", "Website")
+            new LandingIcon("globe", "Website"),
+            new LandingIcon("mountain", "Mountain"),
+            new LandingIcon("person-hiking", "Trekking"),
+            new LandingIcon("certificate", "Certificate"),
+            new LandingIcon("laptop", "Online Application"),
+            new LandingIcon("compass", "Adventure"),
+            new LandingIcon("map-location-dot", "Tourism"),
+            new LandingIcon("compass", "Compass"),
         });
 
         private static readonly HashSet<string> Keys = Icons.Select(x => x.Key).ToHashSet(StringComparer.Ordinal);

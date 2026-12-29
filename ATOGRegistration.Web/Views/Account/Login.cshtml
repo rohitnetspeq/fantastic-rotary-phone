@@ -67,7 +67,7 @@
             @* Sikkim GO is the only way in: accounts, passwords and roles are managed there *@
             @if (!string.IsNullOrEmpty(ssoName))
             {
-                <a class="btn btn-outline-primary w-100 mt-3 mb-2" asp-controller="Account" asp-action="SsoSignInStart">
+                <a class="btn btn-outline-primary w-100 mt-3 mb-2" asp-controller="Account" asp-action="SsoSignInStart" asp-route-formId="@ViewBag.FormId">
                     <i class="bi bi-shield-lock me-1"></i>@ssoName
                 </a>
             }

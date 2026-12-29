@@ -69,7 +69,7 @@ function openFile(url) {
                     alert('Error (400): ' + JSON.parse(xhr.responseText).message);
                     break;
                 case 401:
-                    window.location = "/Account/Login"; // Redirect to login page
+                    window.location = "/Account/signin/sso"; // Redirect to login page
                     break;
                 case 500:
                     alert('Error (500): An internal server error occurred. Please try again later. Error - ' + JSON.parse(xhr.responseText).message);

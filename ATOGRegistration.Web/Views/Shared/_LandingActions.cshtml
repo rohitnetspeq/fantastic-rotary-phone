@@ -1,0 +1,35 @@
+@using ATOGRegistration.Web.Models.CMS
+@model IReadOnlyList<LandingActionModel>
+@{
+    var preview = ViewData["LandingDraftPreview"] as bool? == true;
+}
+@if (Model != null && Model.Count > 0)
+{
+    <div class="landing-portal-actions">
+        @foreach (var action in Model)
+        {
+            string? href = action.Kind switch
+            {
+                "sign-in" or "dashboard" => User.Identity?.IsAuthenticated == true
+                    ? Url.Action("Index", "Dashboard", new { area = "" })
+                    : Url.Action("SsoSignInStart", "Account", new { area = "" }),
+                "apply" when Guid.TryParse(action.Target, out var formId) && formId != Guid.Empty
+                    => Url.Action("SsoSignInStart", "Account", new { area = "", formId = formId.ToString("D") }),
+                "section" when Guid.TryParseExact(action.Target, "N", out _) => (Url.Action("Index", "Home", new { area = "" }) ?? "/") + "#cms-" + action.Target,
+                _ => null
+            };
+            var buttonClass = action.Primary ? "btn btn-primary" : "btn btn-outline-primary";
+            if (href != null)
+            {
+                if (preview)
+                {
+                    <span class="@buttonClass disabled" aria-disabled="true">@action.Label</span>
+                }
+                else
+                {
+                    <a class="@buttonClass" href="@href">@action.Label</a>
+                }
+            }
+        }
+    </div>
+}
