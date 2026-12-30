@@ -1,0 +1,43 @@
+@model ATOGRegistration.Application.DTOs.PaymentCheckoutDto
+@*
+    Hands the browser over to the gateway: an auto-submitted form (BillDesk) or Razorpay Checkout.
+    payments.js submits #payGatewayForm, or opens Razorpay with the options in data-options.
+*@
+@{
+    ViewData["Title"] = "Redirecting to payment";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/payments/payments.css" asp-append-version="true" />
+}
+
+<div class="pay-page mx-auto text-center py-5" id="payCheckout"
+     data-mode="@Model.Mode" data-options="@Model.Options" data-result-url="@Url.Action("Result", "Payments", new { id = Model.TransactionId })">
+    <div class="spinner-border text-primary mb-3" role="status"></div>
+    <h5 class="fw-semibold">Taking you to the payment page…</h5>
+    <p class="text-muted mb-1">Amount: @PaymentHtml.Money(Model.Amount) · Order <code>@Model.OrderId</code></p>
+    <p class="small text-muted">Do not refresh or close this window.</p>
+
+    @if (Model.Mode == "post")
+    {
+        <form id="payGatewayForm" method="post" action="@Model.Url">
+            @foreach (var field in Model.Fields)
+            {
+                <input type="hidden" name="@field.Key" value="@field.Value" />
+            }
+            <noscript><button type="submit" class="btn btn-primary-purple mt-3">Continue to payment</button></noscript>
+        </form>
+    }
+    else if (Model.Mode == "razorpay")
+    {
+        <button type="button" class="btn btn-primary-purple mt-3 d-none" id="payOpenRazorpay">Open payment window</button>
+    }
+</div>
+
+@section Scripts {
+    @if (Model.Mode == "razorpay")
+    {
+        <script src="@Model.Url"></script>
+    }
+    <script src="~/js/payments/payments.js" asp-append-version="true"></script>
+}

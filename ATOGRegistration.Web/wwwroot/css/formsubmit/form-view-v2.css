@@ -1,0 +1,2119 @@
+/* ============================================================
+   ============================================================
+   FINAL VIEW SUBMISSION CSS
+   SurveyJS 2.5.6
+   Bootstrap 5.1
+   ============================================================
+
+   IMPORTANT
+   ------------------------------------------------------------
+   1. This CSS affects ONLY:
+         #surveyContainer.form-view-container
+
+   2. Add/Submit page is NOT affected.
+
+   3. SurveyJS JSON controls:
+         - colSpan
+         - startWithNewLine
+         - grid layout
+
+   4. Normal number fields remain normal fields.
+         Age / Income / Mobile = normal number input
+
+   5. Only JS-created digitBoxMode fields use:
+         .form-view-digit-box
+
+   6. Uploaded files stay INSIDE the dashed file box.
+
+   7. Keep this entire section at the VERY END of
+      form-view.css.
+   ============================================================
+   ============================================================ */
+
+
+/* ============================================================
+   1. VIEW CONTAINER
+   ============================================================ */
+
+#surveyContainer.form-view-container,
+#surveyContainer.form-view-container .sd-root-modern,
+#surveyContainer.form-view-container .sd-root-modern--full-container,
+#surveyContainer.form-view-container .sd-container-modern,
+#surveyContainer.form-view-container .sd-body {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+
+    #surveyContainer.form-view-container *,
+    #surveyContainer.form-view-container *::before,
+    #surveyContainer.form-view-container *::after {
+        box-sizing: border-box;
+    }
+
+
+    #surveyContainer.form-view-container .sd-body.sd-body--responsive {
+        padding: 0 !important;
+    }
+
+
+    /* ============================================================
+   2. PAGE / ROW
+   ============================================================ */
+
+    #surveyContainer.form-view-container .sd-page {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+
+    #surveyContainer.form-view-container .sd-row {
+        margin-top: 0 !important;
+        margin-bottom: 4px !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+
+    /*
+    IMPORTANT:
+    Do NOT set:
+
+        display:grid;
+        grid-template-columns;
+        width:25%;
+
+    SurveyJS JSON controls the layout.
+*/
+
+
+    /* ============================================================
+   3. QUESTION
+   ============================================================ */
+
+    #surveyContainer.form-view-container .sd-question,
+    #surveyContainer.form-view-container .sd-question--compact {
+        margin-top: 0 !important;
+        margin-bottom: 5px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+
+    #surveyContainer.form-view-container .sd-question__header {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+
+    #surveyContainer.form-view-container .sd-question__title {
+        margin: 0 !important;
+        padding: 0 5px 0 0 !important;
+        color: #102a43 !important;
+        font-size: 0.92rem !important;
+        font-weight: 600 !important;
+        line-height: 32px !important;
+        text-align: left !important;
+    }
+
+
+    #surveyContainer.form-view-container .sd-question__content {
+        position: relative !important;
+        top: 0 !important;
+        align-self: flex-start !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+
+        /* Remove accidental wrapper spacing */
+
+        #surveyContainer.form-view-container
+        .sd-question__content > div,
+        #surveyContainer.form-view-container
+        .sd-question__content > span {
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+        }
+
+
+    /* ============================================================
+   4. REQUIRED STAR
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-question__required-text,
+    #surveyContainer.form-view-container
+    .sd-question__required {
+        color: #dc3545 !important;
+        font-weight: 700 !important;
+        position: relative !important;
+        top: -1px !important;
+        margin-left: 2px !important;
+    }
+
+
+    /* ============================================================
+   5. NORMAL INPUTS
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    input[type="text"],
+    #surveyContainer.form-view-container
+    input[type="email"],
+    #surveyContainer.form-view-container
+    input[type="tel"],
+    #surveyContainer.form-view-container
+    input[type="number"],
+    #surveyContainer.form-view-container
+    input[type="url"],
+    #surveyContainer.form-view-container
+    input[type="password"],
+    #surveyContainer.form-view-container
+    input[type="date"],
+    #surveyContainer.form-view-container
+    input[type="datetime-local"],
+    #surveyContainer.form-view-container
+    input[type="time"],
+    #surveyContainer.form-view-container
+    textarea,
+    #surveyContainer.form-view-container
+    select,
+    #surveyContainer.form-view-container
+    .sd-input {
+        width: 100% !important;
+        font-family: var( --bs-body-font-family, "Segoe UI", Roboto, Arial, sans-serif ) !important;
+        font-size: 0.92rem !important;
+        font-weight: 400 !important;
+        color: #172b4d !important;
+        background: transparent !important;
+        border-top: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid #adb5bd !important;
+        border-radius: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+    }
+
+
+    /* ============================================================
+   6. NORMAL SINGLE LINE FIELD
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    input[type="text"],
+    #surveyContainer.form-view-container
+    input[type="email"],
+    #surveyContainer.form-view-container
+    input[type="tel"],
+    #surveyContainer.form-view-container
+    input[type="number"],
+    #surveyContainer.form-view-container
+    input[type="url"],
+    #surveyContainer.form-view-container
+    input[type="password"],
+    #surveyContainer.form-view-container
+    input[type="date"],
+    #surveyContainer.form-view-container
+    input[type="datetime-local"],
+    #surveyContainer.form-view-container
+    input[type="time"],
+    #surveyContainer.form-view-container
+    select {
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 1px 0 3px 0 !important;
+        line-height: 27px !important;
+    }
+
+
+    /* ============================================================
+   7. TEXTAREA
+   ============================================================ */
+
+    #surveyContainer.form-view-container textarea {
+        min-height: 55px !important;
+        padding: 2px 0 4px 0 !important;
+        line-height: 1.35 !important;
+        resize: vertical !important;
+    }
+
+
+        /* ============================================================
+   8. READONLY
+   ============================================================ */
+
+        #surveyContainer.form-view-container
+        input[readonly],
+        #surveyContainer.form-view-container
+        textarea[readonly],
+        #surveyContainer.form-view-container
+        input:disabled,
+        #surveyContainer.form-view-container
+        textarea:disabled,
+        #surveyContainer.form-view-container
+        select:disabled,
+        #surveyContainer.form-view-container
+        .sd-input--readonly {
+            background: transparent !important;
+            color: #172b4d !important;
+            opacity: 1 !important;
+            cursor: default !important;
+            border-top: 0 !important;
+            border-left: 0 !important;
+            border-right: 0 !important;
+            border-bottom: 1px solid #adb5bd !important;
+            box-shadow: none !important;
+        }
+
+
+    /* ============================================================
+   9. NUMBER INPUT
+   ============================================================ */
+
+    /*
+    IMPORTANT:
+
+    Age
+    Income
+    Mobile
+    Quantity
+    Other numeric fields
+
+    remain ONE normal field.
+
+    They are NOT converted into digit boxes.
+*/
+
+    #surveyContainer.form-view-container
+    input[type="number"] {
+        appearance: textfield !important;
+        -moz-appearance: textfield !important;
+        -webkit-appearance: none !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        background: transparent !important;
+        border-top: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid #adb5bd !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+
+        /* Chrome / Edge / Safari */
+
+        #surveyContainer.form-view-container
+        input[type="number"]::-webkit-inner-spin-button,
+        #surveyContainer.form-view-container
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none !important;
+            appearance: none !important;
+            display: none !important;
+            margin: 0 !important;
+        }
+
+
+    /* ============================================================
+   10. DROPDOWN
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-dropdown,
+    #surveyContainer.form-view-container
+    .sd-selectbase .sd-input.sd-dropdown,
+    #surveyContainer.form-view-container
+    .sv-dropdown_select-wrapper {
+        width: 100% !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border-top: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid #adb5bd !important;
+        border-radius: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+    }
+
+
+    /* Dropdown value */
+
+    #surveyContainer.form-view-container
+    .sd-dropdown__value,
+    #surveyContainer.form-view-container
+    .sd-dropdown__value-text,
+    #surveyContainer.form-view-container
+    .sd-dropdown__value-text--readonly {
+        height: 30px !important;
+        min-height: 30px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        color: #172b4d !important;
+        line-height: 30px !important;
+    }
+
+
+    /* Readonly dropdown */
+
+    #surveyContainer.form-view-container
+    .sd-dropdown--readonly,
+    #surveyContainer.form-view-container
+    .sd-input--readonly.sd-dropdown {
+        display: flex !important;
+        align-items: center !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-dropdown__value-text,
+    #surveyContainer.form-view-container
+    .sd-dropdown__value-text--readonly {
+        display: flex !important;
+        align-items: center !important;
+        transform: translateY(-1px) !important;
+    }
+
+
+    /* ============================================================
+   11. REMOVE DROPDOWN ARROW
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-dropdown__chevron,
+    #surveyContainer.form-view-container
+    .sd-dropdown__chevron-button,
+    #surveyContainer.form-view-container
+    .sd-dropdown__clean-button,
+    #surveyContainer.form-view-container
+    .sd-dropdown__hint,
+    #surveyContainer.form-view-container
+    .sd-dropdown button,
+    #surveyContainer.form-view-container
+    .sd-dropdown svg,
+    #surveyContainer.form-view-container
+    .sd-dropdown::before,
+    #surveyContainer.form-view-container
+    .sd-dropdown::after,
+    #surveyContainer.form-view-container
+    .sd-dropdown__value::before,
+    #surveyContainer.form-view-container
+    .sd-dropdown__value::after {
+        display: none !important;
+        visibility: hidden !important;
+        content: none !important;
+    }
+
+
+    /* ============================================================
+   12. SELECT2
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .select2-container {
+        width: 100% !important;
+        font-size: 0.92rem !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .select2-selection--single,
+    #surveyContainer.form-view-container
+    .select2-container--bootstrap-5
+    .select2-selection--single {
+        width: 100% !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        background: transparent !important;
+        border-top: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid #adb5bd !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .select2-selection__rendered {
+        height: 30px !important;
+        line-height: 30px !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        color: #172b4d !important;
+        transform: translateY(-1px) !important;
+    }
+
+
+    /* Remove Select2 arrow */
+
+    #surveyContainer.form-view-container
+    .select2-selection__arrow {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+
+    /* Remove Select2 clear X */
+
+    #surveyContainer.form-view-container
+    .select2-selection__clear {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+
+    /* ============================================================
+   13. RADIO / CHECKBOX
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-selectbase {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-selectbase__item {
+        margin: 0 !important;
+        padding-top: 1px !important;
+        padding-bottom: 1px !important;
+        padding-left: 0 !important;
+        line-height: 1.3 !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-selectbase__label {
+        min-height: 28px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        line-height: 28px !important;
+    }
+
+
+    /* Legacy iCheck protection */
+
+    #surveyContainer.form-view-container
+    .iradio_square-blue,
+    #surveyContainer.form-view-container
+    .icheckbox_square-blue {
+        background-image: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+
+    /* ============================================================
+   14. NORMAL PANELS
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-panel {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-panel__content {
+        padding-top: 3px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-panel__title {
+        margin: 8px 0 5px 0 !important;
+        padding: 0 !important;
+        color: #0f172a !important;
+        font-size: 1rem !important;
+        font-weight: 600 !important;
+    }
+
+
+    /* ============================================================
+   15. DYNAMIC PANEL
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-paneldynamic,
+    #surveyContainer.form-view-container
+    .form-dynamic-panel {
+        display: block !important;
+        width: 100% !important;
+        margin: 2px 0 8px 0 !important;
+        padding: 10px !important;
+        border: 1px dashed #b9c7d6 !important;
+        border-radius: 8px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+    }
+
+
+    /* Dynamic panel header */
+
+    #surveyContainer.form-view-container
+    .sd-paneldynamic__header {
+        position: relative !important;
+        min-height: 24px !important;
+        margin: 0 0 6px 0 !important;
+        padding: 0 !important;
+    }
+
+
+    /* Dynamic panel title */
+
+    #surveyContainer.form-view-container
+    .sd-paneldynamic__title {
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #0f172a !important;
+        font-size: 0.88rem !important;
+        font-weight: 600 !important;
+    }
+
+
+    /* Dynamic panel content */
+
+    #surveyContainer.form-view-container
+    .sd-paneldynamic__content {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+
+    /* Individual dynamic panel row */
+
+    #surveyContainer.form-view-container
+    .sd-paneldynamic__panel {
+        margin: 0 0 8px 0 !important;
+        padding: 8px !important;
+        border: 1px solid #e0e6ed !important;
+        border-radius: 6px !important;
+        background: #ffffff !important;
+    }
+
+
+    /* Remove Add/Edit/Delete controls */
+
+    #surveyContainer.form-view-container
+    .sd-paneldynamic__button,
+    #surveyContainer.form-view-container
+    .sd-paneldynamic__remove-btn,
+    #surveyContainer.form-view-container
+    .sd-paneldynamic__add-btn {
+        display: none !important;
+    }
+
+
+    /* ============================================================
+   16. PIN / OTP / UDID
+   ============================================================ */
+
+    /*
+    IMPORTANT:
+
+    These classes are created by your JS.
+
+    Only questions having digitBoxMode should receive
+    .form-view-digit-box-question.
+
+    Normal number fields are NOT affected.
+*/
+
+
+    #surveyContainer.form-view-container
+    .form-view-digit-box-question {
+        margin-bottom: 4px !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+
+        #surveyContainer.form-view-container
+        .form-view-digit-box-question
+        .sd-question__content {
+            display: flex !important;
+            align-items: center !important;
+            width: 100% !important;
+            height: 32px !important;
+            min-height: 32px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+
+            /* Hide original SurveyJS input */
+
+            #surveyContainer.form-view-container
+            .form-view-digit-box-question
+            .sd-question__content input,
+            #surveyContainer.form-view-container
+            .form-view-digit-box-question
+            .sd-question__content textarea,
+            #surveyContainer.form-view-container
+            .form-view-digit-box-question
+            .sd-question__content select,
+            #surveyContainer.form-view-container
+            .form-view-digit-box-question
+            .sd-question__content .sd-input,
+            #surveyContainer.form-view-container
+            .form-view-digit-box-question
+            .sd-question__content .sd-input-container,
+            #surveyContainer.form-view-container
+            .form-view-digit-box-question
+            .sd-question__content .sd-text,
+            #surveyContainer.form-view-container
+            .form-view-digit-box-question
+            .sd-question__content .sd-text__content {
+                display: none !important;
+                visibility: hidden !important;
+                opacity: 0 !important;
+                width: 0 !important;
+                height: 0 !important;
+                min-height: 0 !important;
+                border: 0 !important;
+                box-shadow: none !important;
+            }
+
+
+    /* Digit container */
+
+    #surveyContainer.form-view-container
+    .form-view-digit-box-container {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: auto !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 6px !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+
+    /* Individual digit */
+
+    #surveyContainer.form-view-container
+    .form-view-digit-box {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: 1px solid #adb5bd !important;
+        border-radius: 4px !important;
+        background: #ffffff !important;
+        color: #172b4d !important;
+        font-size: 0.92rem !important;
+        font-weight: 600 !important;
+        line-height: 30px !important;
+        text-align: center !important;
+    }
+
+
+        /* Empty digit */
+
+        #surveyContainer.form-view-container
+        .form-view-digit-box.empty {
+            color: transparent !important;
+        }
+
+
+    /* Group separator */
+
+    #surveyContainer.form-view-container
+    .form-view-digit-group-gap {
+        display: inline-block !important;
+        width: 7px !important;
+        min-width: 7px !important;
+        height: 1px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+
+    /* ============================================================
+   17. FILE UPLOAD
+   IMPORTANT FIX
+   ============================================================ */
+
+    /*
+    SurveyJS renders:
+
+        .sd-file
+            .sd-file__decorator
+            .sd-file__list
+                .sd-file__page
+                    .sd-file__preview-item
+                        .sd-file__image-wrapper
+
+    The important point is that .sd-file__list is separate
+    from the decorator.
+
+    Therefore BOTH must be constrained to the same box.
+*/
+
+
+    /* File question */
+
+    #surveyContainer.form-view-container
+    .sd-file {
+        position: relative !important;
+        display: block !important;
+        width: 100% !important;
+        height: 100px !important;
+        min-height: 100px !important;
+        max-height: 100px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
+
+
+        /* Readonly file */
+
+        #surveyContainer.form-view-container
+        .sd-file.sd-file--readonly {
+            position: relative !important;
+            display: block !important;
+            width: 100% !important;
+            height: 100px !important;
+            min-height: 100px !important;
+            max-height: 100px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            overflow: hidden !important;
+        }
+
+
+        /* ============================================================
+   18. FILE DASHED BOX
+   ============================================================ */
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__decorator {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            z-index: 1 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 5px !important;
+            border: 1px dashed #b9c7d6 !important;
+            border-radius: 7px !important;
+            background: #ffffff !important;
+            box-shadow: none !important;
+            box-sizing: border-box !important;
+        }
+
+
+        /* ============================================================
+   19. FILE PREVIEW LIST
+   ============================================================ */
+
+        /*
+    THIS IS THE MOST IMPORTANT PART.
+
+    Uploaded thumbnail list is positioned INSIDE .sd-file.
+*/
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__list {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            z-index: 10 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 6px 45px !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+            background: transparent !important;
+        }
+
+
+        /* ============================================================
+   20. FILE PAGE
+   ============================================================ */
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__page {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 10px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+
+        /* ============================================================
+   21. FILE PREVIEW ITEM
+   ============================================================ */
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__preview-item {
+            position: relative !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 64px !important;
+            min-width: 64px !important;
+            max-width: 64px !important;
+            height: 82px !important;
+            min-height: 82px !important;
+            max-height: 82px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+
+        /* ============================================================
+   22. FILE IMAGE
+   ============================================================ */
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__image-wrapper {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 58px !important;
+            height: 58px !important;
+            min-width: 58px !important;
+            min-height: 58px !important;
+            max-width: 58px !important;
+            max-height: 58px !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+            background: #f7f7f7 !important;
+            overflow: hidden !important;
+        }
+
+
+            #surveyContainer.form-view-container
+            .sd-file
+            .sd-file__image-wrapper
+            img:not(.sd-file__default-image) {
+                display: block !important;
+                width: 58px !important;
+                height: 58px !important;
+                min-width: 58px !important;
+                min-height: 58px !important;
+                max-width: 58px !important;
+                max-height: 58px !important;
+                object-fit: contain !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+
+        /* Document icon */
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__default-image {
+            width: 48px !important;
+            height: 48px !important;
+            max-width: 48px !important;
+            max-height: 48px !important;
+        }
+
+
+        /* ============================================================
+   23. FILE NAME
+   ============================================================ */
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__sign {
+            width: 64px !important;
+            max-width: 64px !important;
+            margin: 2px 0 0 0 !important;
+            padding: 0 !important;
+            font-size: 9px !important;
+            line-height: 11px !important;
+            text-align: center !important;
+        }
+
+
+            #surveyContainer.form-view-container
+            .sd-file
+            .sd-file__sign a {
+                display: block !important;
+                width: 64px !important;
+                min-width: 64px !important;
+                max-width: 64px !important;
+                max-height: 22px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                white-space: nowrap !important;
+                font-size: 9px !important;
+                line-height: 11px !important;
+            }
+
+
+        /* ============================================================
+   24. FILE ACTIONS - VIEW ONLY
+   ============================================================ */
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__actions-container,
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__remove-file-button,
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__choose-btn {
+            display: none !important;
+        }
+
+
+    /* Hide drag/drop area when file exists */
+
+   /* #surveyContainer.form-view-container
+    .sd-file--answered
+    .sd-file__drag-area-placeholder,
+    #surveyContainer.form-view-container
+    .sd-file--answered
+    .sd-file__drag-area {
+        display: none !important;
+    }*/
+
+
+    /* Keep uploaded list visible above decorator */
+
+    #surveyContainer.form-view-container
+    .sd-file--answered
+    .sd-file__list {
+        z-index: 10 !important;
+    }
+
+
+    /* ============================================================
+   25. FILE QUESTION PARENT
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-question:has(.sd-file) {
+        height: auto !important;
+        min-height: 0 !important;
+        margin-bottom: 8px !important;
+        padding-bottom: 0 !important;
+    }
+
+
+        #surveyContainer.form-view-container
+        .sd-question:has(.sd-file)
+        .sd-question__content {
+            height: auto !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+
+    /* ============================================================
+   26. REMOVE FOCUS EFFECT
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    input:focus,
+    #surveyContainer.form-view-container
+    textarea:focus,
+    #surveyContainer.form-view-container
+    select:focus,
+    #surveyContainer.form-view-container
+    .sd-input:focus,
+    #surveyContainer.form-view-container
+    .sd-input:focus-within,
+    #surveyContainer.form-view-container
+    .sd-dropdown:focus,
+    #surveyContainer.form-view-container
+    .select2-selection:focus,
+    #surveyContainer.form-view-container
+    .select2-selection--single:focus,
+    #surveyContainer.form-view-container
+    .sd-file:focus,
+    #surveyContainer.form-view-container
+    .sd-file:focus-within,
+    #surveyContainer.form-view-container
+    .sd-file__decorator:focus,
+    #surveyContainer.form-view-container
+    .sd-file__decorator:focus-within {
+        outline: none !important;
+        box-shadow: none !important;
+    }
+
+
+    /* Keep underline unchanged on focus */
+
+    #surveyContainer.form-view-container
+    input:focus,
+    #surveyContainer.form-view-container
+    textarea:focus,
+    #surveyContainer.form-view-container
+    select:focus {
+        border-top: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid #adb5bd !important;
+    }
+
+
+    /* ============================================================
+   27. HIDE COMPLETE / SUBMIT
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-navigation__complete-btn,
+    #surveyContainer.form-view-container
+    .sd-btn--complete,
+    #surveyContainer.form-view-container
+    button[type="submit"] {
+        display: none !important;
+    }
+
+
+    /* ============================================================
+   28. NAVIGATION
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-navigation {
+        margin-top: 12px !important;
+        padding-top: 8px !important;
+        border-top: 1px solid #e9ecef;
+    }
+
+
+/* ============================================================
+   29. MOBILE
+   ============================================================ */
+
+@media (max-width: 767.98px) {
+
+    #surveyContainer.form-view-container
+    .sd-question {
+        margin-bottom: 6px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-question__title {
+        font-size: .88rem !important;
+        line-height: 30px !important;
+        padding-right: 3px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    input[type="text"],
+    #surveyContainer.form-view-container
+    input[type="email"],
+    #surveyContainer.form-view-container
+    input[type="tel"],
+    #surveyContainer.form-view-container
+    input[type="number"],
+    #surveyContainer.form-view-container
+    input[type="url"],
+    #surveyContainer.form-view-container
+    input[type="password"],
+    #surveyContainer.form-view-container
+    input[type="date"],
+    #surveyContainer.form-view-container
+    input[type="datetime-local"],
+    #surveyContainer.form-view-container
+    input[type="time"],
+    #surveyContainer.form-view-container
+    select,
+    #surveyContainer.form-view-container
+    .sd-input,
+    #surveyContainer.form-view-container
+    .sd-dropdown {
+        height: 30px !important;
+        min-height: 30px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-dropdown__value,
+    #surveyContainer.form-view-container
+    .sd-dropdown__value-text,
+    #surveyContainer.form-view-container
+    .sd-dropdown__value-text--readonly {
+        height: 28px !important;
+        min-height: 28px !important;
+        line-height: 28px !important;
+    }
+
+
+    /* Select2 */
+
+    #surveyContainer.form-view-container
+    .select2-selection--single {
+        height: 30px !important;
+        min-height: 30px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .select2-selection__rendered {
+        height: 28px !important;
+        line-height: 28px !important;
+    }
+
+
+    /* Dynamic panel */
+
+    #surveyContainer.form-view-container
+    .sd-paneldynamic {
+        padding: 8px !important;
+    }
+
+
+    /* Digit boxes */
+
+    #surveyContainer.form-view-container
+    .form-view-digit-box-container {
+        gap: 5px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .form-view-digit-box {
+        width: 29px !important;
+        height: 30px !important;
+        min-width: 29px !important;
+        min-height: 30px !important;
+        font-size: .88rem !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .form-view-digit-group-gap {
+        width: 5px !important;
+        min-width: 5px !important;
+    }
+
+
+    /* ========================================================
+       FILE UPLOAD - MOBILE
+       ======================================================== */
+
+    #surveyContainer.form-view-container
+    .sd-file {
+        height: 92px !important;
+        min-height: 92px !important;
+        max-height: 92px !important;
+    }
+
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__list {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            gap: 5px !important;
+        }
+
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__preview-item {
+            width: 58px !important;
+            min-width: 58px !important;
+            max-width: 58px !important;
+            height: 78px !important;
+            min-height: 78px !important;
+            max-height: 78px !important;
+        }
+
+
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__image-wrapper,
+        #surveyContainer.form-view-container
+        .sd-file
+        .sd-file__image-wrapper
+        img:not(.sd-file__default-image) {
+            width: 52px !important;
+            height: 52px !important;
+            min-width: 52px !important;
+            min-height: 52px !important;
+            max-width: 52px !important;
+            max-height: 52px !important;
+        }
+}
+
+
+/* ============================================================
+   30. PRINT
+   ============================================================ */
+
+@media print {
+
+    #surveyContainer.form-view-container
+    .sd-navigation,
+    #surveyContainer.form-view-container
+    .sd-progress {
+        display: none !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-question {
+        break-inside: avoid;
+    }
+}
+/* ============================================================
+   VIEW PAGE - FILE UPLOAD / FILE PREVIEW
+   ============================================================
+
+   Desktop:
+       Upload box       = 100px height
+       Image preview    = 78px x 78px
+
+   Mobile:
+       Upload box       = 90px height
+       Image preview    = 68px x 68px
+
+   This section is ONLY for View Submission page.
+   ============================================================ */
+
+
+/* ------------------------------------------------------------
+   1. FILE QUESTION
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container .sd-file {
+    position: relative !important;
+    width: 100% !important;
+    height: 100px !important;
+    min-height: 100px !important;
+    max-height: 100px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}*/
+
+
+    /* ------------------------------------------------------------
+   2. READONLY FILE QUESTION
+   ------------------------------------------------------------ */
+
+    /*#surveyContainer.form-view-container
+    .sd-file.sd-file--readonly {
+        position: relative !important;
+        width: 100% !important;
+        height: 100px !important;
+        min-height: 100px !important;
+        max-height: 100px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }*/
+
+
+/* ------------------------------------------------------------
+   3. FILE WRAPPER
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__wrapper {
+    position: relative !important;
+    width: 100% !important;
+    height: 100px !important;
+    min-height: 100px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   4. DASHED UPLOAD BOX
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__decorator {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100px !important;
+    min-height: 100px !important;
+    max-height: 100px !important;
+    margin: 0 !important;
+    padding: 5px !important;
+    border: 1px dashed #b9c7d6 !important;
+    border-radius: 7px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   5. DRAG AREA
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__drag-area {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 80px !important;
+    min-height: 80px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   6. UPLOADED FILE LIST
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__list {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 20 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100px !important;
+    min-height: 100px !important;
+    max-height: 100px !important;
+    margin: 0 !important;
+    padding: 5px 25px !important;
+    background: transparent !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   7. FILE PAGE
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__page {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    height: 90px !important;
+    min-height: 90px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   8. EACH UPLOADED FILE
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__preview-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 90px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
+    height: 92px !important;
+    min-height: 92px !important;
+    max-height: 92px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   9. IMAGE WRAPPER
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__image-wrapper {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 78px !important;
+    height: 78px !important;
+    min-width: 78px !important;
+    min-height: 78px !important;
+    max-width: 78px !important;
+    max-height: 78px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #f7f7f7 !important;
+    box-sizing: border-box !important;
+}*/
+
+
+    /* ------------------------------------------------------------
+   10. ACTUAL UPLOADED IMAGE
+   ------------------------------------------------------------ */
+
+    /*#surveyContainer.form-view-container
+    .sd-file__image-wrapper
+    img:not(.sd-file__default-image) {
+        display: block !important;
+        width: 78px !important;
+        height: 78px !important;
+        min-width: 78px !important;
+        min-height: 78px !important;
+        max-width: 78px !important;
+        max-height: 78px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        object-fit: contain !important;
+    }*/
+
+
+/* ------------------------------------------------------------
+   11. DOCUMENT ICON
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__default-image {
+    width: 60px !important;
+    height: 60px !important;
+    max-width: 60px !important;
+    max-height: 60px !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   12. FILE NAME
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__sign {
+    width: 85px !important;
+    max-width: 85px !important;
+    margin: 2px 0 0 0 !important;
+    padding: 0 !important;
+    font-size: 9px !important;
+    line-height: 11px !important;
+    text-align: center !important;
+    overflow: hidden !important;
+}
+
+
+    #surveyContainer.form-view-container
+    .sd-file__sign a {
+        display: block !important;
+        width: 85px !important;
+        min-width: 85px !important;
+        max-width: 85px !important;
+        max-height: 14px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        font-size: 9px !important;
+        line-height: 11px !important;
+    }*/
+
+
+/* ------------------------------------------------------------
+   13. VIEW ONLY - HIDE FILE ACTIONS
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__remove-file-button,
+#surveyContainer.form-view-container
+.sd-file__choose-btn,
+#surveyContainer.form-view-container
+.sd-file__actions-container {
+    display: none !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   14. KEEP UPLOADED FILE ABOVE DASHED DECORATOR
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file--answered
+.sd-file__list {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 20 !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   15. DO NOT HIDE THE FILE DECORATOR
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file__decorator {
+    visibility: visible !important;
+    opacity: 1 !important;
+}*/
+
+
+/* ------------------------------------------------------------
+   16. FILE QUESTION PARENT
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-question:has(.sd-file) {
+    height: auto !important;
+    min-height: 0 !important;
+    margin-bottom: 8px !important;
+    padding-bottom: 0 !important;
+}
+
+
+    #surveyContainer.form-view-container
+    .sd-question:has(.sd-file)
+    .sd-question__content {
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }*/
+
+
+/* ------------------------------------------------------------
+   17. REMOVE FOCUS EFFECT
+   ------------------------------------------------------------ */
+
+/*#surveyContainer.form-view-container
+.sd-file:focus,
+#surveyContainer.form-view-container
+.sd-file:focus-within,
+#surveyContainer.form-view-container
+.sd-file__decorator:focus,
+#surveyContainer.form-view-container
+.sd-file__decorator:focus-within {
+    outline: none !important;
+    box-shadow: none !important;
+}*/
+
+
+/* ============================================================
+   MOBILE
+   ============================================================ */
+
+/*@media (max-width: 767.98px) {
+
+    #surveyContainer.form-view-container
+    .sd-file {
+        height: 90px !important;
+        min-height: 90px !important;
+        max-height: 90px !important;
+    }
+
+
+        #surveyContainer.form-view-container
+        .sd-file.sd-file--readonly {
+            height: 90px !important;
+            min-height: 90px !important;
+            max-height: 90px !important;
+        }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__wrapper {
+        height: 90px !important;
+        min-height: 90px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__decorator {
+        height: 90px !important;
+        min-height: 90px !important;
+        max-height: 90px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__list {
+        height: 90px !important;
+        min-height: 90px !important;
+        max-height: 90px !important;
+        padding: 5px 8px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__page {
+        height: 82px !important;
+        min-height: 82px !important;
+        gap: 6px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__preview-item {
+        width: 76px !important;
+        min-width: 76px !important;
+        max-width: 76px !important;
+        height: 82px !important;
+        min-height: 82px !important;
+        max-height: 82px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__image-wrapper {
+        width: 68px !important;
+        height: 68px !important;
+        min-width: 68px !important;
+        min-height: 68px !important;
+        max-width: 68px !important;
+        max-height: 68px !important;
+    }
+
+
+        #surveyContainer.form-view-container
+        .sd-file__image-wrapper
+        img:not(.sd-file__default-image) {
+            width: 68px !important;
+            height: 68px !important;
+            min-width: 68px !important;
+            min-height: 68px !important;
+            max-width: 68px !important;
+            max-height: 68px !important;
+        }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__default-image {
+        width: 52px !important;
+        height: 52px !important;
+        max-width: 52px !important;
+        max-height: 52px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__sign {
+        width: 72px !important;
+        max-width: 72px !important;
+        font-size: 8px !important;
+        line-height: 10px !important;
+    }
+
+
+        #surveyContainer.form-view-container
+        .sd-file__sign a {
+            width: 72px !important;
+            min-width: 72px !important;
+            max-width: 72px !important;
+            font-size: 8px !important;
+            line-height: 10px !important;
+        }
+}*/
+/* ============================================================
+   FORCE UPLOADED FILE PREVIEW SIZE - VIEW PAGE
+   ============================================================ */
+
+/* File upload outer box */
+#surveyContainer.form-view-container .sd-file,
+#surveyContainer.form-view-container .sd-file.sd-file--readonly,
+#surveyContainer.form-view-container .sd-file__wrapper {
+    position: relative !important;
+    width: 100% !important;
+    height: 125px !important;
+    min-height: 125px !important;
+    max-height: 125px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+
+/* Dashed box */
+#surveyContainer.form-view-container .sd-file__decorator {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 125px !important;
+    min-height: 125px !important;
+    max-height: 125px !important;
+    padding: 5px !important;
+    border: 1px dashed #b9c7d6 !important;
+    border-radius: 7px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    z-index: 1 !important;
+}
+
+
+/* Uploaded file list */
+#surveyContainer.form-view-container .sd-file__list {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 125px !important;
+    min-height: 125px !important;
+    max-height: 125px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 5px 20px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    z-index: 20 !important;
+    box-sizing: border-box !important;
+}
+
+
+/* File page */
+#surveyContainer.form-view-container .sd-file__page {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 15px !important;
+    width: 100% !important;
+    height: 115px !important;
+    min-height: 115px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+
+/* Each uploaded file */
+#surveyContainer.form-view-container .sd-file__preview-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    height: 110px !important;
+    min-height: 110px !important;
+    max-height: 110px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+
+/* ============================================================
+   FORCE IMAGE WRAPPER = 100 x 100
+   ============================================================ */
+
+#surveyContainer.form-view-container .sd-file__image-wrapper {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100px !important;
+    height: 100px !important;
+    min-width: 100px !important;
+    min-height: 100px !important;
+    max-width: 100px !important;
+    max-height: 100px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #f7f7f7 !important;
+    box-sizing: border-box !important;
+}
+
+
+    /* ============================================================
+   FORCE ACTUAL UPLOADED IMAGE = 100 x 100
+   ============================================================ */
+
+    #surveyContainer.form-view-container
+    .sd-file__image-wrapper img {
+        display: block !important;
+        width: 100px !important;
+        height: 100px !important;
+        min-width: 100px !important;
+        min-height: 100px !important;
+        max-width: 100px !important;
+        max-height: 100px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        object-fit: contain !important;
+        box-sizing: border-box !important;
+    }
+
+
+/* ============================================================
+   DOCUMENT FILE ICON = 80 x 80
+   ============================================================ */
+
+#surveyContainer.form-view-container
+.sd-file__default-image {
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    min-height: 80px !important;
+    max-width: 80px !important;
+    max-height: 80px !important;
+}
+
+
+/* ============================================================
+   FILE NAME
+   ============================================================ */
+
+#surveyContainer.form-view-container
+.sd-file__sign {
+    width: 105px !important;
+    max-width: 105px !important;
+    margin: 2px 0 0 0 !important;
+    padding: 0 !important;
+    font-size: 9px !important;
+    line-height: 11px !important;
+    text-align: center !important;
+    overflow: hidden !important;
+}
+
+
+    #surveyContainer.form-view-container
+    .sd-file__sign a {
+        display: block !important;
+        width: 105px !important;
+        min-width: 105px !important;
+        max-width: 105px !important;
+        max-height: 15px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        font-size: 9px !important;
+        line-height: 11px !important;
+    }
+
+
+/* ============================================================
+   HIDE ACTION BUTTONS - VIEW ONLY
+   ============================================================ */
+
+#surveyContainer.form-view-container
+.sd-file__remove-file-button,
+#surveyContainer.form-view-container
+.sd-file__choose-btn,
+#surveyContainer.form-view-container
+.sd-file__actions-container {
+    display: none !important;
+}
+
+
+/* ============================================================
+   REMOVE FOCUS
+   ============================================================ */
+
+#surveyContainer.form-view-container
+.sd-file:focus,
+#surveyContainer.form-view-container
+.sd-file:focus-within,
+#surveyContainer.form-view-container
+.sd-file__decorator:focus,
+#surveyContainer.form-view-container
+.sd-file__decorator:focus-within {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+
+/* ============================================================
+   MOBILE
+   ============================================================ */
+
+@media (max-width: 767.98px) {
+
+    #surveyContainer.form-view-container .sd-file,
+    #surveyContainer.form-view-container
+    .sd-file.sd-file--readonly,
+    #surveyContainer.form-view-container
+    .sd-file__wrapper {
+        height: 110px !important;
+        min-height: 110px !important;
+        max-height: 110px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__decorator {
+        height: 110px !important;
+        min-height: 110px !important;
+        max-height: 110px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__list {
+        height: 110px !important;
+        min-height: 110px !important;
+        max-height: 110px !important;
+        padding-left: 5px !important;
+        padding-right: 5px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__page {
+        height: 100px !important;
+        min-height: 100px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__preview-item {
+        width: 90px !important;
+        min-width: 90px !important;
+        max-width: 90px !important;
+        height: 95px !important;
+        min-height: 95px !important;
+        max-height: 95px !important;
+    }
+
+
+    #surveyContainer.form-view-container
+    .sd-file__image-wrapper {
+        width: 85px !important;
+        height: 85px !important;
+        min-width: 85px !important;
+        min-height: 85px !important;
+        max-width: 85px !important;
+        max-height: 85px !important;
+    }
+
+
+        #surveyContainer.form-view-container
+        .sd-file__image-wrapper img {
+            width: 85px !important;
+            height: 85px !important;
+            min-width: 85px !important;
+            min-height: 85px !important;
+            max-width: 85px !important;
+            max-height: 85px !important;
+        }
+}

@@ -1,0 +1,65 @@
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = "Workflows";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/workflow/workflow.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<div id="wfListPage" class="wf-list-page" data-list-url="@Url.Action("List", "Workflows", new { area = "Admin" })"
+     data-designer-url="@Url.Action("Designer", "Workflows", new { area = "Admin" })">
+
+    <div class="d-flex flex-column flex-md-row gap-2 mb-4 align-items-md-center">
+        <div>
+            <h4 class="mb-0 fw-semibold">Workflows</h4>
+            <div class="text-muted small">Design approval flows and choose which applications follow them.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 ms-md-auto">
+            <a class="btn btn-light rounded-2 px-3" href="@Url.Action("Statuses", "Workflows", new { area = "Admin" })">
+                <i class="fa fa-tags me-1"></i> Statuses
+            </a>
+            <a class="btn btn-light rounded-2 px-3" href="@Url.Action("ReportForms", "Workflows", new { area = "Admin" })" title="Forms officers fill at a step, and who fills them">
+                <i class="fa fa-clipboard-check me-1"></i> Report forms
+            </a>
+            <a class="btn btn-light rounded-2 px-3" href="@Url.Action("Jurisdictions", "Workflows", new { area = "Admin" })" title="Levels (District › Block › GPU, Division › Range › Beat, …), the officers of each, and users' departments / sections and designations">
+                <i class="fa fa-layer-group me-1"></i> Jurisdictions
+            </a>
+            <a class="btn btn-light rounded-2 px-3" href="@Url.Action("Directory", "Workflows", new { area = "Admin" })">
+                <i class="fa fa-users me-1"></i> Users &amp; roles
+            </a>
+            <button type="button" class="btn btn-outline-secondary rounded-2 px-3" id="btnNewService">
+                <i class="fa fa-link me-1"></i> New Application Type
+            </button>
+            <button type="button" class="btn btn-primary-purple rounded-2 px-3" id="btnNewWorkflow">
+                <i class="fa fa-plus me-1"></i> New Workflow
+            </button>
+        </div>
+    </div>
+
+    <div id="wfListContainer">
+        <div class="text-center text-muted py-5">Loading…</div>
+    </div>
+</div>
+
+@* Dialogs: the forms (_pvWorkflowCreateForm, _pvServiceForm) are loaded into them with unobtrusive validation *@
+<div class="modal fade" id="wfCreateModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="wfCreateFormContainer"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="wfServiceModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content" id="wfServiceFormContainer"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/workflow/workflow-api.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-forms.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-list.js" asp-append-version="true"></script>
+}

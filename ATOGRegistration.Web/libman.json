@@ -1,0 +1,14 @@
+{
+  "version": "3.0",
+  "defaultProvider": "cdnjs",
+  "libraries": [
+    {
+      "library": "font-awesome@7.0.1",
+      "destination": "wwwroot/font-awesome/"
+    },
+    {
+      "library": "cropperjs@2.1.1",
+      "destination": "wwwroot/cropperjs/"
+    }
+  ]
+}

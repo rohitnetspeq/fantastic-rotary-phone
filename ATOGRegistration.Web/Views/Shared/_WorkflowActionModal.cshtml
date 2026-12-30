@@ -1,0 +1,10 @@
+@*
+    Workflow action dialog shell: the form (_pvWorkflowActionForm, WorkflowTasks/ActionForm) is loaded into it by
+    ~/js/workflow/workflow-actions.js with unobtrusive validation. Used by _WorkflowPanel and the applications list.
+    The page must also render @Html.AntiForgeryToken() and include _ValidationScriptsPartial before workflow-actions.js.
+*@
+<div class="modal fade" id="wfActionModal" tabindex="-1" aria-labelledby="wfActionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="wfActionFormContainer"></div>
+    </div>
+</div>

@@ -1,0 +1,167 @@
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = "Workflow users and roles";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/workflow/workflow.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<div id="wfDirectoryPage" class="wf-admin-page">
+    <div class="d-flex flex-column flex-md-row gap-2 mb-3 align-items-md-center">
+        <div>
+            <h4 class="mb-0 fw-semibold">Users &amp; roles</h4>
+            <div class="text-muted small" id="wfDirDescription">Loading…</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 ms-md-auto">
+            <a class="btn btn-light rounded-2 px-3" href="@Url.Action("Index", "Workflows", new { area = "Admin" })">
+                <i class="fa fa-arrow-left me-1"></i> Workflows
+            </a>
+            <a class="btn btn-light rounded-2 px-3" id="btnDirJurisdictions" href="@Url.Action("Jurisdictions", "Workflows", new { area = "Admin" })"
+               title="Map where users work: districts, offices, ranges, …, departments / sections and designations">
+                <i class="fa fa-layer-group me-1"></i> Jurisdictions
+            </a>
+            <button type="button" class="btn btn-outline-secondary rounded-2 px-3 d-none" id="btnDirSync">
+                <i class="fa fa-rotate me-1"></i> Sync now
+            </button>
+            <button type="button" class="btn btn-outline-secondary rounded-2 px-3 d-none" id="btnDirNewRole">
+                <i class="fa fa-plus me-1"></i> New role
+            </button>
+            <button type="button" class="btn btn-primary-purple rounded-2 px-3 d-none" id="btnDirNewUser">
+                <i class="fa fa-user-plus me-1"></i> New user
+            </button>
+        </div>
+    </div>
+
+    <div id="wfDirSync" class="alert d-none small py-2" role="status"></div>
+    <div id="wfDirNotice" class="alert alert-info d-none" role="status"></div>
+
+    <div id="wfDirBody" class="d-none">
+        <ul class="nav nav-tabs mb-0" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="wfDirUsersTab" data-bs-toggle="tab" data-bs-target="#wfDirUsers" type="button" role="tab" aria-controls="wfDirUsers" aria-selected="true">Users</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="wfDirRolesTab" data-bs-toggle="tab" data-bs-target="#wfDirRoles" type="button" role="tab" aria-controls="wfDirRoles" aria-selected="false">Roles</button>
+            </li>
+        </ul>
+
+        <div class="tab-content card content-card border-top-0 rounded-top-0">
+            <div class="tab-pane fade show active" id="wfDirUsers" role="tabpanel" aria-labelledby="wfDirUsersTab">
+                <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                    <input type="search" class="form-control form-control-sm wf-filter-input" id="wfDirSearch" placeholder="Name, e-mail, mobile or user id" />
+                    <select class="form-select form-select-sm wf-filter-select" id="wfDirRoleFilter">
+                        <option value="">Any role</option>
+                    </select>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="wfDirInactive" />
+                        <label class="form-check-label small" for="wfDirInactive">Include inactive</label>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>User</th>
+                                <th>Roles</th>
+                                <th class="text-end" title="Jurisdiction mappings (Jurisdictions → Officers)">Jurisdictions</th>
+                                <th>Active</th>
+                                <th>Last sign-in</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wfDirUserRows"></tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white d-flex align-items-center gap-2 small">
+                    <span class="text-muted" id="wfDirUserCount"></span>
+                    <div class="ms-auto btn-group btn-group-sm">
+                        <button type="button" class="btn btn-light" id="wfDirPrev"><i class="fa fa-chevron-left"></i></button>
+                        <button type="button" class="btn btn-light" id="wfDirNext"><i class="fa fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="wfDirRoles" role="tabpanel" aria-labelledby="wfDirRolesTab">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Role</th>
+                                <th>Description</th>
+                                <th>From</th>
+                                <th class="text-end">Users</th>
+                                <th>Active</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wfDirRoleRows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* User details: roles, and where the user works (read only) *@
+<div class="modal fade" id="wfDirUserModal" tabindex="-1" aria-labelledby="wfDirUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="wfDirUserModalLabel">User</h5>
+                    <div class="small text-muted" id="wfDirUserMeta"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="wf-section">
+                    <div class="d-flex align-items-center mb-2">
+                        <span class="fw-semibold">Roles</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary ms-auto d-none" id="btnDirEditUser">
+                            <i class="fa fa-pen me-1"></i> Edit details
+                        </button>
+                    </div>
+                    <div id="wfDirUserRoles"></div>
+                    <div class="small text-muted mt-1" id="wfDirUserRolesHint"></div>
+                    <div class="mt-2 d-none" id="wfDirSaveRolesWrap">
+                        <button type="button" class="btn btn-sm btn-primary-purple" id="btnDirSaveRoles">Save roles</button>
+                    </div>
+                </div>
+                <div class="wf-section mt-4">
+                    <div class="d-flex align-items-center mb-1">
+                        <span class="fw-semibold">Where they work</span>
+                        <a class="btn btn-sm btn-outline-primary ms-auto" href="@Url.Action("Jurisdictions", "Workflows", new { area = "Admin" })">
+                            <i class="fa fa-layer-group me-1"></i> Change on Jurisdictions
+                        </a>
+                    </div>
+                    <div class="small text-muted mb-1">Jurisdiction (covers everything under it)</div>
+                    <div id="wfDirJurisdictions"></div>
+                    <div class="small text-muted mt-2 mb-1">Department / section and designation</div>
+                    <div id="wfDirPostings"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Dialogs: the user and role forms (_pvDirectoryUserForm, _pvDirectoryRoleForm) load into them with unobtrusive validation *@
+<div class="modal fade" id="wfDirEditUserModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="wfDirUserFormContainer"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="wfDirRoleModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="wfDirRoleFormContainer"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/workflow/workflow-api.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-forms.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-directory.js" asp-append-version="true"></script>
+}

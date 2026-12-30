@@ -1,0 +1,17 @@
+@model ATOGRegistration.Application.DTOs.SiteBrandingDto
+@inject Microsoft.Extensions.Options.IOptionsSnapshot<ATOGRegistration.Web.Configuration.GovernmentPortalTheme> PortalTheme
+@*
+    The site's logo (Admin → Branding), else the portal logo (GovernmentPortal:LogoDarkPath). ViewData["BrandClass"] is the box's
+    class on the page (brand-icon in the sidebar, brand-logo on the sign-in pages).
+*@
+@{
+    var css = ViewData["BrandClass"] as string ?? "brand-icon";
+}
+@if (Model.HasLogo)
+{
+    <div class="@css has-logo"><img src="/Branding/Logo?v=@Model.Version" alt="@Model.ShortName" /></div>
+}
+else
+{
+    <div class="@css has-logo"><img src="@Url.Content(PortalTheme.Value.LogoDarkPath)" alt="@Model.ShortName" /></div>
+}

@@ -1,0 +1,176 @@
+﻿﻿ /* =========================================================
+   Platform Dynamic Dashboard - Pagination
+   ========================================================= */
+.tdd-pagination-container {
+    width: 100%;
+    padding: 10px;
+}
+
+.tdd-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    padding: 4px 0;
+    color: var(--bs-secondary-color, #6c757d);
+    font-size: 0.875rem;
+}
+
+.tdd-pagination-info {
+    flex: 1 1 auto;
+    min-width: 150px;
+}
+
+.tdd-pagination-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+    .tdd-pagination-controls nav {
+        display: flex;
+        align-items: center;
+    }
+
+.tdd-pagination-pages {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Page buttons */
+
+.tdd-page-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 6px;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+    .tdd-page-button:hover:not(:disabled) {
+        background: var(--bs-tertiary-bg, #f8f9fa);
+        border-color: var(--bs-primary, #0d6efd);
+        color: var(--bs-primary, #0d6efd);
+    }
+
+    .tdd-page-button.active {
+        background: var(--bs-primary, #0d6efd);
+        border-color: var(--bs-primary, #0d6efd);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .tdd-page-button:disabled,
+    .tdd-page-button.disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        background: var(--bs-tertiary-bg, #f8f9fa);
+    }
+
+    .tdd-page-button:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb, 13, 110, 253), 0.2);
+    }
+
+/* Ellipsis */
+
+.tdd-page-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+/* Page size */
+
+.tdd-pagination-size {
+    display: flex;
+    align-items: center;
+}
+
+.tdd-pagination-size-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    color: var(--bs-secondary-color, #6c757d);
+    font-size: 0.875rem;
+}
+
+.tdd-pagination-size-select {
+    min-width: 68px;
+    height: 34px;
+    padding: 4px 26px 4px 8px;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 6px;
+    background-color: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+    font-family: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+    .tdd-pagination-size-select:focus {
+        border-color: var(--bs-primary, #0d6efd);
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb, 13, 110, 253), 0.15);
+    }
+
+/* Responsive */
+
+@media (max-width: 576px) {
+    .tdd-pagination {
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .tdd-pagination-info {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tdd-pagination-controls {
+        display: flex;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+        .tdd-pagination-controls nav {
+            width: 100%;
+            justify-content: center;
+        }
+
+    .tdd-pagination-pages {
+        width: 100%;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .tdd-page-button {
+        min-width: 36px;
+        height: 36px;
+    }
+
+    .tdd-pagination-size {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}

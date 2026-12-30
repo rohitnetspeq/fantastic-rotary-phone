@@ -1,0 +1,105 @@
+@inject ATOGRegistration.Web.Services.Branding.IBrandingProvider BrandingProvider
+@{
+    var brand = await BrandingProvider.GetAsync();
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_BlankLayout.cshtml";
+}
+
+<div class="login-container">
+    <div class="login-card">
+        <!-- Left Dark Section -->
+        <div class="login-info-section">
+            <div class="branding-top">
+                <partial name="_pvBrandMark" model="brand" view-data='new ViewDataDictionary(ViewData) { ["BrandClass"] = "brand-logo" }' />
+                <h2>@brand.ShortName</h2>
+                @if (!string.IsNullOrWhiteSpace(brand.FullName))
+                {
+                    <div class="sub-title">@brand.FullName</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(brand.DepartmentName) || !string.IsNullOrWhiteSpace(brand.LoginDescription))
+                {
+                    <p class="description">
+                        @if (!string.IsNullOrWhiteSpace(brand.DepartmentName))
+                        {
+                            <span class="d-block fw-semibold mb-1">@brand.DepartmentName</span>
+                        }
+                        @brand.LoginDescription
+                    </p>
+                }
+            </div>
+
+            @await Component.InvokeAsync("LoginCardInfo")
+
+            @* <div class="stats-row">
+                <div class="stat-box">
+                    <span class="stat-number">6</span>
+                    <span class="stat-label">Districts</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number">12</span>
+                    <span class="stat-label">Blocks</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-number">2</span>
+                    <span class="stat-label">Forms</span>
+                </div>
+            </div> *@
+        </div>
+
+        <!-- Right Login Form Section -->
+        <div class="login-form-section">
+            <div class="form-header">
+                <h3>Sign in</h3>
+            </div>
+
+            @{
+                var signInError = TempData["Error"] as string;
+                var ssoName = ViewBag.SsoName as string;
+            }
+            @if (ViewBag.SignedOut is true && string.IsNullOrEmpty(signInError))
+            {
+                <div class="alert alert-success small mt-3 mb-0" role="status">You have signed out.</div>
+            }
+            @if (!string.IsNullOrEmpty(signInError))
+            {
+                <div class="alert alert-danger small mt-3 mb-0" role="alert">@signInError</div>
+            }
+            @* Sikkim GO is the only way in: accounts, passwords and roles are managed there *@
+            @if (!string.IsNullOrEmpty(ssoName))
+            {
+                <a class="btn btn-outline-primary w-100 mt-3 mb-2" asp-controller="Account" asp-action="SsoSignInStart">
+                    <i class="bi bi-shield-lock me-1"></i>@ssoName
+                </a>
+            }
+            else
+            {
+                <div class="alert alert-warning small mt-3 mb-0" role="alert">Sign-in is not set up on this site. Contact the administrator.</div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Toastr notifications -->
+<div class="toastr-div">
+    <div id="toastr-type" data-msg="@TempData["Type"]"></div>
+    <div id="toastr-message" data-msg="@TempData["Message"]"></div>
+</div>
+
+@section Scripts {
+    <script>
+        // Wipe all cached data immediately when the login page loads
+        if ('caches' in window) {
+            caches.keys().then(cacheNames => {
+                return Promise.all(
+                    cacheNames.map(cacheName => {
+                        return caches.delete(cacheName);
+                    })
+                );
+            }).then(() => {
+                console.log('Previous session caches cleared successfully.');
+            }).catch(err => {
+                console.error('Error clearing old caches on login load:', err);
+            });
+        }
+    </script>
+}

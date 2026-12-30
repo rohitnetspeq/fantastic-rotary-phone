@@ -1,0 +1,295 @@
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = "Jurisdictions";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/workflow/workflow.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<div id="wfJurPage" class="wf-admin-page">
+    <div class="d-flex flex-column flex-md-row gap-2 mb-3 align-items-md-center">
+        <div>
+            <h4 class="mb-0 fw-semibold">Jurisdictions</h4>
+            <ol class="text-muted small mb-0 ps-3">
+                <li><strong>Levels:</strong> add a master list as a level (District › Office › Location, Division › Range › Beat, …).
+                    A list that sits under another (Admin → Masters → Master lists) goes under that list's level. Items stay in the masters.</li>
+                <li><strong>Officers:</strong> map officers to a place; they cover everything under it.</li>
+                <li><strong>Postings:</strong> each user's department / section and designation (lists kept in Masters → Master lists),
+                    for steps such as "Section Head of the applicant's section". Optional.</li>
+                <li><strong>Forms:</strong> in the form builder, drag a Jurisdiction panel from the toolbox, or set a dropdown's
+                    Choices from master to Jurisdiction: …. The applicant's answer routes the application. No routing map is needed.</li>
+            </ol>
+        </div>
+        <div class="d-flex flex-wrap gap-2 ms-md-auto">
+            <a class="btn btn-outline-secondary rounded-2 px-3" href="@Url.Action("Index", "Masters", new { area = "Admin" })" title="Where the lists and their items are kept">
+                <i class="fa fa-list me-1"></i> Masters
+            </a>
+            <button type="button" class="btn btn-outline-secondary rounded-2 px-3" id="btnJurSync" title="Copies the masters' items now (also done every few hours)">
+                <i class="fa fa-rotate me-1"></i> Sync values
+            </button>
+            <button type="button" class="btn btn-outline-secondary rounded-2 px-3" id="btnJurCopyOfficers" title="Adds the processing-location mappings and the workflow directory's officer zones (existing ones are kept)">
+                <i class="fa fa-user-check me-1"></i> Copy officer mappings
+            </button>
+            <a class="btn btn-light rounded-2 px-3" href="@Url.Action("Index", "Workflows", new { area = "Admin" })">
+                <i class="fa fa-arrow-left me-1"></i> Workflows
+            </a>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="wfJurValuesTab" data-bs-toggle="tab" data-bs-target="#wfJurValues" type="button" role="tab" aria-controls="wfJurValues" aria-selected="true">Levels &amp; values</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="wfJurOfficersTab" data-bs-toggle="tab" data-bs-target="#wfJurOfficers" type="button" role="tab" aria-controls="wfJurOfficers" aria-selected="false">Officers</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="wfOrgPostingsTab" data-bs-toggle="tab" data-bs-target="#wfOrgPostings" type="button" role="tab" aria-controls="wfOrgPostings" aria-selected="false">Postings</button>
+        </li>
+    </ul>
+
+    <div class="tab-content card content-card border-top-0 rounded-top-0">
+        @* ------------------------------------------------------------ levels and values *@
+        <div class="tab-pane fade show active" id="wfJurValues" role="tabpanel" aria-labelledby="wfJurValuesTab">
+            <div class="row g-0">
+                <div class="col-md-4 border-end">
+                    <div class="card-header bg-white d-flex align-items-center">
+                        <span class="fw-semibold small">Levels</span>
+                        <button type="button" class="btn btn-sm btn-primary-purple ms-auto" id="btnJurAddLevel"><i class="fa fa-plus me-1"></i>Add level</button>
+                    </div>
+                    <div class="list-group list-group-flush" id="wfJurLevels" role="listbox" aria-label="Levels"></div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                        <span class="fw-semibold small" id="wfJurLevelTitle">Values</span>
+                        <select class="form-select form-select-sm w-auto d-none" id="wfJurParent" aria-label="Under"></select>
+                        <input type="search" class="form-control form-control-sm w-auto" id="wfJurSearch" placeholder="Search name or code" aria-label="Search values" />
+
+                    </div>
+                    <div class="small text-muted px-3 pt-2" id="wfJurSyncNote"></div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="wfJurValueTable">
+                            <thead class="table-light">
+                                <tr><th>Name</th><th>Code</th><th>Under</th><th>Officers</th><th>Active</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer bg-white d-flex gap-2 align-items-center">
+                        <span class="small text-muted me-auto" id="wfJurValueCount"></span>
+                        <button type="button" class="btn btn-sm btn-light" id="wfJurPrev">Previous</button>
+                        <button type="button" class="btn btn-sm btn-light" id="wfJurNext">Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* ------------------------------------------------------------ officers *@
+        <div class="tab-pane fade" id="wfJurOfficers" role="tabpanel" aria-labelledby="wfJurOfficersTab">
+            <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                <div class="btn-group btn-group-sm" role="group" aria-label="View">
+                    <input type="radio" class="btn-check" name="wfJurOffView" id="wfJurOffViewOfficer" value="officer" checked />
+                    <label class="btn btn-outline-secondary" for="wfJurOffViewOfficer"><i class="fa fa-user me-1"></i>By officer</label>
+                    <input type="radio" class="btn-check" name="wfJurOffView" id="wfJurOffViewPlace" value="place" />
+                    <label class="btn btn-outline-secondary" for="wfJurOffViewPlace"><i class="fa fa-location-dot me-1"></i>By place</label>
+                </div>
+                <select class="form-select form-select-sm w-auto" id="wfJurOffLevel" aria-label="Level"><option value="">All levels</option></select>
+                <input type="search" class="form-control form-control-sm w-auto" id="wfJurOffSearch" placeholder="Officer or place" aria-label="Search officers" />
+                <span class="small text-muted" id="wfJurOffCount"></span>
+                <button type="button" class="btn btn-sm btn-link d-none" id="wfJurOffClearValue">Show all</button>
+                <button type="button" class="btn btn-sm btn-primary-purple ms-auto" id="btnJurMap"><i class="fa fa-user-plus me-1"></i>Map officers</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="wfJurOffTable">
+                    <thead class="table-light"></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white d-flex gap-2 align-items-center">
+                <span class="small text-muted me-auto" id="wfJurOffPageInfo"></span>
+                <button type="button" class="btn btn-sm btn-light" id="wfJurOffPrev">Previous</button>
+                <button type="button" class="btn btn-sm btn-light" id="wfJurOffNext">Next</button>
+            </div>
+        </div>
+
+        @* ------------------------------------------------------------ postings: department / section and designation per user *@
+        <div class="tab-pane fade" id="wfOrgPostings" role="tabpanel" aria-labelledby="wfOrgPostingsTab">
+            <div class="small text-muted px-3 pt-3" id="wfOrgSource"></div>
+            <div class="alert alert-warning m-3 mb-0 d-none" id="wfOrgSetupHint" role="status"></div>
+
+            <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
+                <input type="search" class="form-control form-control-sm wf-filter-input" id="wfOrgSearch" placeholder="Search name, e-mail or mobile" aria-label="Search users" />
+                <select class="form-select form-select-sm wf-filter-select" id="wfOrgUnitFilter" aria-label="Filter by department / section"></select>
+                <select class="form-select form-select-sm wf-filter-select" id="wfOrgDesignationFilter" aria-label="Filter by designation"></select>
+                <span class="small text-muted ms-auto">Pick a department and designation on a row: it saves straight away.</span>
+            </div>
+
+            @* Shown while rows are ticked: map them all at once *@
+            <div class="wf-org-bulk d-none" id="wfOrgBulk" role="region" aria-label="Map selected users">
+                <span class="fw-semibold small" id="wfOrgBulkCount"></span>
+                <select class="form-select form-select-sm" id="wfOrgBulkUnit" aria-label="Department / section for the selected users"></select>
+                <select class="form-select form-select-sm" id="wfOrgBulkDesignation" aria-label="Designation for the selected users"></select>
+                <button type="button" class="btn btn-sm btn-primary-purple" id="btnOrgBulkApply">Apply to selected</button>
+                <button type="button" class="btn btn-sm btn-light" id="btnOrgBulkClear">Clear selection</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 wf-org-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="wf-org-check"><input type="checkbox" class="form-check-input" id="wfOrgCheckAll" aria-label="Select all users on this page" /></th>
+                            <th>User</th>
+                            <th>Department / section</th>
+                            <th>Designation</th>
+                            <th class="text-end"><span class="visually-hidden">More</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="wfOrgPostingRows"></tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white d-flex align-items-center gap-2 small">
+                <span class="text-muted" id="wfOrgPostingCount"></span>
+                <div class="ms-auto btn-group btn-group-sm">
+                    <button type="button" class="btn btn-light" id="wfOrgPrev" aria-label="Previous page"><i class="fa fa-chevron-left"></i></button>
+                    <button type="button" class="btn btn-light" id="wfOrgNext" aria-label="Next page"><i class="fa fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ---- level *@
+<div class="modal fade" id="wfJurLevelModal" tabindex="-1" aria-labelledby="wfJurLevelModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="wfJurLevelForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="wfJurLevelModalLabel">Level</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2 wf-jur-level-new">
+                    <label class="form-label fw-semibold" for="wfJurLevelMaster">Master list</label>
+                    <select class="form-select" id="wfJurLevelMaster"></select>
+                    <div class="form-text">Its items are the level's values. A list under another (e.g. Range under Division) can be added once that list is a level.</div>
+                </div>
+                <div class="mb-2 small text-muted wf-jur-level-existing"></div>
+                <div class="mb-2">
+                    <label class="form-label fw-semibold" for="wfJurLevelName">Name</label>
+                    <input class="form-control" id="wfJurLevelName" maxlength="100" required placeholder="Range" />
+                </div>
+                <details class="mb-2">
+                    <summary class="small text-muted">Code</summary>
+                    <input class="form-control font-monospace mt-1" id="wfJurLevelCode" maxlength="50" placeholder="range" aria-label="Code" />
+                    <div class="form-text">Filled in from the list. Workflow conditions use it (jurisdiction.range). It can't be changed once the level is added.</div>
+                </details>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label" for="wfJurLevelOrder">Order</label>
+                        <input class="form-control" id="wfJurLevelOrder" type="number" min="0" value="0" />
+                    </div>
+                    <div class="col-6 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="wfJurLevelActive" checked />
+                            <label class="form-check-label" for="wfJurLevelActive">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-danger small py-2 mt-3 d-none" id="wfJurLevelError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-danger me-auto d-none" id="btnJurLevelDelete">Delete</button>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary-purple">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---- map officers *@
+<div class="modal fade" id="wfJurMapModal" tabindex="-1" aria-labelledby="wfJurMapModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="wfJurMapModalLabel">Map officers</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold" for="wfJurMapUserSearch">1. Officer</label>
+                        <div class="wf-jur-chips mb-2" id="wfJurMapUserChips" aria-live="polite"></div>
+                        <input type="search" class="form-control form-control-sm mb-2" id="wfJurMapUserSearch" placeholder="Type part of a name, e-mail or mobile" autocomplete="off" />
+                        <div class="list-group small wf-jur-pick-list" id="wfJurMapUsers" role="group" aria-label="Officers found"></div>
+                        <div class="alert alert-info small py-2 mt-2 mb-0" id="wfJurMapModeNote" role="status"></div>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold" for="wfJurMapLevel">2. Places <span class="fw-normal text-muted small">(each covers everything under it)</span></label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="wfJurMapState" />
+                            <label class="form-check-label small" for="wfJurMapState">The whole state (every level and value)</label>
+                        </div>
+                        <div class="wf-jur-map-places">
+                            <div class="d-flex gap-2 mb-2">
+                                <select class="form-select form-select-sm w-auto" id="wfJurMapLevel" aria-label="Level"></select>
+                                <input type="search" class="form-control form-control-sm" id="wfJurMapValueSearch" placeholder="Find a place" aria-label="Find a place" />
+                            </div>
+                            <div class="d-flex align-items-center small mb-1">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" id="wfJurMapAll" />
+                                    <label class="form-check-label" for="wfJurMapAll">Select all shown</label>
+                                </div>
+                                <span class="text-muted ms-auto" id="wfJurMapShown"></span>
+                            </div>
+                            <div class="list-group small wf-jur-pick-list" id="wfJurMapValues" role="group" aria-label="Places"></div>
+                        </div>
+                        <div class="mt-3">
+                            <div class="small fw-semibold mb-1" id="wfJurMapSelectedTitle">Selected places</div>
+                            <div class="wf-jur-chips" id="wfJurMapValueChips" aria-live="polite"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="small text-muted me-auto" id="wfJurMapPicked"></span>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary-purple" id="btnJurMapSave" disabled>Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ---- a user's postings (rare: holds charge of more than one section) *@
+<div class="modal fade" id="wfOrgPostingModal" tabindex="-1" aria-labelledby="wfOrgPostingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="wfOrgPostingModalLabel">More postings</h5>
+                    <div class="small text-muted" id="wfOrgPostingMeta"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="small text-muted mb-2">
+                    For a user who holds charge of more than one section. The primary posting is the one shown in the table and the
+                    one conditions read when this user applies. Jurisdiction is mapped on the Officers tab; a step combines both.
+                </div>
+                <div id="wfOrgPostingList"></div>
+                <button type="button" class="btn btn-sm btn-light mt-2" id="btnOrgAddPosting"><i class="fa fa-plus me-1"></i> Add posting</button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary-purple" id="btnOrgSavePostings">Save postings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/workflow/workflow-api.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-jurisdictions.js" asp-append-version="true"></script>
+    <script src="~/js/workflow/workflow-postings.js" asp-append-version="true"></script>
+}

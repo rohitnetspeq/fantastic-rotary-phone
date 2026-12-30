@@ -1,0 +1,46 @@
+@model ATOGRegistration.Application.DTOs.PaymentQuoteDto
+@*
+    Body of _PaymentPanel (Payments/Panel): fee, paid / awaiting state and the Pay button.
+*@
+@{
+    var payUrl = ViewData["PayUrl"] as string;
+    var label = ViewData["Label"] as string ?? "Fee";
+    var pending = Model.Attempts.FirstOrDefault(a => a.Status == PaymentHtml.Pending);
+}
+<div class="card-body p-3 d-flex flex-wrap align-items-center gap-3">
+    <span class="pay-panel-icon"><i class="fa fa-indian-rupee-sign"></i></span>
+    <div class="me-auto">
+        <div class="small text-muted">@label</div>
+        @if (Model.Paid != null)
+        {
+            <div class="fw-semibold">
+                @PaymentHtml.Money(Model.Paid.Amount)
+                <span class="badge bg-success ms-1">Paid</span>
+            </div>
+            <div class="small text-muted">On @PaymentHtml.When(Model.Paid.CompletedOn) · Order @Model.Paid.OrderId</div>
+        }
+        else
+        {
+            <div class="fw-semibold">@PaymentHtml.Money(Model.Total)</div>
+            @if (pending != null)
+            {
+                <div class="small text-warning">An earlier payment is awaiting confirmation from the bank.</div>
+            }
+            else if (!Model.CanPay && !string.IsNullOrEmpty(Model.Reason))
+            {
+                <div class="small text-muted">@Model.Reason</div>
+            }
+        }
+    </div>
+
+    @if (Model.Paid != null)
+    {
+        <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Result", "Payments", new { area = "", id = Model.Paid.Id })">
+            <i class="fa fa-receipt me-1"></i>Receipt
+        </a>
+    }
+    else if (Model.CanPay && !string.IsNullOrEmpty(payUrl))
+    {
+        <a class="btn btn-sm btn-primary-purple" href="@payUrl"><i class="fa fa-credit-card me-1"></i>Pay @PaymentHtml.Money(Model.Total)</a>
+    }
+</div>

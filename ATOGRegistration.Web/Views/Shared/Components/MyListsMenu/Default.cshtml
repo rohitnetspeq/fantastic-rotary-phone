@@ -1,0 +1,8 @@
+@model int
+@{
+    var isActive = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "MasterData", StringComparison.OrdinalIgnoreCase);
+}
+<a href="/MasterData" class="nav-link-custom @(isActive ? "active" : "")">
+    <i class="fa fa-list-check"></i>
+    <span>My Lists</span>
+</a>

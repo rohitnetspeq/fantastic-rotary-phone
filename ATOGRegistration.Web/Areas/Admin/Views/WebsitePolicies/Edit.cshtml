@@ -1,0 +1,56 @@
+@model ATOGRegistration.Web.Models.CMS.WebsitePolicyEditModel
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = string.IsNullOrEmpty(Model.Key) ? "Add Website Policy" : "Edit Website Policy";
+}
+@section Styles {
+    <link href="~/lib/summernote/summernote-lite.min.css" rel="stylesheet" />
+}
+<a asp-action="Index">Website Policies</a>
+@if (TempData["Success"] is string success) { <div class="alert alert-success mt-3">@success</div> }
+@if (TempData["Error"] is string error) { <div class="alert alert-danger mt-3">@error</div> }
+<p class="mt-3">Status: @(Model.IsPublished ? "Published" : "Not yet published")</p>
+<form asp-action="Edit" method="post" id="policy-form">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <input asp-for="Key" type="hidden" />
+    <input asp-for="Version" type="hidden" />
+    <input asp-for="IsPublished" type="hidden" />
+    <div class="mb-3"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /></div>
+    <div class="mb-3"><label asp-for="Html" class="form-label">Content</label><textarea asp-for="Html" class="form-control" id="policy-editor"></textarea></div>
+    <button class="btn btn-primary" type="submit">Save draft</button>
+    @if (!string.IsNullOrEmpty(Model.Version))
+    {
+        <a class="btn btn-outline-primary" asp-action="Preview" asp-route-key="@Model.Key">Preview saved draft</a>
+    }
+</form>
+@if (!string.IsNullOrEmpty(Model.Version))
+{
+    <form asp-action="Publish" method="post" class="mt-3">
+        <input type="hidden" name="key" value="@Model.Key" />
+        <input type="hidden" name="version" value="@Model.Version" />
+        <button type="submit" class="btn btn-success">Publish saved draft</button>
+    </form>
+}
+@section Scripts {
+    <script src="~/lib/summernote/summernote-lite.min.js"></script>
+    <script>
+        const policyEditor = $('#policy-editor');
+        policyEditor.summernote({
+            height: 280,
+            toolbar: [
+                ['style', ['style']],
+                ['font', ['bold', 'italic', 'underline', 'clear']],
+                ['para', ['ul', 'ol']],
+                ['table', ['table']],
+                ['insert', ['link']],
+                ['history', ['undo', 'redo']]
+            ],
+            callbacks: {
+                onChange: function (html) { policyEditor.val(html); }
+            }
+        });
+        document.getElementById('policy-form').addEventListener('submit', function () {
+            policyEditor.val(policyEditor.summernote('code'));
+        }, true);
+    </script>
+}

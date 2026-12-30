@@ -1,0 +1,9 @@
+@model ATOGRegistration.Web.Models.CMS.LandingDetailPageModel
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = "Detail page draft preview";
+}
+@section Styles { <link rel="stylesheet" href="~/css/landing-admin.css" asp-append-version="true" /> }
+<div class="landing-admin"><div class="landing-preview-bar"><a asp-action="Preview" asp-route-key="@ViewData["SectionKey"]" class="btn btn-outline-primary"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to section preview</a><a asp-action="Edit" asp-route-key="@ViewData["SectionKey"]" class="btn btn-outline-secondary">Back to editor</a></div>
+<p class="alert alert-info">This is a saved draft and may not be published.</p>
+<article class="card mt-3"><div class="card-body"><h2 class="h3">@Model.Title</h2><div class="table-responsive">@Html.Raw(Model.Html)</div></div></article></div>

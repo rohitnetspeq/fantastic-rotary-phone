@@ -1,0 +1,9 @@
+@model ATOGRegistration.Web.Models.CMS.WebsitePolicyDraft
+@{
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["PageTitle"] = "Policy draft preview";
+}
+<p class="alert alert-info">This is a saved draft and is not necessarily published.</p>
+<h2>@Model.Title</h2>
+<div class="table-responsive">@Html.Raw(Model.Html)</div>
+<a asp-action="Edit" asp-route-key="@Model.Key">Return to editor</a>

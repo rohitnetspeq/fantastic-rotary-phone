@@ -1,0 +1,14 @@
+﻿@using Microsoft.Extensions.Options
+@inject IOptions<DynamicDashboardUIOptions> DashboardOptions
+
+@{
+    var configuredLayout = DashboardOptions.Value?.Layout;
+
+    if (string.IsNullOrEmpty(configuredLayout))
+    {
+        throw new InvalidOperationException("DashboardOptions.Value.Layout is empty or null in _ViewStart.");
+    }
+
+    Layout = configuredLayout;
+    // Layout = DashboardOptions.Value.Layout;
+}

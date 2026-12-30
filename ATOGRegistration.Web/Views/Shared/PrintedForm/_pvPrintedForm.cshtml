@@ -1,0 +1,122 @@
+@model ATOGRegistration.Web.Models.PrintedForms.PrintedFormModel
+@*
+    A saved form laid out for printing: site heading, title, application details, who saved it, the answers page by page,
+    and signature boxes. Table layout, not flexbox: wkhtmltopdf (Rotativa) renders with an old WebKit.
+*@
+@{
+    var settings = Model.Settings;
+    var brand = Model.Branding;
+}
+<style>
+    .pf { color: #1f2937; }
+    .pf table { border-collapse: collapse; width: 100%; }
+    .pf-head { border-bottom: 2px solid #1e3a8a; margin-bottom: 14px; }
+    .pf-head td { border: 0; padding: 0 0 10px 0; vertical-align: middle; }
+    .pf-logo { width: 64px; }
+    .pf-logo img { max-width: 56px; max-height: 56px; }
+    .pf-org { font-size: 15px; font-weight: 700; color: #1e3a8a; }
+    .pf-dept { color: #4b5563; }
+    .pf-title { font-size: 18px; font-weight: 700; text-align: center; margin: 6px 0 14px; }
+    .pf-intro { margin-bottom: 12px; white-space: pre-line; }
+    .pf-details td { border: 1px solid #d1d5db; padding: 5px 8px; vertical-align: top; }
+    .pf-details td.pf-k { background: #f9fafb; font-weight: 600; width: 22%; }
+    .pf-saved { color: #6b7280; margin: 8px 0 4px; font-size: 12px; }
+    .pf-page { margin-top: 16px; page-break-inside: auto; }
+    .pf-page-title { font-size: 14px; font-weight: 700; color: #1e3a8a; border-bottom: 1px solid #c7d2fe; padding-bottom: 3px; margin-bottom: 8px; }
+    .pf-answers td, .pf-answers th { border: 1px solid #d1d5db; padding: 5px 8px; vertical-align: top; text-align: left; }
+    .pf-answers td.pf-q { background: #f9fafb; font-weight: 600; width: 38%; }
+    .pf-answers tr { page-break-inside: avoid; }
+    .pf-group-title { font-weight: 700; margin: 10px 0 4px; }
+    .pf-grid th { background: #f3f4f6; font-weight: 600; }
+    .pf-entry-title { font-weight: 600; color: #4b5563; margin: 8px 0 3px; }
+    .pf-blank { display: inline-block; min-width: 60%; border-bottom: 1px dotted #9ca3af; height: 14px; }
+    .pf-sign { margin-top: 36px; page-break-inside: avoid; }
+    .pf-sign td { border: 0; padding: 0 12px 0 0; vertical-align: bottom; }
+    .pf-sign-space { height: 56px; border-bottom: 1px solid #374151; }
+    .pf-sign-label { padding-top: 4px; font-size: 12px; color: #374151; }
+    .pf-signature { max-height: 70px; max-width: 240px; }
+</style>
+<div class="pf">
+    <table class="pf-head">
+        <tr>
+            @if (Model.LogoDataUri != null)
+            {
+                <td class="pf-logo"><img src="@Model.LogoDataUri" alt="" /></td>
+            }
+            <td>
+                <div class="pf-org">@(brand.FullName ?? brand.ShortName)</div>
+                @if (!string.IsNullOrWhiteSpace(brand.DepartmentName))
+                {
+                    <div class="pf-dept">@brand.DepartmentName</div>
+                }
+            </td>
+        </tr>
+    </table>
+
+    <div class="pf-title">@Model.Title</div>
+
+    @if (!string.IsNullOrWhiteSpace(settings.IntroText))
+    {
+        <div class="pf-intro">@settings.IntroText</div>
+    }
+
+    @if (settings.ShowApplicationDetails && Model.Details.Count > 0)
+    {
+        <table class="pf-details">
+            @for (var i = 0; i < Model.Details.Count; i += 2)
+            {
+                <tr>
+                    <td class="pf-k">@Model.Details[i].Label</td>
+                    <td>@Model.Details[i].Value</td>
+                    @if (i + 1 < Model.Details.Count)
+                    {
+                        <td class="pf-k">@Model.Details[i + 1].Label</td>
+                        <td>@Model.Details[i + 1].Value</td>
+                    }
+                    else
+                    {
+                        <td class="pf-k"></td>
+                        <td></td>
+                    }
+                </tr>
+            }
+        </table>
+    }
+
+    @if (settings.ShowSavedBy && (Model.SavedBy != null || Model.SavedOn != null))
+    {
+        <div class="pf-saved">
+            Saved@(Model.SavedBy != null ? " by " + Model.SavedBy : "")@(Model.SavedOn != null ? " on " + Model.SavedOn.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "")
+        </div>
+    }
+
+    @foreach (var formPage in Model.Pages)
+    {
+        <div class="pf-page">
+            @if (!string.IsNullOrWhiteSpace(formPage.Title))
+            {
+                <div class="pf-page-title">@formPage.Title</div>
+            }
+            @await Html.PartialAsync("~/Views/Shared/PrintedForm/_pvPrintedItems.cshtml", formPage.Items)
+        </div>
+    }
+    @if (Model.Pages.Count == 0)
+    {
+        <div class="pf-saved">Nothing was filled in.</div>
+    }
+
+    @if (settings.SignatureLines.Count > 0)
+    {
+        <table class="pf-sign">
+            <tr>
+                @foreach (var caption in settings.SignatureLines)
+                {
+                    <td style="width:@(100 / settings.SignatureLines.Count)%">
+                        <div class="pf-sign-space"></div>
+                        <div class="pf-sign-label">@caption</div>
+                    </td>
+                }
+            </tr>
+        </table>
+    }
+</div>

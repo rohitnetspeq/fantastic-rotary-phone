@@ -1,0 +1,5 @@
+@model IReadOnlyList<ATOGRegistration.Web.Models.CMS.PublishedWebsitePolicy>
+@foreach (var policy in Model)
+{
+    <li><a asp-area="" asp-controller="Policies" asp-action="Index" asp-route-key="@policy.Key"><i class="fas fa-chevron-right me-2 text-warning" aria-hidden="true"></i>@policy.Title</a></li>
+}

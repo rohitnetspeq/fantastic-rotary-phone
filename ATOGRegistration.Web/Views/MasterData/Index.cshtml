@@ -1,0 +1,42 @@
+@{
+    ViewData["Title"] = "My Lists";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/custom.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/masters/master-items.css" asp-append-version="true" />
+}
+@Html.AntiForgeryToken()
+
+<div id="myListsPage">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="mb-0 fw-semibold"><i class="fa fa-list-check me-2"></i>My lists</h4>
+            <div class="small text-muted">The lists you keep: add, edit, deactivate, import and export their items. Forms offer the active items.</div>
+        </div>
+        <div class="ms-auto" id="myListsFind">
+            <input type="search" class="form-control form-control-sm" id="myListsSearch" placeholder="Find a list" aria-label="Find a list" />
+        </div>
+    </div>
+
+    <div class="ml-cards mb-3" id="myListsCards" role="list" aria-label="Lists you keep">
+        <div class="text-muted small">Loading…</div>
+    </div>
+
+    <div id="myListsEmpty" class="card border-0 shadow-sm d-none">
+        <div class="card-body text-center py-5">
+            <i class="fa fa-list-check fa-2x text-muted mb-3"></i>
+            <h5 class="fw-semibold">You don't keep any lists yet</h5>
+            <p class="text-muted mb-0">An administrator can make you, or your role, a manager of a list on Configuration → Master Lists (<i class="fa fa-user-gear"></i>).</p>
+        </div>
+    </div>
+
+    <div id="myListsGrid" class="d-none">
+        <partial name="_MasterItemsGrid" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/masters/master-items-grid.js" asp-append-version="true"></script>
+    <script src="~/js/masters/my-lists.js" asp-append-version="true"></script>
+}

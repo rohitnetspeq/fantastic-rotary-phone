@@ -1,0 +1,82 @@
+@model ATOGRegistration.Web.Models.PrintedForms.PrintedFormModel
+@*
+    The page a saved form prints from (officer reports and the applicant's form): the printable page with Print /
+    Download PDF, and what the PDF (Rotativa) is made from. The body is the form's template, its own view or the standard
+    _pvPrintedForm; which, and how it looks, is set per form (and for officers apart) in Admin → Workflows → Report forms
+    → Print (FormPrintSettingsDto).
+*@
+@using Microsoft.AspNetCore.Mvc.ViewEngines
+@inject ICompositeViewEngine ViewEngine
+@{
+    Layout = null;
+    // The body: the form's filled-in template, its view of the site (Views/PrintedForms/{name}.cshtml, given this model),
+    // or the standard layout (also when the view is missing)
+    var settings = Model.Settings;
+    string? viewPath = null;
+    if (Model.TemplateHtml == null && settings.Layout == ATOGRegistration.Application.DTOs.PrintLayouts.View
+        && !string.IsNullOrWhiteSpace(settings.ViewName) && System.Text.RegularExpressions.Regex.IsMatch(settings.ViewName, @"^[A-Za-z0-9_\-]+$"))
+    {
+        var path = $"~/Views/PrintedForms/{settings.ViewName}.cshtml";
+        if (ViewEngine.GetView(null, path, isMainPage: false).Success)
+            viewPath = path;
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.Title</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f3f4f6; font-size: 13px; line-height: 1.45; }
+        .pf-toolbar { padding: 12px 16px; background: #fff; border-bottom: 1px solid #d1d5db; }
+        .pf-toolbar button, .pf-toolbar a { font: inherit; margin-right: 8px; padding: 6px 14px; border-radius: 6px; border: 1px solid #1e3a8a; background: #1e3a8a; color: #fff; text-decoration: none; cursor: pointer; }
+        .pf-toolbar a.secondary { background: #fff; color: #1e3a8a; }
+        .pf-sheet { background: #fff; max-width: 900px; margin: 16px auto; padding: 32px 40px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        .pf-pdf, .pf-pdf body { background: #fff; }
+        .pf-pdf .pf-sheet { margin: 0; max-width: none; box-shadow: none; padding: 0; }
+        .pf-screen-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #d1d5db; color: #6b7280; font-size: 11px; text-align: center; }
+        @@media print {
+            .pf-toolbar { display: none; }
+            body { background: #fff; }
+            .pf-sheet { margin: 0; max-width: none; box-shadow: none; padding: 0; }
+        }
+    </style>
+</head>
+<body class="@(Model.ForPdf ? "pf-pdf" : "")">
+    @if (!Model.ForPdf)
+    {
+        <div class="pf-toolbar">
+            <button type="button" onclick="window.print()">Print</button>
+            @if (!string.IsNullOrEmpty(Model.PdfUrl))
+            {
+                <a class="secondary" href="@Model.PdfUrl">Download PDF</a>
+            }
+        </div>
+    }
+    <div class="pf-sheet">
+        @if (Model.TemplateHtml != null)
+        {
+            if (!string.IsNullOrEmpty(Model.TemplateCss))
+            {
+                <style>@Html.Raw(Model.TemplateCss)</style>
+            }
+            <div class="pf-template">@Html.Raw(Model.TemplateHtml)</div>
+        }
+        else if (viewPath != null)
+        {
+            @await Html.PartialAsync(viewPath, Model)
+        }
+        else
+        {
+            @await Html.PartialAsync("~/Views/Shared/PrintedForm/_pvPrintedForm.cshtml", Model)
+        }
+        @* The PDF prints the footer on every page (wkhtmltopdf); the page shows it once *@
+        @if (!Model.ForPdf && !string.IsNullOrEmpty(Model.Settings.FooterText))
+        {
+            <div class="pf-screen-footer">@Model.Settings.FooterText</div>
+        }
+    </div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+@model ATOGRegistration.Application.DTOs.PaymentCollectPointFormDto
+@*
+    Fee stage dialog (PaymentSettings/StageForm). payment-settings.js parses it for unobtrusive validation and posts it
+    to SaveStage. The stage list offers "submit" and the Applicant Action steps of the service's workflow; any other
+    key may be typed (pages with their own stages).
+*@
+@{
+    var stages = ViewData["StageOptions"] as List<ATOGRegistration.Application.DTOs.PaymentOptionDto> ?? new();
+}
+<form method="post" action="/Admin/PaymentSettings/SaveStage" id="payStageForm">
+    <div class="modal-header">
+        <h5 class="modal-title">@(Model.Id == null ? "Add fee stage" : "Edit fee stage") · @Model.ServiceCode</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.Id)
+        @Html.HiddenFor(m => m.ServiceCode)
+
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="StageKey" class="form-label"></label>
+                <input asp-for="StageKey" class="form-control font-monospace" maxlength="100" list="payStageOptions" autocomplete="off" />
+                <datalist id="payStageOptions">
+                    @foreach (var stage in stages)
+                    {
+                        <option value="@stage.Value">@stage.Text</option>
+                    }
+                </datalist>
+                <div class="form-text">
+                    <code>submit</code>: when the application is submitted. Otherwise the Applicant Action step where the
+                    applicant pays before submitting their details (suggested from the workflow), or your page's own key.
+                </div>
+                <span asp-validation-for="StageKey" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Purpose" class="form-label"></label>
+                <input asp-for="Purpose" class="form-control" maxlength="50" />
+                <div class="form-text">The fee lines charged (Purpose of the lines above).</div>
+                <span asp-validation-for="Purpose" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Mode" class="form-label"></label>
+                <select asp-for="Mode" class="form-select">
+                    <option value="1">Pay, then submit</option>
+                    <option value="2">Pay &amp; submit (the payment submits)</option>
+                </select>
+                <span asp-validation-for="Mode" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Label" class="form-label"></label>
+                <input asp-for="Label" class="form-control" maxlength="200" placeholder="Spot verification fee" />
+                <span asp-validation-for="Label" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <div class="fw-semibold small mb-1">How the applicant may pay</div>
+                <div class="form-check form-switch">
+                    <input asp-for="AllowOnline" class="form-check-input" type="checkbox" />
+                    <label asp-for="AllowOnline" class="form-check-label"></label>
+                </div>
+                <div class="form-check form-switch">
+                    <input asp-for="AllowOffline" class="form-check-input" type="checkbox" />
+                    <label asp-for="AllowOffline" class="form-check-label"></label>
+                </div>
+                <div class="form-text">
+                    Tick one or both: online only, offline only, or either. Online needs an active gateway account ticked for
+                    this application type; without one only offline payment is offered. Offline: the applicant generates a
+                    challan, pays it at the bank and uploads the bank receipt; they may submit once it is uploaded. The
+                    officer step marked "Verifies offline payments" accepts or rejects it; the receipt verifiers of a Wait for
+                    Event step for the fee accept it on the application or at Bank Receipts (or Payments → Transactions). A
+                    rejected receipt goes back to the applicant with the reason to upload a valid one. A newer challan, or
+                    paying online, cancels the earlier challan.
+                </div>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="ChallanDetails" class="form-label"></label>
+                <textarea asp-for="ChallanDetails" class="form-control" rows="3" maxlength="2000"
+                          placeholder="State Bank of India, Gangtok branch&#10;A/c name: Department of …, A/c no. …, IFSC …&#10;Head of account: …"></textarea>
+                <span asp-validation-for="ChallanDetails" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ChallanValidDays" class="form-label"></label>
+                <input asp-for="ChallanValidDays" class="form-control" type="number" min="1" max="365" />
+                <span asp-validation-for="ChallanValidDays" class="text-danger small"></span>
+                <label asp-for="ChallanEndsOn" class="form-label mt-2"></label>
+                <input asp-for="ChallanEndsOn" class="form-control" maxlength="5" placeholder="03-31" />
+                <span asp-validation-for="ChallanEndsOn" class="text-danger small"></span>
+                <div class="form-text">Optional, e.g. 03-31 when the fee changes on 1 April.</div>
+            </div>
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary-purple">Save stage</button>
+    </div>
+</form>

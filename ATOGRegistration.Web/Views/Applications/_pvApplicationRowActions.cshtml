@@ -1,0 +1,169 @@
+@model ATOGRegistration.Application.DTOs.ApplicationListItemDto
+@*
+    Buttons of one application row: view, edit (legacy rules, or when the workflow allows it), the workflow actions
+    the user may take, and Renew on the holder's licence while renewal is open, in grace, or allowed late. Workflow items carry their action in data-action; applications-list.js opens the dialog or page.
+*@
+@{
+    var app = Model;
+    var wf = app.Workflow;
+    var viewUrl = $"/Forms/ViewSubmission?id={Uri.EscapeDataString(app.FormDefinitionId)}&applicationId={Uri.EscapeDataString(app.Id)}";
+    var editUrl = $"/Forms/Edit?id={Uri.EscapeDataString(app.FormDefinitionId)}&applicationId={Uri.EscapeDataString(app.Id)}";
+    var isApplicantTask = wf?.TaskType == WorkflowHtml.ApplicantTask;
+    var isUpload = isApplicantTask && wf!.ApplicantKind == "upload";
+    var isProvide = isApplicantTask && wf!.ApplicantKind == "provide";
+    // A draft saved step by step: continue where it was left
+    var isDraft = wf == null && app.StatusID == 0;
+
+    // A payment-only renewal has no form to fill in: its draft is paid for (Pay renewal fee), not continued
+    var payOnlyRenewal = isDraft && app.Licence is { IsRenewalApplication: true, PaymentOnly: true };
+
+    // Legacy applications can always be edited; workflow-managed ones only when the workflow allows it
+    var showEdit = (wf == null || wf.CanEdit) && !payOnlyRenewal;
+
+    // Tasks offer their actions; otherwise after-end actions (reject/cancel/reopen, convert, …) or "take back" may be offered
+    var offersActions = wf != null && (wf.NeedsMyAction || wf.Actions.Count > 0);
+    var awaitingEvent = offersActions && wf!.NeedsMyAction && wf.TaskType == WorkflowHtml.ExternalTask;
+    var showGenerate = offersActions && wf!.TaskType == WorkflowHtml.GenerateTask;
+}
+<div class="btn-group btn-group-sm" role="group">
+    <a href="@viewUrl" class="btn btn-outline-primary" title="View Details"><i class="fas fa-eye"></i></a>
+</div>
+
+@if (showEdit)
+{
+    <div class="btn-group btn-group-sm" role="group">
+        <a href="@editUrl" class="btn @(isApplicantTask || isDraft ? "btn-primary-purple" : "btn-outline-primary")" title="@(isDraft ? "Continue the application and submit it" : isUpload ? "Upload documents" : isProvide ? "Fill in the requested details" : isApplicantTask ? "Correct and resubmit" : "Edit Details")">
+            <i class="fas @(isDraft ? "fa-play" : isUpload ? "fa-upload" : isProvide ? "fa-file-pen" : "fa-edit")"></i>@(isDraft ? " Continue" : isUpload ? " Upload" : isProvide ? " Fill details" : isApplicantTask ? " Correct" : "")
+        </a>
+    </div>
+}
+
+@if (awaitingEvent && wf!.PaymentPurpose != null)
+{
+    <div class="btn-group btn-group-sm" role="group">
+        <a href="/Payments/Pay?applicationId=@Uri.EscapeDataString(app.Id)&amp;purpose=@Uri.EscapeDataString(wf.PaymentPurpose)" class="btn btn-primary-purple" title="Pay the fee">
+            <i class="fa fa-credit-card me-1"></i>Pay
+        </a>
+    </div>
+}
+else if (awaitingEvent && wf!.ReceiptAwaitingVerification)
+{
+    <div class="small text-muted mt-1" title="You paid at the bank and uploaded the bank receipt; an officer verifies it">
+        <i class="fa fa-hourglass-half me-1"></i>Offline payment verification pending
+    </div>
+}
+else if (awaitingEvent)
+{
+    @* The applicant is to act (pay), but the service has no active gateway account or no active fee for the step's event key *@
+    <div class="small text-danger mt-1" title="Admin → Payment Settings: this application type needs an active gateway account and an active fee line whose purpose is this step's event key">
+        <i class="fa fa-triangle-exclamation me-1"></i>@(wf!.Stage ?? "Payment"): online payment is not set up yet, please contact the office
+    </div>
+}
+else if (offersActions && (wf!.Actions.Count > 0 || showGenerate))
+{
+    <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn btn-primary-purple dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            Take action
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            @if (wf.CanVerifyReceipt)
+            {
+                @* The bank receipt the user verifies: the application opens with the receipt dialog (Accept / Reject) *@
+                <li>
+                    <a class="dropdown-item" href="@viewUrl#verifyReceipt" title="Accept or reject the bank receipt the applicant uploaded">
+                        <i class="fa fa-file-invoice me-1"></i>Verify BR
+                    </a>
+                </li>
+            }
+            @foreach (var action in wf.Actions)
+            {
+                <li>
+                    <a class="dropdown-item btn-wf-action @WorkflowHtml.ItemCss(action)" href="#"
+                       data-subject-id="@app.Id" data-form-id="@app.FormDefinitionId" data-task-id="@wf.TaskId" data-view-url="@viewUrl"
+                       data-action="@WorkflowHtml.ActionJson(action)">
+                        @WorkflowHtml.Label(action, wf.TaskType, hasEditLink: true)
+                    </a>
+                </li>
+            }
+            @if (showGenerate)
+            {
+                <li>
+                    <a class="dropdown-item btn-wf-action" href="#" data-mode="generate"
+                       data-subject-id="@app.Id" data-form-id="@app.FormDefinitionId" data-task-id="@wf.TaskId"
+                       data-action="@WorkflowHtml.ActionJson(WorkflowHtml.GenerateAction(wf.DocumentLabel, wf.GenerateCustom))">
+                        @WorkflowHtml.GenerateAction(wf.DocumentLabel).Label
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@if (wf is { CanVerifyReceipt: true } && !(offersActions && !awaitingEvent && (wf.Actions.Count > 0 || showGenerate)))
+{
+    @* No "Take action" menu to hold it: the application opens with the receipt dialog (Accept / Reject) *@
+    <div class="btn-group btn-group-sm" role="group">
+        <a href="@viewUrl#verifyReceipt" class="btn btn-primary-purple" title="Accept or reject the bank receipt the applicant uploaded">
+            <i class="fa fa-file-invoice me-1"></i>Verify BR
+        </a>
+    </div>
+}
+
+@if (payOnlyRenewal)
+{
+    <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn btn-primary-purple btn-renew-licence" data-licence-id="@app.Licence!.LicenceId" data-continue="true"
+                title="Pay the renewal fee of @app.Licence.LicenceNumber">
+            <i class="fa fa-credit-card me-1"></i>Pay renewal fee
+        </button>
+    </div>
+}
+
+@if (app.Licence is { CanAmend: true } changeable)
+{
+    <button type="button" class="btn btn-sm btn-outline-primary btn-amend-licence"
+            data-licence-id="@changeable.LicenceId" data-licence-number="@changeable.LicenceNumber"
+            title="Ask to change the details of @changeable.LicenceNumber">
+        <i class="fas fa-pen-to-square me-1"></i>Request change
+    </button>
+}
+
+@if (app.Licence is { IsRenewalApplication: false, IsAmendmentApplication: false, CanDownload: true } issued)
+{
+    @* The licence / certificate of this application: the service's own document (Admin → Licences → Document) *@
+    <a class="btn btn-sm btn-outline-success" href="/Certificates/Download/@issued.LicenceId" target="_blank" rel="noopener"
+       title="@issued.LicenceNumber">
+        <i class="fas fa-file-pdf me-1"></i>@issued.DocumentLabel
+    </a>
+}
+
+@if (app.Licence is { CanExtend: true } extendable)
+{
+    <button type="button" class="btn btn-sm btn-outline-primary btn-extend-licence"
+            data-licence-id="@extendable.LicenceId" data-licence-number="@extendable.LicenceNumber"
+            data-valid-to="@extendable.ValidTo?.ToString("dd MMM yyyy")"
+            title="Ask to extend @extendable.LicenceNumber beyond @extendable.ValidTo?.ToString("dd MMM yyyy")">
+        <i class="fas fa-calendar-plus me-1"></i>Request extension
+    </button>
+}
+
+@foreach (var document in app.Documents)
+{
+    @* Other documents issued for this application (Admin → Licences → Documents): ID card, permit… *@
+    <a class="btn btn-sm @(document.IsValid ? "btn-outline-success" : "btn-outline-secondary")" href="/Certificates/DownloadDocument/@document.DocumentId"
+       target="_blank" rel="noopener" title="@(document.Number ?? document.Title)@(document.IsValid ? "" : " (no longer valid)")">
+        <i class="fas fa-file-pdf me-1"></i>@document.DownloadLabel
+    </a>
+}
+
+@if (app.Licence is { CanRenew: true } renewable)
+{
+    <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn @(renewable.IsLate ? "btn-warning" : "btn-primary-purple") btn-renew-licence"
+                data-licence-id="@renewable.LicenceId" data-licence-number="@renewable.LicenceNumber"
+                data-late-days="@(renewable.IsLate ? renewable.DaysLate : 0)"
+                title="Start the renewal of @renewable.LicenceNumber: a new application prefilled from this one">
+            <i class="fas fa-rotate me-1"></i>Renew
+        </button>
+    </div>
+}
