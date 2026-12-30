@@ -1,0 +1,14 @@
+@* Presentation only; SurveyJS remains the owner of validation, navigation and submission. *@
+<div class="portal-form-progress" data-form-progress hidden>
+    <div class="portal-form-progress-heading">
+        <span class="portal-form-progress-count" data-form-step-count aria-live="polite" aria-atomic="true"></span>
+        <span class="portal-form-progress-title" data-form-step-title></span>
+    </div>
+    <progress class="portal-form-progress-bar" data-form-step-bar aria-label="Current application step" value="0" max="1"></progress>
+</div>
+<div class="portal-form-feedback" data-form-loading role="status">
+    <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+    <span>Loading form…</span>
+</div>
+<div class="alert alert-danger portal-form-error" data-form-error role="alert" hidden></div>
+<noscript><p class="alert alert-warning">JavaScript is required to display this form.</p></noscript>

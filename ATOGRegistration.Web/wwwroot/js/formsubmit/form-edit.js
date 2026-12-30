@@ -758,6 +758,7 @@
         try {
 
             if (!window.schemaJson || Object.keys(window.schemaJson).length === 0) {
+                if (window.FormPresentation) FormPresentation.fail("This form has no content. Please contact the administrator.");
                 console.error("Form schema not found.");
                 return;
             }
@@ -868,6 +869,8 @@
                 }
             }
 
+            if (window.FormPresentation) FormPresentation.attach(survey);
+
             /* Clear container first */
             $("#surveyContainer").empty();
 
@@ -878,6 +881,8 @@
             $("#surveyContainer").Survey({
                 model: survey
             });
+
+            if (window.FormPresentation) FormPresentation.ready();
 
             /* Autosave the changes, and bring back unsaved ones (per form: converting uses another form) */
             if (window.FormAutosave && window.applicationId && window.formId) {
@@ -896,6 +901,7 @@
         }
         catch (error) {
 
+            if (window.FormPresentation) FormPresentation.fail();
             console.error(
                 "Error initializing edit form:",
                 error

@@ -1,0 +1,328 @@
+/* Shared form presentation. Keep palettes in gigw-template.css and portal-theme.css.
+   No project or field-specific selectors. SurveyJS owns questions, actions and validation. */
+
+.portal-form-page .form-page-header .card-body {
+    padding: clamp(1rem, 2vw, 1.5rem) !important;
+}
+.portal-form-page .form-header-info { min-width: 0; }
+.portal-form-page .form-title {
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
+    line-height: 1.35;
+    color: var(--gov-primary);
+    overflow-wrap: anywhere;
+}
+.portal-form-page .form-page-header .text-muted {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.portal-form-page .portal-form-back { white-space: nowrap; }
+.portal-form-content {
+    min-width: 0;
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+    background: var(--gov-surface);
+}
+.portal-form-content-body {
+    padding: clamp(.85rem, 2vw, 1.75rem);
+    min-width: 0;
+}
+.portal-form-overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem 1.5rem;
+}
+.portal-form-overview > div { min-width: 0; }
+.portal-form-overview span {
+    display: block;
+    color: var(--gov-text-muted);
+    font-size: .8rem;
+    font-weight: 600;
+}
+.portal-form-overview strong {
+    display: block;
+    color: var(--gov-text);
+    font-size: .95rem;
+    overflow-wrap: anywhere;
+}
+.portal-form-review-title {
+    color: var(--gov-primary);
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0 0 1rem;
+}
+.portal-form-progress {
+    padding: .9rem 1rem;
+    margin-bottom: 1.25rem;
+    background: var(--gov-light-bg);
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+}
+.portal-form-progress[hidden],
+.portal-form-feedback[hidden],
+.portal-form-error[hidden] { display: none !important; }
+.portal-form-progress-heading {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .3rem 1rem;
+    margin-bottom: .65rem;
+}
+.portal-form-progress-count {
+    font-size: .86rem;
+    color: var(--gov-text-muted);
+    font-weight: 600;
+}
+.portal-form-progress-title {
+    color: var(--gov-primary);
+    font-size: .95rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.portal-form-progress-bar {
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: .45rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--gov-border);
+    color: var(--gov-primary);
+    overflow: hidden;
+}
+.portal-form-progress-bar::-webkit-progress-bar {
+    background: var(--gov-border);
+    border-radius: 999px;
+}
+.portal-form-progress-bar::-webkit-progress-value {
+    background: var(--gov-primary);
+    border-radius: 999px;
+}
+.portal-form-progress-bar::-moz-progress-bar {
+    background: var(--gov-primary);
+    border-radius: 999px;
+}
+.portal-form-feedback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    min-height: 10rem;
+    color: var(--gov-text-muted);
+}
+.portal-form-content .form-autosave-status:not(:empty) {
+    margin-bottom: .7rem !important;
+    font-size: .8rem;
+}
+.portal-form-content .form-autosave-restored {
+    background: var(--gov-card-badge-bg);
+    color: var(--gov-primary);
+    border-color: var(--gov-border);
+    border-radius: var(--gov-radius);
+    overflow-wrap: anywhere;
+}
+
+/* Keep the configured desktop column layout. Strengthen the visual hierarchy. */
+.portal-form-content #surveyContainer.portal-survey :is(.sd-root-modern, .sd-root) {
+    --sjs-corner-radius: var(--gov-radius) !important;
+    --sjs-font-questiontitle-size: .95rem !important;
+    --sjs-font-size: .95rem !important;
+    --sjs-font-questiondescription-color: var(--gov-text-muted) !important;
+    --sjs-special-red: var(--gov-danger) !important;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-page__title {
+    color: var(--gov-primary);
+    font-size: clamp(1.12rem, 1.8vw, 1.35rem);
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 1rem;
+    padding-bottom: .65rem;
+    border-bottom: 1px solid var(--gov-border);
+    overflow-wrap: anywhere;
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-page__description, .sd-description, .sd-question__description) {
+    font-size: .875rem;
+    color: var(--gov-text-muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-row__question {
+    min-width: 0;
+    white-space: normal;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-question__title {
+    color: var(--gov-text) !important;
+    font-size: .95rem !important;
+    line-height: 1.45 !important;
+    overflow-wrap: anywhere;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-question__header {
+    margin-bottom: .4rem !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-question {
+    margin-bottom: .9rem !important;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-panel__title {
+    color: var(--gov-primary) !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    overflow-wrap: anywhere;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-panel--as-page > .sd-element__header {
+    background: var(--gov-light-bg);
+    border-inline-start: 3px solid var(--gov-primary);
+    border-radius: var(--gov-radius);
+    padding: .6rem .75rem !important;
+    margin: 1rem 0 .85rem;
+}
+.portal-form-content #surveyContainer.portal-survey .form-dynamic-panel {
+    background: var(--gov-light-bg) !important;
+    border-style: solid !important;
+    border-color: var(--gov-border) !important;
+}
+
+/* The form builder's box/underline appearance setting is respected.
+   Only text-like controls are given larger dimensions, never digit boxes or check/radio inputs. */
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-input:not(.sd-digit-box),
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) :is(.sd-dropdown, .select2-selection--single) {
+    min-height: 44px !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-input:not(.sd-digit-box):not(textarea) {
+    font-size: .95rem;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection--single {
+    height: 44px !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection--single .select2-selection__rendered {
+    line-height: 42px !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-dropdown__value {
+    min-height: 42px !important;
+}
+.portal-form-content #surveyContainer.portal-survey.appearance-box:not(.form-view-container) :is(.sd-input:not(.sd-digit-box), .sd-dropdown, .sd-tagbox, .select2-selection) {
+    border-color: var(--gov-control-border) !important;
+    border-radius: var(--gov-radius) !important;
+}
+.portal-form-content #surveyContainer.portal-survey.appearance-box:not(.form-view-container) :is(.sd-input, .sd-dropdown, .sd-tagbox, .select2-selection):focus-within {
+    border-color: var(--gov-accent) !important;
+}
+.portal-form-content #surveyContainer.portal-survey:is(.appearance-box, .appearance-underline):not(.form-view-container) :is(.sd-question--error, .sd-question--error-top, .sd-question--error-bottom) :is(.sd-input, .sd-dropdown, .sd-tagbox, .select2-selection):not(.sd-digit-box) {
+    border-color: var(--gov-danger) !important;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-question__erbox {
+    margin-top: .4rem;
+    line-height: 1.4;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-selectbase__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Keep upload/preview/download handlers intact. Do not set fixed image dimensions. */
+.portal-form-content #surveyContainer.portal-survey .sd-file__decorator {
+    border-radius: var(--gov-radius);
+    border-color: var(--gov-control-border);
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-file:not(.sd-file--answered) .sd-file__decorator:not(.sd-file__decorator--drag) {
+    background: var(--gov-light-bg);
+}
+.portal-form-content #surveyContainer.portal-survey .sd-file__sign,
+.portal-form-content #surveyContainer.portal-survey .sd-file__sign a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-file__choose-btn {
+    color: var(--gov-primary);
+    font-weight: 600;
+}
+.portal-form-content #surveyContainer.portal-survey .sd-table-wrapper {
+    max-width: 100%;
+}
+
+/* SurveyJS 2.5 uses sd-body__navigation. The older selector is retained
+   for compatibility. Do not display an action that the model has hidden. */
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) {
+    border-top: 1px solid var(--gov-border);
+    margin-top: 1.25rem !important;
+    padding: 1rem 0 0 !important;
+    flex-wrap: wrap;
+    gap: .65rem;
+    box-sizing: border-box;
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn {
+    min-height: 44px;
+    padding: .6rem 1.15rem;
+    border-radius: var(--gov-radius);
+    font-size: .92rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: none;
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn:not(.sd-btn--action):not(.sd-btn--danger) {
+    background: var(--gov-surface);
+    color: var(--gov-primary);
+    border: 1px solid var(--gov-control-border);
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn:not(.sd-btn--action):not(.sd-btn--danger):hover {
+    background: var(--gov-card-badge-bg);
+    border-color: var(--gov-primary);
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn--action {
+    background: var(--gov-primary);
+    border: 1px solid var(--gov-primary);
+    color: var(--gov-surface);
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn--action:hover {
+    background: var(--gov-primary-dark);
+    border-color: var(--gov-primary-dark);
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn:disabled {
+    opacity: .5;
+}
+.portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn:focus-visible {
+    outline: 3px solid var(--gov-focus-inner) !important;
+    box-shadow: 0 0 0 6px var(--gov-focus-outer) !important;
+}
+
+/* On phones only, stack SurveyJS row columns. Matrix cells retain their own
+   renderer/scrolling; no schema widths, visibility or field ordering are modified. */
+@media (max-width: 575.98px) {
+    .portal-form-page .portal-form-back { width: 100%; min-height: 44px; }
+    .portal-form-content-body { padding: .75rem; }
+    .portal-form-progress { padding: .75rem; margin-bottom: 1rem; }
+    .portal-form-content #surveyContainer.portal-survey .sd-row--multiple {
+        width: 100% !important;
+        margin-inline: 0 !important;
+        flex-direction: column;
+        row-gap: .45rem;
+    }
+    .portal-form-content #surveyContainer.portal-survey .sd-row--multiple > :is(.sd-row__question, .sd-row__panel) {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding-inline: 0 !important;
+    }
+    .portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sv-action:not(.sv-action--hidden) {
+        flex: 1 1 9rem;
+        min-width: 0;
+    }
+    .portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) .sd-btn {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+@media print {
+    .portal-form-progress, .portal-form-feedback, .portal-form-error { display: none !important; }
+    .portal-form-content #surveyContainer.portal-survey :is(.sd-body__navigation, .sd-navigation) { display: none !important; }
+    .portal-form-content { border: 0; }
+}
+html.high-contrast .portal-form-progress-bar,
+body.high-contrast .portal-form-progress-bar {
+    border: 1px solid #fff;
+}
+html.high-contrast .portal-form-progress-bar::-webkit-progress-value,
+body.high-contrast .portal-form-progress-bar::-webkit-progress-value { background: #ffff00; }
+html.high-contrast .portal-form-progress-bar::-moz-progress-bar,
+body.high-contrast .portal-form-progress-bar::-moz-progress-bar { background: #ffff00; }

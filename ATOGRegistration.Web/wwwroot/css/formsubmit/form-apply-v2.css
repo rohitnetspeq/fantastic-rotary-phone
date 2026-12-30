@@ -1602,8 +1602,8 @@
 
 /* ---------- BOX STYLE ---------- */
 
-#surveyContainer.appearance-box .sd-input,
-#surveyContainer.appearance-box input,
+#surveyContainer.appearance-box .sd-input:not(.sd-digit-box),
+#surveyContainer.appearance-box input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field),
 #surveyContainer.appearance-box textarea,
 #surveyContainer.appearance-box .sd-dropdown,
 #surveyContainer.appearance-box .sd-tagbox,
@@ -1616,14 +1616,14 @@
 }
 
 /* Input dimensions */
-#surveyContainer.appearance-box .sd-input,
-#surveyContainer.appearance-box input,
+#surveyContainer.appearance-box .sd-input:not(.sd-digit-box),
+#surveyContainer.appearance-box input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field),
 #surveyContainer.appearance-box .sd-dropdown {
     min-height: 40px !important;
 }
 
 /* Text and date input padding */
-#surveyContainer.appearance-box input,
+#surveyContainer.appearance-box input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field),
 #surveyContainer.appearance-box textarea {
     padding: 8px 12px !important;
 }
@@ -1657,8 +1657,8 @@
 
 /* ---------- UNDERLINE STYLE ---------- */
 
-/*#surveyContainer.appearance-underline .sd-input,
-#surveyContainer.appearance-underline input,*/
+/*#surveyContainer.appearance-underline .sd-input:not(.sd-digit-box),
+#surveyContainer.appearance-underline input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field),*/
 #surveyContainer.appearance-underline textarea,
 #surveyContainer.appearance-underline .sd-dropdown,
 #surveyContainer.appearance-underline .sd-tagbox,
@@ -1672,14 +1672,14 @@
 }
 
 /* Input dimensions */
-#surveyContainer.appearance-underline .sd-input,
-#surveyContainer.appearance-underline input,
+#surveyContainer.appearance-underline .sd-input:not(.sd-digit-box),
+#surveyContainer.appearance-underline input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field),
 #surveyContainer.appearance-underline .sd-dropdown {
     min-height: 40px !important;
 }
 
 /* Text and date input padding */
-#surveyContainer.appearance-underline input,
+#surveyContainer.appearance-underline input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field),
 #surveyContainer.appearance-underline textarea {
     padding: 8px 4px !important;
 }
@@ -1740,8 +1740,8 @@
 
 /* ---------- FOCUS ---------- */
 
-#surveyContainer.appearance-box .sd-input:focus,
-#surveyContainer.appearance-box input:focus,
+#surveyContainer.appearance-box .sd-input:not(.sd-digit-box):focus,
+#surveyContainer.appearance-box input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field):focus,
 #surveyContainer.appearance-box textarea:focus,
 #surveyContainer.appearance-box .sd-dropdown:focus-within,
 #surveyContainer.appearance-box .sd-tagbox:focus-within,
@@ -1750,8 +1750,8 @@
     box-shadow: 0 0 0 0.15rem rgba(var(--gov-primary-rgb), 0.12) !important;
 }
 
-#surveyContainer.appearance-underline .sd-input:focus,
-#surveyContainer.appearance-underline input:focus,
+#surveyContainer.appearance-underline .sd-input:not(.sd-digit-box):focus,
+#surveyContainer.appearance-underline input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="number"], [type="url"], [type="password"], [type="search"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]):not(.sd-digit-box):not(.select2-search__field):focus,
 #surveyContainer.appearance-underline textarea:focus {
     border-bottom-color: var(--gov-primary) !important;
     box-shadow: none !important;

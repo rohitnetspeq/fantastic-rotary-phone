@@ -13,6 +13,7 @@
     <link href="~/css/surveycss/select2.min.css" rel="stylesheet" />
     <link href="~/css/surveycss/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/formsubmit/form-apply-v2.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/formsubmit/form-presentation.css" asp-append-version="true" />
     <link href="~/css/surveycss/nouislider.min.css" rel="stylesheet" />
     @* <link href="~/css/surveycss/bootstrap-slider.min.css" rel="stylesheet" /> *@
     <link href="~/css/surveycss/jquery-ui.min.css" rel="stylesheet" />
@@ -42,7 +43,7 @@
                         </div>
                         <!-- Back Button -->
                         <div>
-                            <a href="@TempData["ReturnTo"]" class="btn btn-sm btn-outline-secondary">
+                            <a href="@TempData["ReturnTo"]" class="btn btn-outline-secondary portal-form-back">
                                 <i class="fa-solid fa-arrow-left me-1"></i>
                                 Back
                             </a>
@@ -53,8 +54,9 @@
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-2 p-md-4">
+    <div class="card portal-form-content">
+        <div class="card-body portal-form-content-body">
+            <partial name="_FormPresentation" />
             <div id="surveyContainer" class="portal-survey"
                  aria-live="polite">
             </div>
@@ -96,6 +98,7 @@
     <script src="~/js/payments/payment-gate.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/form-steps.js" asp-append-version="true"></script>
     <script src="~/js/shared/form-autosave.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/form-presentation.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/form-apply.js" asp-append-version="true"></script>
     <script src="~/js/shared/upload-prepare.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/dynamic-file-upload.js" asp-append-version="true"></script>

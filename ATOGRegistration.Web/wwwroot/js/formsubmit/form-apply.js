@@ -137,6 +137,7 @@ var FormSubmit = (function () {
             typeof window.schemaJson !== "object" ||
             Object.keys(window.schemaJson).length === 0) {
 
+            if (window.FormPresentation) FormPresentation.fail("This form has no content. Please contact the administrator.");
             notify(
                 "warning",
                 "This form has no content. Please contact the administrator."
@@ -1291,6 +1292,7 @@ var FormSubmit = (function () {
             addSaveAsDraftButton();
             /* Preview before submitting; "Save & Next" saves the draft (later steps continue on the draft's edit page) */
             attachSteps();
+            if (window.FormPresentation) FormPresentation.attach(survey);
             /* Clear previous rendering. */
             $("#surveyContainer").empty();
             /*
@@ -1306,6 +1308,8 @@ var FormSubmit = (function () {
             $("#surveyContainer").Survey({
                 model: survey
             });
+
+            if (window.FormPresentation) FormPresentation.ready();
 
             /* Autosave the answers while applying, and bring back unsaved ones */
             if (window.FormAutosave && window.formId) {
@@ -1330,6 +1334,7 @@ var FormSubmit = (function () {
         }
         catch (error) {
 
+            if (window.FormPresentation) FormPresentation.fail();
             console.error(
                 "[FormSubmit] Error rendering form:",
                 error
