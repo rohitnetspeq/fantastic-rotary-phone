@@ -1,5 +1,5 @@
 /* Applications only. One set of server-rendered records/actions is used at all widths. */
-.application-list-panel { border: 1px solid var(--gov-border); }
+.application-list-panel { border: 1px solid var(--gov-border); min-width: 0; }
 .application-selection {
     background: var(--gov-card-badge-bg);
     color: var(--gov-primary);
@@ -17,49 +17,119 @@
     font-size: .875rem;
     font-weight: 600;
 }
-.application-table-wrap { margin-bottom: .75rem; }
-.application-table { margin: 0; color: var(--gov-text); }
+.application-filters :is(.form-control, .form-select, .btn) { min-height: 40px; }
+.application-filter-actions .btn { white-space: normal; }
+.application-table-wrap { margin-bottom: 1rem; overflow: visible; }
+.application-table { margin: 0; width: 100%; table-layout: fixed; color: var(--gov-text); }
+.application-table thead .application-number { width: 17%; }
+.application-table thead .application-category { width: 19%; }
+.application-table thead .application-name { width: 13%; }
+.application-table thead .application-contact { width: 12%; }
+.application-table thead .application-status-cell { width: 20%; }
+.application-table thead .application-actions-cell { width: 19%; }
 .application-table thead th {
     background-color: var(--gov-light-bg);
     color: var(--gov-primary);
     border-bottom: 1px solid var(--gov-border);
-    font-size: .8rem;
+    border-top: 1px solid var(--gov-border);
+    font-size: .8125rem;
     font-weight: 700;
     letter-spacing: normal;
     padding: .75rem;
     vertical-align: middle;
 }
+.application-table > tbody { border-top: 0; }
 .application-table tbody td {
     border-color: var(--gov-border);
     font-size: .875rem;
-    padding: .8rem .75rem;
+    padding: .9rem .75rem;
     vertical-align: top;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 .application-number .application-field-value {
     color: var(--gov-primary);
     font-weight: 700;
 }
-.application-field-label, .application-action-label { display: none; }
+.application-field-label { display: none; }
+.application-field-value { display: block; overflow-wrap: anywhere; }
+.application-name .application-field-value { font-weight: 600; }
+.application-contact .application-field-value { font-variant-numeric: tabular-nums; }
+.application-action-label { display: inline; }
 .application-actions {
     display: flex;
-    gap: .35rem;
+    gap: .4rem;
     flex-wrap: wrap;
     align-items: flex-start;
-    min-width: 8rem;
+    min-width: 0;
 }
+.application-actions > * { min-width: 0; max-width: 100%; }
 .application-actions > .small { flex-basis: 100%; }
 .application-actions .btn {
     white-space: normal;
     max-width: 100%;
+    min-height: 36px;
+    display: inline-block;
+    padding: .4rem .6rem;
+    line-height: 1.35;
     overflow-wrap: anywhere;
+    border-radius: var(--gov-radius);
 }
-.application-status-cell .app-status { white-space: normal; }
+.application-actions .dropdown-menu { max-width: min(19rem, 80vw); }
+.application-actions .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
+.application-status-cell :is(.app-status, .badge) { white-space: normal; text-align: start; max-width: 100%; line-height: 1.35; }
+.application-licence-detail { line-height: 1.4; overflow-wrap: anywhere; }
+.application-licence-number, .application-licence-validity { display: block; }
+.application-licence-validity { margin-top: .15rem; }
 .application-empty td { padding: 2rem .75rem !important; }
-#applicationsGrid .ns-grid-pager .row { align-items: center; row-gap: .5rem; }
-#applicationsGrid .application-record-count { font-weight: 600; }
+#applicationsGrid .application-pager-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem 1rem;
+}
+#applicationsGrid .application-record-count { font-weight: 600; overflow-wrap: anywhere; }
+#applicationsGrid .ns-pagination {
+    flex: 1 1 27rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    gap: .65rem .9rem;
+}
+/* Wrap complete groups, not individual labels, selects or arrow buttons. */
+#applicationsGrid .application-pager-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: .4rem;
+    min-width: 0;
+    max-width: 100%;
+}
+#applicationsGrid .application-pager-group :is(label, .pager-label) {
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+#applicationsGrid .application-pager-group select {
+    flex: 0 1 auto;
+    min-width: 3.5rem;
+    max-width: 7rem;
+    margin: 0;
+}
+#applicationsGrid .application-pager-navigation {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100%, calc(4 * 38px + 3 * .4rem));
+}
+#applicationsGrid .application-pager-navigation > a {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
 
-/* At tablet/mobile widths a nine-column table is impractical. Preserve table
+/* At tablet/mobile widths a wide table is impractical. Preserve table
    semantics (explicit roles and visually-hidden column headings) and action IDs. */
 @media (max-width: 1199.98px) {
     .application-table-wrap { overflow: visible; }
@@ -78,8 +148,8 @@
     .application-table .application-record {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: .7rem 1rem;
-        margin-bottom: .85rem;
+        gap: .85rem 1rem;
+        margin-bottom: .75rem;
         padding: 1rem;
         border: 1px solid var(--gov-border);
         border-radius: var(--gov-radius);
@@ -100,21 +170,23 @@
         font-weight: 600;
         margin-bottom: .2rem;
     }
-    .application-record :is(.application-number, .application-category, .application-name,
+    .application-record :is(.application-number, .application-category,
         .application-status-cell, .application-actions-cell) { grid-column: 1 / -1; }
+    .application-table .application-record > .application-number {
+        border-bottom: 1px solid var(--gov-border);
+        padding-bottom: .65rem;
+    }
     .application-record .application-number .application-field-value { font-size: 1rem; }
     .application-record .application-name .application-field-value { font-weight: 600; }
     .application-table .application-record > :is(.application-status-cell, .application-actions-cell) {
         border-top: 1px solid var(--gov-border);
         padding-top: .7rem;
     }
-    .application-actions .application-action-label { display: inline; }
-    .application-actions .btn { min-height: 44px; display: inline-flex; align-items: center; gap: .25rem; }
+    .application-actions .btn { min-height: 44px; padding: .65rem .75rem; }
     .application-actions .dropdown-menu {
         max-width: min(18rem, 75vw);
         min-width: 0;
     }
-    .application-actions .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
     .application-table .application-empty,
     .application-table .application-empty td { display: block; }
 }
@@ -122,7 +194,12 @@
     .application-list-panel > .card-body { padding: .75rem; }
     .application-selection .btn { width: 100%; white-space: normal; }
     .application-filters .btn { flex: 1 1 auto; min-height: 44px; }
-    #applicationsGrid .ns-pagination { justify-content: flex-start; }
+    #applicationsGrid .application-pager-layout { justify-content: center; text-align: center; }
+    #applicationsGrid .application-record-count { flex: 1 1 100%; }
+    #applicationsGrid .ns-pagination { flex-basis: 100%; justify-content: center; }
+    #applicationsGrid .application-pager-navigation {
+        width: min(100%, calc(4 * 44px + 3 * .4rem));
+    }
 }
 @media (max-width: 359.98px) {
     .application-table .application-record { grid-template-columns: minmax(0, 1fr); }
