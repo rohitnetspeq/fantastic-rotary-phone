@@ -91,6 +91,28 @@ namespace ATOGRegistration.Infrastructure.Tests
             Assert.Contains("Open https://sdmis.example.gov.in/WorkflowTasks/Open?subjectId=s%201", email.Sent[0].Body);
         }
 
+        [Theory]
+        [InlineData("workflow.notify", null, true)]
+        [InlineData("workflow.notify", "false", false)]
+        [InlineData("workflow.taskCreated", null, false)]
+        [InlineData("workflow.taskCreated", "true", true)]
+        public async Task A_notify_step_is_emailed_without_a_switch_and_automatic_notifications_only_with_it(string eventType, string? setting, bool emailed)
+        {
+            var email = new RecordingEmail();
+            var values = new Dictionary<string, string?>();
+            if (setting != null)
+                values["Workflow:Notifications:EmailEnabled"] = setting;
+            var notifier = new WorkflowNotifier(email, new ConfigurationBuilder().AddInMemoryCollection(values).Build(), NullLogger<WorkflowNotifier>.Instance);
+
+            await notifier.SendAsync(new WorkflowNotification
+            {
+                EventId = 3, EventType = eventType, Title = "T", Message = "M",
+                Recipients = { new WorkflowUser { UserId = "c1", DisplayName = "Asha", Email = "asha@example.com" } }
+            });
+
+            Assert.Equal(emailed ? 1 : 0, email.Sent.Count);
+        }
+
         [Fact]
         public async Task The_forms_applicant_contact_is_emailed_once_with_its_own_name()
         {

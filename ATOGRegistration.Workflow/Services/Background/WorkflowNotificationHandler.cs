@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ATOGRegistration.Workflow.Data;
 using ATOGRegistration.Workflow.Interfaces;
@@ -23,19 +24,25 @@ namespace ATOGRegistration.Workflow.Services.Background
 
         private readonly WorkflowDbContext _db;
         private readonly PostingAwareDirectory _directory;
+        private readonly WorkflowPeople _people;
         private readonly IWorkflowNotifier? _notifier;
         private readonly WorkflowWorkerOptions _options;
+        private readonly ILogger<WorkflowNotificationHandler> _logger;
 
         public WorkflowNotificationHandler(
             WorkflowDbContext db,
             PostingAwareDirectory directory,
+            WorkflowPeople people,
             IEnumerable<IWorkflowNotifier> notifiers,
-            IOptions<WorkflowWorkerOptions> options)
+            IOptions<WorkflowWorkerOptions> options,
+            ILogger<WorkflowNotificationHandler> logger)
         {
             _db = db;
             _directory = directory;
+            _people = people;
             _notifier = notifiers.LastOrDefault();
             _options = options.Value;
+            _logger = logger;
         }
 
         public bool Handles(string eventType) => _notifier != null && HandledEvents.Contains(eventType);
@@ -51,8 +58,15 @@ namespace ATOGRegistration.Workflow.Services.Background
                 _ => null
             };
 
-            if (notification == null || notification.Recipients.Count == 0)
+            if (notification == null)
                 return;
+            // Contacts answered in the form are told even when no account is
+            if (notification.Recipients.Count == 0 && notification.Contacts.Count == 0)
+            {
+                _logger.LogWarning("Workflow notification {EventId} ({EventType}) for application {Subject} has nobody to tell",
+                    workflowEvent.Id, workflowEvent.EventType, notification.SubjectNumber ?? notification.SubjectId);
+                return;
+            }
 
             notification.EventId = workflowEvent.Id;
             notification.EventType = workflowEvent.EventType;
@@ -286,7 +300,7 @@ namespace ATOGRegistration.Workflow.Services.Background
             if (texts.Contains("{" + NotifyFillIns.Applicant + "}", StringComparison.OrdinalIgnoreCase))
                 values[NotifyFillIns.Applicant] = !string.IsNullOrWhiteSpace(payload.ApplicantName) ? payload.ApplicantName.Trim()
                     : string.IsNullOrEmpty(payload.ApplicantUserId) ? null
-                    : (await _directory.GetUserAsync(payload.ApplicantUserId, cancellationToken))?.DisplayName;
+                    : (await _people.GetAsync(payload.ApplicantUserId, cancellationToken))?.DisplayName;
             if (texts.Contains("{" + NotifyFillIns.AppointmentPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 var booking = await _db.utblWfAppointments.AsNoTracking()
@@ -434,7 +448,7 @@ namespace ATOGRegistration.Workflow.Services.Background
             var users = new List<WorkflowUser>();
             foreach (var id in userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct())
             {
-                var user = await _directory.GetUserAsync(id!, cancellationToken);
+                var user = await _people.GetAsync(id, cancellationToken);
                 if (user != null)
                     users.Add(user);
             }

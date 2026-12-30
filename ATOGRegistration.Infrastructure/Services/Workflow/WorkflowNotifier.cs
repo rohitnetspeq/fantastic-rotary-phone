@@ -13,10 +13,13 @@ using System.Net;
 namespace ATOGRegistration.Infrastructure.Services.Workflow
 {
     /// <summary>
-    /// Delivers workflow notifications by email. Off unless "Workflow:Notifications:EmailEnabled" is true
-    /// (then only logged), so development databases never email real officers.
+    /// Delivers workflow notifications by email, SMS and the Sikkim GO app. A Notify step (or message) set up in the
+    /// workflow is emailed and texted without any switch: setting it up is the choice. Set
+    /// "Workflow:Notifications:EmailEnabled" / "Workflow:Notifications:Sms:Enabled" to false to stop those too (e.g. a
+    /// copy of the live database). The automatic notifications (tasks, statuses, reminders) are sent by email only when
+    /// EmailEnabled is true, otherwise logged.
     /// "Workflow:Notifications:WebBaseUrl" (e.g. https://sdmis.example.gov.in) adds an "Open application" link.
-    /// Also by SMS when "Workflow:Notifications:Sms:Enabled" is true, through the gateway of "Otp:Sms", to each
+    /// SMS (automatic notifications: only when "Workflow:Notifications:Sms:Enabled" is true) goes through the gateway of "Otp:Sms", to each
     /// recipient's mobile: only for the kinds of notification given a DLT-registered text under
     /// "Workflow:Notifications:Sms:Templates:&lt;event type&gt;" ({ Text, TemplateId }; event types workflow.taskCreated,
     /// workflow.notify, workflow.taskOverdue, workflow.message). The text's {number}, {step}, {service}, {title},
@@ -32,7 +35,6 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
     {
         private readonly IEmailService _emailService;
         private readonly ILogger<WorkflowNotifier> _logger;
-        private readonly bool _emailEnabled;
         private readonly string? _webBaseUrl;
         private readonly SmsGateway? _sms;
         private readonly UserProfiles? _profiles;
@@ -48,7 +50,6 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             _sms = sms;
             _profiles = profiles;
             _sso = sso;
-            _emailEnabled = configuration.GetValue<bool>("Workflow:Notifications:EmailEnabled");
             _webBaseUrl = configuration["Workflow:Notifications:WebBaseUrl"]?.TrimEnd('/');
         }
 
@@ -57,11 +58,16 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
             // Sikkim GO app / portal (queued, never throws; keyed per event, so a retried event adds nothing)
             if (_sso != null && NotifyChannels.Includes(notification.Channels, NotifyChannels.App))
                 await _sso.ForwardAsync(notification, cancellationToken);
+            var texted = 0;
             if (NotifyChannels.Includes(notification.Channels, NotifyChannels.Sms))
-                await SendSmsAsync(notification, cancellationToken);
+                texted = await SendSmsAsync(notification, cancellationToken);
             if (NotifyChannels.Includes(notification.Channels, NotifyChannels.Email))
-                await SendEmailAsync(notification, cancellationToken);
+                await SendEmailAsync(notification, texted, cancellationToken);
         }
+
+        /// <summary>The site's switch when set; not set: on for what a workflow's Notify step says, off for the rest.</summary>
+        private bool IsOn(string setting, WorkflowNotification notification) =>
+            _configuration.GetValue<bool?>("Workflow:Notifications:" + setting) ?? notification.EventType == OutboxEvents.Notify;
 
         /// <summary>The application's address for {link} and the email button; empty without WebBaseUrl.</summary>
         private string Link(WorkflowNotification notification) =>
@@ -78,25 +84,26 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
 
         /// <summary>
         /// The SMS of this kind of notification (its DLT text), to every recipient with a mobile. Best effort: a refused
-        /// SMS is logged, never retried (the email carries the notification).
+        /// SMS is logged, never retried (the email carries the notification). Returns how many were sent.
         /// </summary>
-        private async Task SendSmsAsync(WorkflowNotification notification, CancellationToken cancellationToken)
+        private async Task<int> SendSmsAsync(WorkflowNotification notification, CancellationToken cancellationToken)
         {
-            if (_sms == null || _profiles == null || !_configuration.GetValue<bool>("Workflow:Notifications:Sms:Enabled"))
-                return;
+            if (_sms == null || _profiles == null || !IsOn("Sms:Enabled", notification))
+                return 0;
             // The Notify step's own DLT text (already filled in), else the configured one of this kind of notification
             var template = _configuration.GetSection($"Workflow:Notifications:Sms:Templates:{notification.EventType}");
             var own = !string.IsNullOrWhiteSpace(notification.SmsText);
             var text = own ? notification.SmsText : template["Text"];
             var templateId = own ? notification.SmsTemplateId : template["TemplateId"];
             if (string.IsNullOrWhiteSpace(text) || !_sms.IsConfigured)
-                return;
+                return 0;
 
             var ids = notification.Recipients.Where(r => r.AccountContact).Select(r => r.UserId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
             // Mobiles as Sikkim GO gave them (the synced directory; the signed-in person's claims), unless one is given
             // (e.g. the applicant's from the form)
             var profiles = await _profiles.GetManyAsync(ids, cancellationToken);
             var texted = new HashSet<string>();
+            var sent = 0;
             var to = notification.Recipients
                 .Select(r => (Phone: !string.IsNullOrWhiteSpace(r.Phone) ? r.Phone : r.AccountContact ? profiles.GetValueOrDefault(r.UserId ?? string.Empty)?.Phone : null,
                     Name: r.DisplayName, Who: r.UserId))
@@ -106,9 +113,12 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 if (string.IsNullOrWhiteSpace(phone) || !texted.Add(Digits(phone)))
                     continue;
                 var filled = Personal(own ? text! : SmsText(text!, notification, name), notification, Short(name));
-                if (!await _sms.SendAsync(phone, filled, templateId, cancellationToken))
+                if (await _sms.SendAsync(phone, filled, templateId, cancellationToken))
+                    sent++;
+                else
                     _logger.LogWarning("Workflow notification {EventId} was not sent by SMS to {User}", notification.EventId, who);
             }
+            return sent;
         }
 
         /// <summary>The last 10 digits: the same mobile written with or without +91.</summary>
@@ -133,7 +143,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 .Replace("{name}", V(name), StringComparison.OrdinalIgnoreCase);
         }
 
-        private async Task SendEmailAsync(WorkflowNotification notification, CancellationToken cancellationToken)
+        private async Task SendEmailAsync(WorkflowNotification notification, int texted, CancellationToken cancellationToken)
         {
             // Each address once: the recipients', then the form's contacts not among them
             var emailed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -143,7 +153,7 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                 .Where(r => emailed.Add(r.Email))
                 .ToList();
 
-            if (!_emailEnabled)
+            if (!IsOn("EmailEnabled", notification))
             {
                 _logger.LogInformation("Workflow notification (email off) {EventType} '{Title}' for {Recipients}",
                     notification.EventType, notification.Title, string.Join(", ", notification.Recipients.Select(r => r.DisplayName)));
@@ -158,8 +168,8 @@ namespace ATOGRegistration.Infrastructure.Services.Workflow
                     failed++;
             }
 
-            // Retry only when nobody could be reached (partial success is not resent to avoid duplicates)
-            if (recipients.Count > 0 && failed == recipients.Count)
+            // Retry only when nobody could be reached (partial success, SMS included, is not resent to avoid duplicates)
+            if (texted == 0 && recipients.Count > 0 && failed == recipients.Count)
                 throw new InvalidOperationException($"Workflow notification {notification.EventId} could not be emailed to any recipient.");
         }
 

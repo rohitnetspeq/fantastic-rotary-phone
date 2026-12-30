@@ -29,6 +29,7 @@ namespace ATOGRegistration.Workflow.Services
         private readonly WorkflowNodeHandlerRegistry _handlers;
         private readonly IWorkflowSubjectProvider _subjects;
         private readonly PostingAwareDirectory _directory;
+        private readonly WorkflowPeople _people;
         private readonly IWorkflowStatusCatalog _statuses;
         private readonly IWorkflowSubjectFields? _subjectFields;
         private readonly IWorkflowSubjectAnswers? _subjectAnswers;
@@ -45,6 +46,7 @@ namespace ATOGRegistration.Workflow.Services
             WorkflowNodeHandlerRegistry handlers,
             IWorkflowSubjectProvider subjects,
             PostingAwareDirectory directory,
+            WorkflowPeople people,
             IWorkflowStatusCatalog statuses,
             IEnumerable<IWorkflowSubjectFields> subjectFields,
             IEnumerable<IWorkflowSubjectAnswers> subjectAnswers,
@@ -65,6 +67,7 @@ namespace ATOGRegistration.Workflow.Services
             _handlers = handlers;
             _subjects = subjects;
             _directory = directory;
+            _people = people;
             _statuses = statuses;
             _subjectFields = subjectFields.FirstOrDefault();
             _subjectAnswers = subjectAnswers.FirstOrDefault();

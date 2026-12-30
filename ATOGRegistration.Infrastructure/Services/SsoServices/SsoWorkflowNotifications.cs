@@ -52,6 +52,9 @@ namespace ATOGRegistration.Infrastructure.Services.SsoServices
                 var link = string.IsNullOrEmpty(_webBaseUrl) || string.IsNullOrEmpty(notification.SubjectId)
                     ? null
                     : _webBaseUrl + "/WorkflowTasks/Open?subjectId=" + Uri.EscapeDataString(notification.SubjectId);
+                if (link == null && !string.IsNullOrEmpty(notification.SubjectId) && string.IsNullOrWhiteSpace(_options.Notifications.RedirectUrl))
+                    _logger.LogWarning("Workflow notification {EventId} goes to the sign-on server without a link, so it cannot be clicked: set Workflow:Notifications:WebBaseUrl to the public address of the web app",
+                        notification.EventId);
                 foreach (var recipient in notification.Recipients.Where(r => !string.IsNullOrWhiteSpace(r.UserId)).GroupBy(r => r.UserId).Select(g => g.First()))
                 {
                     var userId = recipient.UserId;

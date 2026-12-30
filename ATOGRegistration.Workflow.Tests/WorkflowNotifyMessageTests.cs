@@ -1,9 +1,13 @@
+using Microsoft.Extensions.DependencyInjection;
 using ATOGRegistration.Workflow.Interfaces;
+using ATOGRegistration.Workflow.Interfaces.Adapters;
 using ATOGRegistration.Workflow.Models.Constants;
+using ATOGRegistration.Workflow.Models.Dtos.Adapters;
 using ATOGRegistration.Workflow.Models.Dtos.Definitions;
 using ATOGRegistration.Workflow.Models.Dtos.Runtime;
 using ATOGRegistration.Workflow.Services;
 using ATOGRegistration.Workflow.Services.Background;
+using ATOGRegistration.Workflow.Services.Directory;
 using ATOGRegistration.Workflow.Tests.Infrastructure;
 using static ATOGRegistration.Workflow.Tests.Infrastructure.TestWorkflows;
 
@@ -36,24 +40,25 @@ namespace ATOGRegistration.Workflow.Tests
             .Replace("{ \"from\": \"lvl1\",    \"output\": \"rej\",       \"to\": \"rejected\" }",
                 "{ \"from\": \"lvl1\", \"output\": \"rej\", \"to\": \"tellRejected\" }, { \"from\": \"tellRejected\", \"output\": \"next\", \"to\": \"rejected\" }");
 
-        private async Task RejectAsync(string workflow, string remarks)
+        private async Task RejectAsync(string workflow, string remarks, WorkflowTestHost? other = null, string applicant = Applicant)
         {
-            var service = await _host.PublishServiceAsync(workflow);
-            using (var scope = _host.Scope())
-                Assert.True((await _host.Get<IWorkflowEngine>(scope).StartAsync(service, SubjectId, WorkflowTestHost.Actor(Applicant))).Success);
-            var task = await _host.SingleOpenTaskAsync(SubjectId);
-            using (var scope = _host.Scope())
+            var host = other ?? _host;
+            var service = await host.PublishServiceAsync(workflow);
+            using (var scope = host.Scope())
+                Assert.True((await host.Get<IWorkflowEngine>(scope).StartAsync(service, SubjectId, WorkflowTestHost.Actor(applicant))).Success);
+            var task = await host.SingleOpenTaskAsync(SubjectId);
+            using (var scope = host.Scope())
             {
-                var result = await _host.Get<IWorkflowEngine>(scope).ExecuteActionAsync(
+                var result = await host.Get<IWorkflowEngine>(scope).ExecuteActionAsync(
                     new ExecuteActionRequest { TaskId = task.Id, ActionKey = "rej", Remarks = remarks }, WorkflowTestHost.Actor(Inspector1));
                 Assert.True(result.Success, result.Message);
             }
-            using (var scope = _host.Scope())
-                await _host.Get<WorkflowOutboxProcessor>(scope).ProcessAsync();
+            using (var scope = host.Scope())
+                await host.Get<WorkflowOutboxProcessor>(scope).ProcessAsync();
         }
 
-        private ATOGRegistration.Workflow.Models.Dtos.Notifications.WorkflowNotification Sent() =>
-            _host.Notifier.Sent.Single(n => n.EventType == OutboxEvents.Notify);
+        private ATOGRegistration.Workflow.Models.Dtos.Notifications.WorkflowNotification Sent(WorkflowTestHost? other = null) =>
+            (other ?? _host).Notifier.Sent.Single(n => n.EventType == OutboxEvents.Notify);
 
         [Fact]
         public async Task The_message_fills_in_the_button_its_remarks_who_acted_and_the_answers()
@@ -131,6 +136,63 @@ namespace ATOGRegistration.Workflow.Tests
             var contact = Sent().Contacts.Single();
             Assert.Equal("9876543210", contact.Phone);
             Assert.Equal("pema@mail.in", contact.Email);
+        }
+
+        private const string Citizen = "citizen-sub";
+
+        /// <summary>An application filed by someone the directory does not hold (as every citizen and VLE).</summary>
+        private static WorkflowTestHost CitizenHost(IWorkflowContacts? contacts)
+        {
+            var host = new WorkflowTestHost(configure: (services, _) =>
+            {
+                if (contacts != null)
+                    services.AddSingleton(contacts);
+            });
+            AddStandardUsers(host.Directory);
+            host.Subjects.Add(SubjectId, Citizen, blockId: 1, dataJson: """{ "mobileNo": 9876543210, "emailId": "pema@mail.in" }""");
+            return host;
+        }
+
+        private sealed class SavedContacts : IWorkflowContacts
+        {
+            public Task<WorkflowUser?> GetAsync(string userId, CancellationToken cancellationToken = default) =>
+                Task.FromResult(userId == Citizen ? new WorkflowUser { UserId = userId, DisplayName = "Asha Rai", Email = "asha@mail.in" } : null);
+        }
+
+        [Fact]
+        public async Task A_citizen_outside_the_directory_is_told_at_the_saved_contact()
+        {
+            using var host = CitizenHost(new SavedContacts());
+            await RejectAsync(Workflow("\"message\": \"Dear {applicant}: rejected.\""), "x", host, Citizen);
+
+            var sent = Sent(host);
+            var applicant = sent.Recipients.Single();
+            Assert.Equal((Citizen, "Asha Rai", "asha@mail.in"), (applicant.UserId, applicant.DisplayName, applicant.Email));
+            Assert.True(sent.ToApplicant);
+            Assert.Equal("Dear Asha Rai: rejected.", sent.Message);
+            // The automatic status message reaches them too
+            Assert.Contains(host.Notifier.Sent, n => n.EventType == OutboxEvents.StatusChanged && n.Recipients.Single().UserId == Citizen);
+        }
+
+        [Fact]
+        public async Task A_citizen_without_a_saved_contact_is_still_told_by_id_and_at_the_forms_contact()
+        {
+            using var host = CitizenHost(null);
+            await RejectAsync(Workflow("""
+                "message": "Rejected.", "applicantMobileField": "mobileNo", "applicantEmailField": "emailId"
+                """), "x", host, Citizen);
+
+            var applicant = Sent(host).Recipients.Single();
+            Assert.Equal((Citizen, "9876543210", "pema@mail.in"), (applicant.UserId, applicant.Phone, applicant.Email));
+        }
+
+        [Fact]
+        public async Task A_saved_contact_does_not_let_a_citizen_act_as_an_officer()
+        {
+            using var host = CitizenHost(new SavedContacts());
+            using var scope = host.Scope();
+            Assert.Null(await host.Get<PostingAwareDirectory>(scope).GetUserAsync(Citizen));
+            Assert.Equal("Asha Rai", (await host.Get<WorkflowPeople>(scope).GetAsync(Citizen))!.DisplayName);
         }
 
         [Fact]
