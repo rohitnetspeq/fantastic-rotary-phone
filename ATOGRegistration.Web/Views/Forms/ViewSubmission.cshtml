@@ -10,6 +10,7 @@
     <link href="~/css/surveycss/select2.min.css" rel="stylesheet" />
     <link href="~/css/surveycss/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/formsubmit/form-view-v3.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/formsubmit/form-presentation.css" asp-append-version="true" />
     <link href="~/css/surveycss/nouislider.min.css" rel="stylesheet" />
     <link href="~/css/surveycss/jquery-ui.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/workflow/workflow.css" asp-append-version="true" />
@@ -29,7 +30,7 @@
         <div class="col-12">
             <div class="card border-0 shadow-sm form-page-header">
                 <div class="card-body p-3">
-                    <div class="row align-items-center mb-3">
+                    <div class="row align-items-center g-2 mb-3">
                         <!-- Back Button -->
                         <div class="col-md-2">
                             <a href="/" class="text-decoration-none text-muted small">
@@ -38,8 +39,8 @@
                             </a>
                         </div>
                         <!-- Form Name - Center -->
-                        <div class="col-md-8 text-center">
-                            <h5 class="mb-0 fw-semibold text-dark">
+                        <div class="col-md-8">
+                            <h5 class="mb-0 form-title">
                                 @Model.Name
                             </h5>
                             <small class="text-muted small">@Model.Description</small>
@@ -55,9 +56,10 @@
                     <div class="row align-items-center">
                         <!-- Applicant Details - Left -->
                         <div class="col-md-6">
-                            <h5 class="mb-1 fw-semibold text-dark">
-                                Name: @Model.Beneficiary
-                            </h5>
+                            <div class="portal-form-overview">
+                                <div><span>Application number</span><strong>@Model.ApplicationNumber</strong></div>
+                                <div><span>Applicant name</span><strong>@Model.Beneficiary</strong></div>
+                            </div>
                             @* @if (!string.IsNullOrWhiteSpace(Model.Description))
                             {
                                 <div class="small text-muted">
@@ -67,7 +69,7 @@
                         </div>
                         <!-- Action Buttons - Right -->
                         <div class="col-md-6">
-                            <div id="legacyWorkflowActions" class="d-flex justify-content-end align-items-center gap-2">
+                            <div id="legacyWorkflowActions" class="d-flex flex-wrap justify-content-md-end align-items-center gap-2">
                                 @if (User.IsInRole("Inspectors"))
                                 {
                                     if (Model.StatusName == "Draft" || Model.StatusName == "Payment pending" || Model.StatusName == "Returned")
@@ -157,7 +159,7 @@
                             @* The application form printed (Admin ? Workflows ? Report forms ? Print) *@
                             @if (Model.Print.Enabled)
                             {
-                                <div class="d-flex justify-content-end align-items-center gap-2 mt-2">
+                                <div class="d-flex flex-wrap justify-content-md-end align-items-center gap-2 mt-2">
                                     <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener"
                                        href="@Url.Action("PrintSubmission", "Forms", new { id = Model.FormDefinitionId, applicationId = Model.ApplicationId })">
                                         <i class="fas fa-print me-1"></i>Print
@@ -188,8 +190,10 @@
         ["WorkflowStageFormAfter"] = ".preview-form-page"
     })
 
-    <div class="card border-0 shadow-sm preview-form-page">
-        <div class="card-body p-2 p-md-4">
+    <div class="card preview-form-page portal-form-content">
+        <div class="card-body portal-form-content-body">
+            <h2 class="portal-form-review-title">Application details</h2>
+            <partial name="_FormPresentation" />
             <div id="surveyContainer" class="form-view-container portal-survey" aria-live="polite">
             </div>
         </div>
@@ -295,6 +299,7 @@
     <script src="~/js/shared/upload-prepare.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/dynamic-file-upload.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/filled-later.js" asp-append-version="true"></script>
+    <script src="~/js/formsubmit/form-presentation.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/form-view.js" asp-append-version="true"></script>
     <script src="~/js/formsubmit/applicationworkflow.js" asp-append-version="true"></script>
     <partial name="_ValidationScriptsPartial" />

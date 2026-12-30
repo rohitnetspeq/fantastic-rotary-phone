@@ -149,6 +149,7 @@ var FormView = (function () {
             typeof window.schemaJson !== "object" ||
             Object.keys(window.schemaJson).length === 0) {
 
+            if (window.FormPresentation) FormPresentation.fail("This form has no content. Please contact the administrator.");
             console.warn("[FormView] No schema found.");
 
             return;
@@ -1140,6 +1141,8 @@ var FormView = (function () {
             });
 
 
+            if (window.FormPresentation) FormPresentation.ready();
+
             /*
              * Post-render cleanup
              */
@@ -1175,6 +1178,7 @@ var FormView = (function () {
         }
         catch (error) {
 
+            if (window.FormPresentation) FormPresentation.fail();
             console.error(
                 "[FormView] Error rendering form:",
                 error
