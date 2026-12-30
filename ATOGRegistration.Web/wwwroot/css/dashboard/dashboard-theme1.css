@@ -602,3 +602,15 @@
     outline: 3px solid var(--gov-primary);
     outline-offset: 2px;
 }
+
+/* Responsive dashboard table status badges */
+#dashboardGrid .widget-table-responsive .table tbody td > .app-status {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-align: center;
+}

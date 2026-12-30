@@ -282,6 +282,14 @@ namespace ATOGRegistration.Infrastructure.Services
         {
             try
             {
+                var currentUser = _services.GetRequiredService<ICurrentUserService>();
+                var currentUserId = currentUser.UserID;
+                if (string.IsNullOrWhiteSpace(currentUserId) ||
+                    !string.Equals(userId, currentUserId, StringComparison.Ordinal))
+                {
+                    return Result<PaginatedResult<ApplicationListItemDto>>
+                        .Fail("Invalid application user.");
+                }
                 var pageNumber = Math.Max(filter.PageNo, 1);
                 var pageSize = filter.PageSize is > 0 and <= 50 ? filter.PageSize : 10;
 
@@ -312,14 +320,61 @@ namespace ATOGRegistration.Infrastructure.Services
                         (x.Application.ApplicationNumber != null && x.Application.ApplicationNumber.Contains(term)));
                 }
 
-                var totalCount = await query.CountAsync();
+                var configuration = _services
+    .GetRequiredService<IConfiguration>();
 
+                var visibleIds = query
+                    .Select(x => x.Application.Id)
+                    .Distinct();
+
+                var applications = _context.utblFormBuilderApplications
+                    .AsNoTracking()
+                    .Where(a => visibleIds.Contains(a.Id));
+
+                var sortBy = filter.SortBy?.Trim().ToLowerInvariant() switch
+                {
+                    "beneficiary" => "applicantname",
+                    "form" => "formname",
+                    "category" => "formname",
+                    "applicationid" => "applicationnumber",
+                    _ => filter.SortBy ?? string.Empty
+                };
+
+                var listRequest = new ApplicationListRequest
+                {
+                    PageNumber = pageNumber,
+                    PageSize = pageSize,
+                    SortBy = sortBy,
+                    SortDescending = string.Equals(
+                        filter.SortDirection,
+                        "desc",
+                        StringComparison.OrdinalIgnoreCase)
+                };
+
+                var defaultQueue = string.IsNullOrWhiteSpace(listRequest.SortBy)
+                    ? ApplicationListQueue.Create(
+                        _services,
+                        configuration,
+                        currentUserId,
+                        currentUser.Roles)
+                    : null;
+
+                var (page, totalCount) =
+                    await ApplicationListFields.GetPageAsync(
+                        _context,
+                        applications,
+                        configuration,
+                        listRequest,
+                        pageNumber,
+                        pageSize,
+                        defaultQueue);
+
+                var pageIds = page.Select(x => x.ApplicationId).ToArray();
+                var fieldsById = page.ToDictionary(x => x.ApplicationId);
                 var rows = await query
-                    .OrderByDescending(x => x.Application.CreatedOn)
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Take(pageSize)
-                    .Select(x => new
-                    {
+                .Where(x => pageIds.Contains(x.Application.Id))
+                .Select(x => new
+                {
                         x.Application.Id,
                         x.FormDefinitionId,
                         x.Application.ApplicationNumber,
@@ -346,7 +401,8 @@ namespace ATOGRegistration.Infrastructure.Services
                         LastModifiedBy = _context.utblUserProfiles.Where(p => p.UserId == x.Application.LastModifiedById).Select(p => p.Name).FirstOrDefault()
                     })
                     .ToListAsync();
-
+                var rowsById = rows.ToLookup(x => (x.Id, x.FormDefinitionId));
+                rows = page.SelectMany(x => rowsById[(x.ApplicationId, x.FormDefinitionId)].Take(1)).ToList();
                 var items = rows.Select(r => new ApplicationListItemDto
                 {
                     Id = r.Id,
@@ -355,9 +411,9 @@ namespace ATOGRegistration.Infrastructure.Services
                     ApplicationType = r.ApplicationType,
                     StatusID = (int)r.Status,
                     Status = r.Status.ToString(),
-                    Name = r.Name,
-                    DistrictID = r.DistrictID,
-                    DistrictName = r.DistrictName,
+                    Name = fieldsById[r.Id].ApplicantName ?? r.Name ?? string.Empty,
+                    DistrictID = fieldsById[r.Id].DistrictID,
+                    DistrictName = fieldsById[r.Id].DistrictName,
                     BlockID = r.BlockID,
                     BlockName = r.BlockName,
                     GPUID = r.GPUID,
@@ -366,6 +422,8 @@ namespace ATOGRegistration.Infrastructure.Services
                     SurveyName = r.SurveyName,
                     Age = r.Age,
                     Gender = r.Gender,
+                    GenderName = fieldsById[r.Id].GenderName,
+                    ContactNumber = fieldsById[r.Id].ContactNumber,
                     //DisabilityTypeID = r.DisabilityTypeID,
                     //DisabilityTypeName = r.DisabilityTypeName,
                     CreatedOn = r.CreatedOn,

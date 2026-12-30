@@ -57,6 +57,7 @@ public static class WorkflowExtensions
         services.AddScoped<IWorkflowFormCatalog, WorkflowFormCatalog>();
         services.AddScoped<IWorkflowMigrationSource, WorkflowMigrationSource>();
         services.AddScoped<IWorkflowNotifier, WorkflowNotifier>();
+        services.AddScoped<IWorkflowContacts, WorkflowContacts>(); // citizens and VLEs, whom the directory never holds
         // Notifications and application statistics to the sign-on server (section "SsoServices"; off by default)
         services.AddSsoServices(configuration);
         services.AddScoped<SsoWorkflowNotifications>();

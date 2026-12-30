@@ -8,6 +8,7 @@ using ATOGRegistration.Workflow.Models.Dtos;
 using ATOGRegistration.Workflow.Models.Dtos.Runtime;
 using ATOGRegistration.Workflow.Models.Dtos.Adapters;
 using ATOGRegistration.Workflow.Models.Dtos.Notifications;
+using ATOGRegistration.Workflow.Services.Directory;
 
 namespace ATOGRegistration.Infrastructure.Services.Payment
 {
@@ -23,14 +24,14 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
         public const string EventType = "payment.receiptRejected";
 
         private readonly IWorkflowNotifier _notifier;
-        private readonly IWorkflowDirectory _directory;
+        private readonly WorkflowPeople _people;
         private readonly IServiceProvider _services;
         private readonly ILogger<OfflineReceiptRejectedNotifier> _logger;
 
-        public OfflineReceiptRejectedNotifier(IWorkflowNotifier notifier, IWorkflowDirectory directory, IServiceProvider services, ILogger<OfflineReceiptRejectedNotifier> logger)
+        public OfflineReceiptRejectedNotifier(IWorkflowNotifier notifier, WorkflowPeople people, IServiceProvider services, ILogger<OfflineReceiptRejectedNotifier> logger)
         {
             _notifier = notifier;
-            _directory = directory;
+            _people = people;
             _services = services;
             _logger = logger;
         }
@@ -39,7 +40,7 @@ namespace ATOGRegistration.Infrastructure.Services.Payment
         {
             await ReturnForPaymentAsync(rejection, cancellationToken);
 
-            var payer = await _directory.GetUserAsync(rejection.PayerUserId, cancellationToken);
+            var payer = await _people.GetAsync(rejection.PayerUserId, cancellationToken);
             if (payer == null)
             {
                 _logger.LogWarning("Rejected bank receipt {Receipt}: payer {User} not found", rejection.ReceiptNumber, rejection.PayerUserId);

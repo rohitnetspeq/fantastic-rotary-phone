@@ -125,6 +125,10 @@ namespace ATOGRegistration.Infrastructure.Tests
             Assert.Equal(("Saved Citizen", "9811111111"), (found["citizen-2"].Name, found["citizen-2"].Phone));
             Assert.Equal(("Range Officer", "9822222222"), (found["officer-1"].Name, found["officer-1"].Phone));
             Assert.False(found.ContainsKey("nobody"));
+
+            // The workflow's notifications reach a citizen through the same saved profile
+            var contact = await new ATOGRegistration.Infrastructure.Services.Workflow.WorkflowContacts(profiles).GetAsync("citizen-2");
+            Assert.Equal(("citizen-2", "Saved Citizen", (string?)null), (contact!.UserId, contact.DisplayName, contact.Phone));
         }
 
         [Fact]
