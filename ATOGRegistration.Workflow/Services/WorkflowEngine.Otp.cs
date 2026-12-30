@@ -60,7 +60,7 @@ namespace ATOGRegistration.Workflow.Services
                     throw new WorkflowException(WorkflowErrorCode.Validation, $"A code was just sent{(last.SentTo == null ? string.Empty : " to " + last.SentTo)}. You can ask for a new one in {wait} seconds.");
                 }
 
-                var user = await _directory.GetUserAsync(actor.UserId, cancellationToken);
+                var user = await _people.GetAsync(actor.UserId, cancellationToken);
                 var challenge = new utblWfOtpChallenge
                 {
                     Id = Guid.NewGuid(),
@@ -76,7 +76,7 @@ namespace ATOGRegistration.Workflow.Services
                 var sent = await provider.SendAsync(new WorkflowOtpMessage
                 {
                     UserId = actor.UserId,
-                    UserName = user?.DisplayName ?? actor.DisplayName,
+                    UserName = string.IsNullOrWhiteSpace(user?.DisplayName) ? actor.DisplayName : user.DisplayName,
                     Email = user?.Email,
                     Code = code,
                     CodeLength = otp.LengthOrDefault,
