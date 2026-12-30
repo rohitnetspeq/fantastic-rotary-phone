@@ -5,6 +5,7 @@ using ATOGRegistration.Domain.Entities;
 using ATOGRegistration.Domain.Entities.Permission;
 using ATOGRegistration.Shared.Models;
 using System.Reflection.Emit;
+using ATOGRegistration.Workflow.Models.Entities;
 
 namespace ATOGRegistration.Infrastructure.Data
 {
@@ -100,6 +101,34 @@ namespace ATOGRegistration.Infrastructure.Data
             builder.Entity<FormEditDto>().ToView("FormEditDto").HasNoKey().Ignore(x => x.Licence).Ignore(x => x.Documents).Ignore(x => x.Print);
 
             builder.Entity<ApplicationExportDto>().HasNoKey().ToView(null);
+
+            // Workflow owns these tables. Read-only mappings let the application list
+            // compose LINQ across modules in the same SQL database, without migrations or writes.
+            builder.Entity<utblWfInstance>(entity =>
+            {
+                entity.ToView("utblWfInstances", "dbo");
+                entity.HasKey(x => x.Id);
+                entity.Ignore(x => x.Service);
+                entity.Ignore(x => x.Definition);
+                entity.Ignore(x => x.Tasks);
+                entity.Ignore(x => x.AuditLogs);
+                entity.Property(x => x.SubjectId).HasMaxLength(450);
+                entity.Property(x => x.ApplicantUserId).HasMaxLength(450);
+            });
+            builder.Entity<utblWfTask>(entity =>
+            {
+                entity.ToView("utblWfTasks", "dbo");
+                entity.HasKey(x => x.Id);
+                entity.Ignore(x => x.Instance);
+                entity.Ignore(x => x.ParentTask);
+                entity.Property(x => x.AssignedToId).HasMaxLength(450);
+                entity.Property(x => x.ClaimedById).HasMaxLength(450);
+            });
+            builder.Entity<ApplicationQueueStatusRow>(entity =>
+            {
+                entity.ToView("utblWfStatuses", "dbo");
+                entity.HasKey(x => x.Id);
+            });
 
             builder.Entity<DashboardOfficerApplicationRow>()
             .HasNoKey()
