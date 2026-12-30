@@ -102,25 +102,49 @@ body[data-theme] .nav-pills .nav-link.active {
     font-size: .875rem;
     font-weight: 500;
     padding: .65rem .8rem;
+    /* Override the legacy 30px inherited line-height, which clips select text. */
+    line-height: 1.4 !important;
 }
 .authenticated-main .ns-pagination {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: .35rem;
+    gap: .45rem;
+    min-width: 0;
+    max-width: 100%;
     float: none;
 }
 .authenticated-main .ns-pagination :is(label, .pager-label, .page-size-label) {
     color: var(--gov-text-muted);
+    margin: 0;
 }
 .authenticated-main .ns-pagination :is(.page-size, .page-number) {
     width: auto;
     max-width: 100%;
-    min-height: 34px;
+    height: 38px;
+    min-height: 38px;
+    min-width: 3.5rem;
+    padding: 0 1.6rem 0 .7rem;
+    font-size: .875rem;
+    line-height: normal;
+    background-color: var(--gov-surface);
+    background-position: right .5rem center;
     color: var(--gov-text);
     border: 1px solid var(--gov-control-border);
     border-radius: var(--gov-radius);
+}
+.authenticated-main .ns-pagination :is(select.page-size, select.page-number):focus {
+    border-color: var(--gov-accent);
+    box-shadow: 0 0 0 .2rem rgba(var(--gov-primary-rgb), .15);
+}
+.authenticated-main .ns-pagination :is(.ns-page-link, .ns-page-link-disabled) {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--gov-radius);
+    margin: 0;
+    padding: 0;
 }
 .authenticated-main .ns-pagination a.ns-page-link {
     background: var(--gov-surface);
@@ -136,6 +160,12 @@ body[data-theme] .nav-pills .nav-link.active {
     background: var(--gov-light-bg);
     color: var(--gov-text-muted);
     border: 1px solid var(--gov-border);
+}
+
+@media (max-width: 767.98px) {
+    .authenticated-main .ns-pagination { justify-content: center; }
+    .authenticated-main .ns-pagination :is(.page-size, .page-number) { height: 44px; min-height: 44px; }
+    .authenticated-main .ns-pagination :is(.ns-page-link, .ns-page-link-disabled) { width: 44px; height: 44px; }
 }
 
 /* SurveyJS runtime theme: override the renderer's palette, not schema or model.

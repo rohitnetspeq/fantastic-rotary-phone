@@ -110,10 +110,6 @@
             {
                 <h1 class="page-title">@pageTitle</h1>
             }
-            @if (path.Contains("masters") || path.Contains("official") || path.Contains("survey"))
-            {
-                @await Component.InvokeAsync("DashboardStats")
-            }
             <div class="content-card">
                 @if (path.Contains("survey") || path.Contains("official") || path.Contains("master"))
                 {

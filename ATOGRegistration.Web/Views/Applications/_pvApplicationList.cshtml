@@ -15,30 +15,32 @@
 }
 <div id="applicationsGrid" data-current-url="@(Context.Request.Path + Context.Request.QueryString)">
     <div class="table-responsive application-table-wrap">
-        <table class="table table-hover align-middle application-table" role="table" aria-label="Applications">
+        <table class="table table-hover application-table" role="table" aria-label="Applications">
             <thead role="rowgroup">
                 <tr role="row">
-                    <th scope="col" role="columnheader">Application ID</th>
-                    <th scope="col" role="columnheader">Category</th>
-                    <th scope="col" role="columnheader">Applicant name</th>
+                    <th scope="col" role="columnheader" class="application-number">Application ID</th>
+                    <th scope="col" role="columnheader" class="application-category">Category</th>
+                    <th scope="col" role="columnheader" class="application-name">Applicant name</th>
+                    @* Optional columns — retained for future use.
                     <th scope="col" role="columnheader">Gender</th>
                     <th scope="col" role="columnheader">District</th>
                     <th scope="col" role="columnheader">Date of birth</th>
-                    <th scope="col" role="columnheader">Contact number</th>
-                    <th scope="col" role="columnheader">Status</th>
-                    <th scope="col" role="columnheader">Actions</th>
+                    *@
+                    <th scope="col" role="columnheader" class="application-contact">Contact number</th>
+                    <th scope="col" role="columnheader" class="application-status-cell">Status</th>
+                    <th scope="col" role="columnheader" class="application-actions-cell">Actions</th>
                 </tr>
             </thead>
             <tbody role="rowgroup">
                 @if (!string.IsNullOrEmpty(error))
                 {
                     <tr class="application-empty" role="row">
-                        <td role="cell" colspan="9" class="text-center text-danger"><i class="fas fa-exclamation-triangle me-2"></i>@error</td>
+                        <td role="cell" colspan="6" class="text-center text-danger"><i class="fas fa-exclamation-triangle me-2"></i>@error</td>
                     </tr>
                 }
                 else if (Model.Items.Count == 0)
                 {
-                    <tr class="application-empty" role="row"><td role="cell" colspan="9" class="text-center text-muted">No applications found</td></tr>
+                    <tr class="application-empty" role="row"><td role="cell" colspan="6" class="text-center text-muted">No applications found</td></tr>
                 }
                 @foreach (var app in Model.Items)
                 {
@@ -47,9 +49,11 @@
                         <td role="cell" class="application-field application-number"><span class="application-field-label" aria-hidden="true">Application ID</span><span class="application-field-value">@app.ApplicationNumber</span></td>
                         <td role="cell" class="application-field application-category"><span class="application-field-label" aria-hidden="true">Category</span><span class="application-field-value">@(app.FormName ?? app.ApplicationType ?? "-")</span></td>
                         <td role="cell" class="application-field application-name"><span class="application-field-label" aria-hidden="true">Applicant name</span><span class="application-field-value">@(string.IsNullOrEmpty(app.Name) ? "-" : app.Name)</span></td>
+                        @* Optional fields — retained for future use.
                         <td role="cell" class="application-field application-gender"><span class="application-field-label" aria-hidden="true">Gender</span><span class="application-field-value">@(app.GenderName ?? app.Gender ?? "-")</span></td>
                         <td role="cell" class="application-field application-district"><span class="application-field-label" aria-hidden="true">District</span><span class="application-field-value">@(app.DistrictName ?? "-")</span></td>
                         <td role="cell" class="application-field application-dob"><span class="application-field-label" aria-hidden="true">Date of birth</span><span class="application-field-value">@(app.DateOfBirth?.ToString("dd MMM yyyy") ?? "-")</span></td>
+                        *@
                         <td role="cell" class="application-field application-contact"><span class="application-field-label" aria-hidden="true">Contact number</span><span class="application-field-value">@(app.ContactNumber ?? "-")</span></td>
                         <td role="cell" class="application-field application-status-cell">
                             <span class="application-field-label" aria-hidden="true">Status</span>
@@ -77,11 +81,11 @@
                             }
                             @if (app.Licence is { } licence)
                             {
-                                <div class="small text-muted mt-1" title="@licence.Name">
-                                    <i class="fas fa-certificate me-1"></i>@(licence.IsRenewalApplication ? "Renews " : "")@licence.LicenceNumber
+                                <div class="application-licence-detail small text-muted mt-1" title="@licence.Name">
+                                    <span class="application-licence-number"><i class="fas fa-certificate me-1" aria-hidden="true"></i>@(licence.IsRenewalApplication ? "Renews " : "")@licence.LicenceNumber</span>
                                     @if (!licence.IsRenewalApplication && licence.ValidTo != null)
                                     {
-                                        <span>· @(licence.RenewalState is "InGrace" or "Expired" ? "expired" : "valid to") @licence.ValidTo.Value.ToString("dd MMM yyyy")</span>
+                                        <span class="application-licence-validity">@(licence.RenewalState is "InGrace" or "Expired" ? "expired" : "valid to") @licence.ValidTo.Value.ToString("dd MMM yyyy")</span>
                                     }
                                 </div>
                                 @if (!licence.IsRenewalApplication)
@@ -126,11 +130,57 @@
     @if (Model.TotalCount > 0)
     {
         <div class="ns-grid-pager" data-sks-target="#applicationsGrid">
-            <div class="row">
-                <div class="col-md-3 col-12 application-record-count">@Model.TotalCount &nbsp;Record(s)</div>
-                <div class="col-md-9 col-12 ns-pagination" data-sks-target="#applicationsGrid"
+            <div class="application-pager-layout">
+                <div class="application-record-count">@Model.TotalCount @(Model.TotalCount == 1 ? "record" : "records")</div>
+                <div class="ns-pagination" role="navigation" aria-label="Application pages" data-sks-target="#applicationsGrid"
                      data-sks-actionlink="@pagerUrl">
-                    @Html.PageLinks(Model, PageUrl)
+                    @* Keep each logical group together even on very narrow screens.
+                       The shared AJAX handlers read the select's immediate parent attributes. *@
+                    <div class="application-pager-group application-pager-size"
+                         data-sks-target="#applicationsGrid" data-sks-actionlink="@pagerUrl">
+                        <label for="applicationsPageSize" class="page-size-label">Page size:</label>
+                        <select id="applicationsPageSize" class="page-size" aria-label="Applications per page">
+                            @foreach (var size in new[] { 10, 20, 25, 50, 100, Model.PageSize }
+                                .Where(value => value > 0 && value <= 100).Distinct().OrderBy(value => value))
+                            {
+                                <option value="@size" selected="@(size == Model.PageSize)">@size</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="application-pager-group application-pager-position"
+                         data-sks-target="#applicationsGrid" data-sks-actionlink="@pagerUrl">
+                        <label for="applicationsPageNumber" class="pager-label">Page</label>
+                        <select id="applicationsPageNumber" class="page-number" aria-label="Application page number">
+                            @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                            {
+                                <option value="@pageIndex" selected="@(pageIndex == Model.Page)">
+                                    @pageIndex
+                                </option>
+                            }
+                        </select>
+                        <span class="pager-label">of @Model.TotalPages</span>
+                    </div>
+                    <div class="application-pager-group application-pager-navigation" role="group" aria-label="Page navigation">
+                        @{
+                            var pageLinks = new[]
+                            {
+                                new { Page = 1, Enabled = Model.HasPreviousPage, Label = "First page", Icon = "fa-step-backward" },
+                                new { Page = Model.Page - 1, Enabled = Model.HasPreviousPage, Label = "Previous page", Icon = "fa-chevron-left" },
+                                new { Page = Model.Page + 1, Enabled = Model.HasNextPage, Label = "Next page", Icon = "fa-chevron-right" },
+                                new { Page = Model.TotalPages, Enabled = Model.HasNextPage, Label = "Last page", Icon = "fa-step-forward" }
+                            };
+                        }
+                        @foreach (var link in pageLinks)
+                        {
+                            <a class="@(link.Enabled ? "ns-page-link" : "ns-page-link-disabled")"
+                               href="@(link.Enabled ? PageUrl(link.Page) : null)"
+                               aria-label="@link.Label" title="@link.Label"
+                               aria-disabled="@(link.Enabled ? "false" : "true")"
+                               tabindex="@(link.Enabled ? 0 : -1)">
+                                <i class="fas @link.Icon" aria-hidden="true"></i>
+                            </a>
+                        }
+                    </div>
                 </div>
             </div>
         </div>

@@ -123,7 +123,7 @@
 
         <form method="get"
               action="@allApplicationsUrl"
-              class="application-filters mb-4">
+              class="application-filters mb-3">
 
             @if (hasDashboardSelection)
             {
@@ -172,7 +172,7 @@
                    name="SortDescending"
                    value="@(Model.SortDescending ? "true" : "false")" />
 
-            <div class="row g-3">
+            <div class="row g-3 align-items-end">
 
                 @* Advanced filters — retained for future use.
 
@@ -310,7 +310,7 @@
                            placeholder="Application ID, name or contact" />
                 </div>
 
-                <div class="col-md-5 d-flex flex-wrap align-items-end gap-2">
+                <div class="col-md-5 d-flex flex-wrap align-items-end gap-2 application-filter-actions">
 
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-filter me-1"></i>
