@@ -22,7 +22,7 @@ namespace ATOGRegistration.Workflow
         /// IWorkflowSubjectProvider and IWorkflowFormCatalog, and either its own IWorkflowDirectory or one of the
         /// built-in directories (AddWorkflowLocalDirectory for single sign-on, AddWorkflowIdentityDirectory for
         /// ASP.NET Identity). Optional: IWorkflowMigrationSource (move existing records onto workflows),
-        /// IWorkflowNotifier (deliver notifications) and IWorkflowZoneCatalog (name districts/blocks/GPUs).
+        /// IWorkflowNotifier (deliver notifications), IWorkflowContacts (reach people the directory does not hold) and IWorkflowZoneCatalog (name districts/blocks/GPUs).
         /// Connection string: "Workflow" if present, otherwise "DefaultConnection" (same database as the host).
         /// </summary>
         public static IServiceCollection AddWorkflow(this IServiceCollection services, IConfiguration configuration)
@@ -77,6 +77,7 @@ namespace ATOGRegistration.Workflow
             services.TryAddSingleton<WorkflowJurisdictionSyncThrottle>();
             services.AddScoped(sp => new PostingAwareDirectory(sp.GetRequiredService<IWorkflowDirectory>(),
                 sp.GetRequiredService<WorkflowPostings>(), sp.GetRequiredService<WorkflowJurisdictionAccess>()));
+            services.AddScoped<WorkflowPeople>();
             services.AddOptions<WorkflowOrganisationOptions>();
             services.AddScoped<IWorkflowOrganisation, WorkflowOrganisation>();
             services.AddScoped<IWorkflowJurisdictions, WorkflowJurisdictions>();

@@ -430,8 +430,8 @@
         },
         notifyChannels: {
             why: 'How the message goes out.',
-            how: 'Tick email, SMS and/or the Sikkim GO app. None ticked: all of them. Each channel must also be switched on for the site '
-                + '(Workflow:Notifications:EmailEnabled, Workflow:Notifications:Sms:Enabled, SsoServices:Notifications:Enabled); development sites leave them off.',
+            how: 'Tick email, SMS and/or the Sikkim GO app. None ticked: all of them. Email and SMS need no switch, only the site’s mail server and SMS gateway '
+                + '(a site can stop them with Workflow:Notifications:EmailEnabled / Sms:Enabled = false); the app needs SsoServices:Notifications:Enabled.',
             when: 'An SMS only for the applicant (e.g. "approved"), an email only for officers, or no SMS for routine steps.'
         },
         notifySms: {

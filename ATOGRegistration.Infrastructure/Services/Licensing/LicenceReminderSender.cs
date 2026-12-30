@@ -4,33 +4,34 @@ using ATOGRegistration.Licensing.Models.Dtos;
 using ATOGRegistration.Workflow.Interfaces.Adapters;
 using ATOGRegistration.Workflow.Models.Dtos.Adapters;
 using ATOGRegistration.Workflow.Models.Dtos.Notifications;
+using ATOGRegistration.Workflow.Services.Directory;
 
 namespace ATOGRegistration.Infrastructure.Services.Licensing
 {
     /// <summary>
     /// Renewal reminders (Admin → Licences → Rules → Reminders) sent to the holder through the workflow notifications
     /// (WorkflowNotifier: email when Workflow:Notifications:EmailEnabled, otherwise only logged). The holder's e-mail
-    /// comes from the workflow directory. Sent by the licence reminder worker in the API.
+    /// comes from their Sikkim GO profile (or the workflow directory for officers). Sent by the licence reminder worker in the API.
     /// </summary>
     public class LicenceReminderSender : ILicenceReminderSender
     {
         public const string EventType = "licence.renewalReminder";
 
         private readonly IWorkflowNotifier _notifier;
-        private readonly IWorkflowDirectory _directory;
+        private readonly WorkflowPeople _people;
         private readonly ILogger<LicenceReminderSender> _logger;
 
-        public LicenceReminderSender(IWorkflowNotifier notifier, IWorkflowDirectory directory, ILogger<LicenceReminderSender> logger)
+        public LicenceReminderSender(IWorkflowNotifier notifier, WorkflowPeople people, ILogger<LicenceReminderSender> logger)
         {
             _notifier = notifier;
-            _directory = directory;
+            _people = people;
             _logger = logger;
         }
 
         public async Task SendAsync(LicenceReminder reminder, CancellationToken cancellationToken = default)
         {
             var licence = reminder.Licence;
-            var holder = await _directory.GetUserAsync(licence.HolderUserId, cancellationToken);
+            var holder = await _people.GetAsync(licence.HolderUserId, cancellationToken);
             if (holder == null)
             {
                 // Nobody to send to: not retried (the reminder is marked sent)
