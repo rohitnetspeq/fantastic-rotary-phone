@@ -75,12 +75,12 @@ namespace ATOGRegistration.Api.Controllers.Dashboard
                     Block = x.BlockName ?? string.Empty,
                     GPU = x.GPUName ?? string.Empty,
                     Age = x.Age,
-                    Gender = x.Gender,
+                    Gender = x.GenderName,
                     //Disability = x.DisabilityTypeName ?? string.Empty,
                     Status = x.Status,
                     IsConverted = false, // Not present on ApplicationListItemDto
                     IsDeceased = false,  // Not present on ApplicationListItemDto
-                    Actions = null
+                    Actions = GetApplicationActions(x)
                 }).ToList();
 
                 var mappedResult = PaginatedResult<BeneficiaryDetailListItem>.Create(
@@ -109,6 +109,119 @@ namespace ATOGRegistration.Api.Controllers.Dashboard
             return result.IsSuccess
                 ? Ok(ApiResponseDto<object>.Ok(result.Data))
                 : BadRequest(ApiResponseDto<object>.Error(result.Message!));
+        }
+        private static List<TableAction> GetApplicationActions(
+    ApplicationListItemDto app)
+        {
+            var actions = new List<TableAction>();
+
+            if (string.IsNullOrWhiteSpace(app.FormDefinitionId) ||
+                string.IsNullOrWhiteSpace(app.Id))
+                return actions;
+
+            var applicationId = Uri.EscapeDataString(app.Id);
+            var formId = Uri.EscapeDataString(app.FormDefinitionId);
+
+            var viewUrl =
+                $"/Forms/ViewSubmission?id={formId}&applicationId={applicationId}";
+
+            var editUrl =
+                $"/Forms/Edit?id={formId}&applicationId={applicationId}";
+
+            var wf = app.Workflow;
+
+            var isDraft = wf == null &&
+                app.StatusID == (int)ApplicationStatus.Draft;
+
+            var isApplicantTask = wf?.TaskType == 2;
+            var isOfficerTask = wf?.TaskType == 1;
+
+            var payOnlyRenewal = isDraft &&
+                app.Licence is
+                {
+                    IsRenewalApplication: true,
+                    PaymentOnly: true
+                };
+
+            // View or Review
+            actions.Add(new TableAction
+            {
+                ActionName = isOfficerTask && wf?.NeedsMyAction == true
+                    ? "Review"
+                    : "View",
+                ActionUrl = viewUrl,
+                Type = "GET"
+            });
+
+            // Continue or edit application
+            if ((isDraft || wf?.CanEdit == true) && !payOnlyRenewal)
+            {
+                var label = isDraft
+                    ? "Continue"
+                    : isApplicantTask
+                        ? wf?.ApplicantKind switch
+                        {
+                            "upload" => "Upload Documents",
+                            "provide" => "Fill Details",
+                            _ => "Correct & Resubmit"
+                        }
+                        : "Edit";
+
+                actions.Add(new TableAction
+                {
+                    ActionName = label,
+                    ActionUrl = editUrl,
+                    Type = "GET"
+                });
+            }
+
+            // Payment pending from applicant
+            if (wf is
+                {
+                    NeedsMyAction: true,
+                    TaskType: 3,
+                    ReceiptAwaitingVerification: false
+                } &&
+                !string.IsNullOrWhiteSpace(wf.PaymentPurpose))
+            {
+                actions.Add(new TableAction
+                {
+                    ActionName = "Pay",
+                    ActionUrl =
+                        $"/Payments/Pay?applicationId={applicationId}" +
+                        $"&purpose={Uri.EscapeDataString(wf.PaymentPurpose)}",
+                    Type = "GET"
+                });
+            }
+
+            // Bank receipt verification
+            if (wf?.CanVerifyReceipt == true)
+            {
+                actions.Add(new TableAction
+                {
+                    ActionName = "Verify BR",
+                    ActionUrl = $"{viewUrl}#verifyReceipt",
+                    Type = "GET"
+                });
+            }
+
+            // Download issued certificate
+            if (app.Licence is
+                {
+                    IsRenewalApplication: false,
+                    IsAmendmentApplication: false,
+                    CanDownload: true
+                } issued)
+            {
+                actions.Add(new TableAction
+                {
+                    ActionName = "Download Certificate",
+                    ActionUrl = $"/Certificates/Download/{issued.LicenceId}",
+                    Type = "GET"
+                });
+            }
+
+            return actions;
         }
         #endregion
     }
