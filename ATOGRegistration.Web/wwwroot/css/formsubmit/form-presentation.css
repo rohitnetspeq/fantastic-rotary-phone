@@ -191,15 +191,6 @@
 .portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-input:not(.sd-digit-box):not(textarea) {
     font-size: .95rem;
 }
-.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection--single {
-    height: 44px !important;
-}
-.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection--single .select2-selection__rendered {
-    line-height: 42px !important;
-}
-.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-dropdown__value {
-    min-height: 42px !important;
-}
 .portal-form-content #surveyContainer.portal-survey.appearance-box:not(.form-view-container) :is(.sd-input:not(.sd-digit-box), .sd-dropdown, .sd-tagbox, .select2-selection) {
     border-color: var(--gov-control-border) !important;
     border-radius: var(--gov-radius) !important;
@@ -219,7 +210,251 @@
     overflow-wrap: anywhere;
 }
 
-/* Keep upload/preview/download handlers intact. Do not set fixed image dimensions. */
+/* Dropdowns use the same control appearance as text fields. SurveyJS's
+   Select2 widget defaults to the classic theme, so remove its gradients and
+   chrome here instead of modifying the widget or changing its configuration. */
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container {
+    font-family: var(--gov-font-family);
+    font-size: .95rem;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container :is(.select2-selection--single, .select2-selection--multiple) {
+    box-sizing: border-box;
+    min-height: 44px !important;
+    color: var(--gov-text);
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) :is(.select2-container--classic, .select2-container--default) .select2-selection {
+    background-image: none !important;
+    filter: none !important;
+}
+.portal-form-content #surveyContainer.portal-survey.appearance-box:not(.form-view-container) .select2-container .select2-selection {
+    border: 1px solid var(--gov-control-border) !important;
+    border-radius: var(--gov-radius) !important;
+}
+.portal-form-content #surveyContainer.portal-survey.appearance-underline:not(.form-view-container) .select2-container .select2-selection {
+    border: 0 !important;
+    border-bottom: 1px solid var(--gov-control-border) !important;
+    border-radius: 0 !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container .select2-selection--single {
+    height: 44px !important;
+    position: relative;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container .select2-selection--single .select2-selection__rendered {
+    height: 42px;
+    line-height: 42px !important;
+    padding-inline-start: 12px !important;
+    padding-inline-end: 56px !important;
+    color: var(--gov-text) !important;
+    background: transparent !important;
+    font-size: .95rem;
+}
+.portal-form-content #surveyContainer.portal-survey.appearance-underline:not(.form-view-container) .select2-container .select2-selection--single .select2-selection__rendered {
+    padding-inline-start: 4px !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container .select2-selection__placeholder {
+    color: var(--gov-text-muted) !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) :is(.select2-container--classic, .select2-container--default) .select2-selection--single .select2-selection__arrow {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    width: 34px;
+    height: 42px;
+    top: 0;
+    inset-inline-end: 0;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) :is(.select2-container--classic, .select2-container--default) .select2-selection__arrow b {
+    width: 8px;
+    height: 8px;
+    margin: 0;
+    border: 0;
+    border-right: 2px solid var(--gov-text-muted);
+    border-bottom: 2px solid var(--gov-text-muted);
+    transform: translate(-50%, -75%) rotate(45deg);
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container--open .select2-selection__arrow b {
+    transform: translate(-50%, -25%) rotate(225deg);
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container .select2-selection--single .select2-selection__clear {
+    color: var(--gov-text-muted) !important;
+    height: 28px;
+    width: 24px;
+    line-height: 28px;
+    inset-inline-end: 30px !important;
+    text-align: center;
+    border: 0;
+    background: transparent;
+}
+
+/* Multi-select remains auto-height; selected values wrap rather than clip. */
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container .select2-selection--multiple {
+    height: auto !important;
+    flex-wrap: wrap;
+    gap: .25rem;
+    padding: .35rem .5rem !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection--multiple .select2-selection__choice {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: var(--gov-card-badge-bg);
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+    color: var(--gov-primary);
+    font-size: .85rem;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection__choice__remove {
+    color: var(--gov-primary);
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection--multiple .select2-search__field {
+    font: inherit;
+    color: var(--gov-text);
+    border: 0 !important;
+    min-height: 26px !important;
+    background: transparent !important;
+}
+
+/* Native SurveyJS dropdowns (including lookup-backed form fields). */
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-dropdown:not(.sd-tagbox) {
+    box-sizing: border-box;
+    height: 44px !important;
+    align-items: center;
+    color: var(--gov-text);
+    font-size: .95rem;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-dropdown:not(.sd-tagbox) .sd-dropdown__value {
+    height: auto;
+    min-height: 1.5em !important;
+    margin-block: 0;
+    padding: 0 !important;
+    line-height: 1.5;
+    font-size: .95rem;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .sd-dropdown .sd-dropdown__filter-string-input {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font: inherit;
+}
+.portal-form-content #surveyContainer.portal-survey.appearance-box:not(.form-view-container) .sd-dropdown:not(.sd-tagbox) {
+    border: 1px solid var(--gov-control-border) !important;
+    padding-inline-start: 12px;
+}
+.portal-form-content #surveyContainer.portal-survey.appearance-underline:not(.form-view-container) .sd-dropdown:not(.sd-tagbox) {
+    padding-inline-start: 4px;
+}
+
+/* Focus, invalid and disabled states remain distinct. */
+.portal-form-content #surveyContainer.portal-survey:is(.appearance-box, .appearance-underline):not(.form-view-container) :is(.select2-container--focus, .select2-container--open) .select2-selection,
+.portal-form-content #surveyContainer.portal-survey:is(.appearance-box, .appearance-underline):not(.form-view-container) .sd-dropdown:focus-within {
+    border-color: var(--gov-accent) !important;
+    box-shadow: 0 0 0 .15rem rgba(var(--gov-primary-rgb), .12) !important;
+}
+.portal-form-content #surveyContainer.portal-survey:is(.appearance-box, .appearance-underline):not(.form-view-container) :is(.sd-question--error, .sd-question--error-top, .sd-question--error-bottom) :is(.select2-container .select2-selection, .sd-dropdown) {
+    border-color: var(--gov-danger) !important;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container--disabled .select2-selection,
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) :is(.sd-dropdown.sd-input--disabled, .sd-dropdown.sd-input--readonly) {
+    background-color: var(--gov-light-bg) !important;
+    color: var(--gov-text-muted) !important;
+    cursor: not-allowed;
+}
+.portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-container--disabled .select2-selection__rendered {
+    color: var(--gov-text-muted) !important;
+}
+
+/* Select2 attaches its floating menu to body. The stylesheet is loaded only
+   on form pages; also scope the menu to a page containing the survey host. */
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-container--open .select2-dropdown {
+    background: var(--gov-surface);
+    color: var(--gov-text);
+    border: 1px solid var(--gov-control-border);
+    border-radius: var(--gov-radius);
+    box-shadow: 0 .35rem 1rem rgba(var(--gov-primary-rgb), .13);
+    font-family: var(--gov-font-family);
+    overflow: hidden;
+}
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-search--dropdown {
+    padding: .5rem;
+}
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-search--dropdown .select2-search__field {
+    min-height: 38px;
+    padding: .4rem .65rem;
+    font: inherit;
+    color: var(--gov-text);
+    background: var(--gov-surface);
+    border: 1px solid var(--gov-control-border);
+    border-radius: var(--gov-radius);
+}
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--gov-accent);
+}
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-results__option {
+    padding: .55rem .75rem;
+    font-size: .95rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-results__option--selected {
+    color: var(--gov-primary);
+    background: var(--gov-card-badge-bg);
+}
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-results__option--highlighted.select2-results__option--selectable {
+    background: var(--gov-primary);
+    color: var(--gov-surface);
+}
+body[data-theme]:has(#surveyContainer.portal-survey) .select2-results__option--disabled {
+    color: var(--gov-text-muted);
+    background: var(--gov-light-bg);
+}
+
+/* SurveyJS also hosts native dropdown popups outside its model root. Map
+   their variables without altering native list, search or mobile behavior. */
+body[data-theme]:has(#surveyContainer.portal-survey) .sv-dropdown-popup {
+    --sjs-primary-backcolor: var(--gov-primary);
+    --sjs-primary-backcolor-dark: var(--gov-primary-dark);
+    --sjs-primary-backcolor-light: var(--gov-card-badge-bg);
+    --sjs-primary-forecolor: var(--gov-surface);
+    --sjs-general-backcolor: var(--gov-surface);
+    --sjs-general-backcolor-dim: var(--gov-light-bg);
+    --sjs-general-backcolor-dim-light: var(--gov-light-bg);
+    --sjs-general-forecolor: var(--gov-text);
+    --sjs-general-forecolor-light: var(--gov-text-muted);
+    --sjs-border-default: var(--gov-control-border);
+    --sjs-border-light: var(--gov-border);
+    --sjs-font-family: var(--gov-font-family);
+    --sjs-font-editorfont-size: .95rem;
+    --sjs-corner-radius: var(--gov-radius);
+    font-family: var(--gov-font-family);
+}
+/* Match the portal accessibility mode even when the widget sets its own states. */
+:is(html.high-contrast, body.high-contrast) .portal-form-content #surveyContainer.portal-survey:not(.form-view-container) :is(.select2-container .select2-selection, .sd-dropdown, .select2-selection__rendered, .select2-selection__placeholder, .select2-selection__choice, .select2-selection__clear) {
+    background-color: #000 !important;
+    color: #fff !important;
+    border-color: #fff !important;
+}
+:is(html.high-contrast, body.high-contrast) .portal-form-content #surveyContainer.portal-survey:not(.form-view-container) .select2-selection__arrow b {
+    border-right-color: #fff !important;
+    border-bottom-color: #fff !important;
+}
+:is(html.high-contrast, body.high-contrast) .portal-form-content #surveyContainer.portal-survey:is(.appearance-box, .appearance-underline):not(.form-view-container) :is(.select2-container--focus, .select2-container--open) .select2-selection,
+:is(html.high-contrast, body.high-contrast) .portal-form-content #surveyContainer.portal-survey:is(.appearance-box, .appearance-underline):not(.form-view-container) .sd-dropdown:focus-within {
+    border-color: #ffff00 !important;
+    box-shadow: none !important;
+}
+:is(html.high-contrast, body.high-contrast):has(#surveyContainer.portal-survey) .select2-results__option--highlighted.select2-results__option--selectable,
+:is(html.high-contrast, body.high-contrast):has(#surveyContainer.portal-survey) .sv-dropdown-popup .sv-list__item--focused .sv-list__item-body {
+    background-color: #ffff00 !important;
+    color: #000 !important;
+}
+
+ /* Keep upload/preview/download handlers intact. Do not set fixed image dimensions. */
 .portal-form-content #surveyContainer.portal-survey .sd-file__decorator {
     border-radius: var(--gov-radius);
     border-color: var(--gov-control-border);

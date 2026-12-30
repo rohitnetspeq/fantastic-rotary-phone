@@ -2704,7 +2704,8 @@ sv-brand-info, .sv-brand-info {
     color: var(--sjs-special-red, var(--red, #e60a3e));
     white-space: normal;
     width: 100%;
-    background-color: var(--sjs-special-red-light, var(--red-light, rgba(230, 10, 62, 0.1)));
+    /*bg color removed for error validation*/
+    /*background-color: var(--sjs-special-red-light, var(--red-light, rgba(230, 10, 62, 0.1)));*/
     box-sizing: border-box
 }
 
