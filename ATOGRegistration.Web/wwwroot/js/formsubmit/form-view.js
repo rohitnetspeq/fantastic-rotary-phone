@@ -99,41 +99,11 @@ var FormView = (function () {
             return;
         }
 
-        /*
-         * Remove ALL buttons from Dynamic Panels.
-         * This is safe because View page is readonly.
-         */
-        $container
-            .find(".sd-paneldynamic button")
-            .remove();
-
-        /*
-         * Remove known SurveyJS Dynamic Panel controls.
-         */
-        $container
-            .find(
-                ".sd-paneldynamic__button, " +
-                ".sd-paneldynamic__add-btn, " +
-                ".sd-paneldynamic__remove-btn, " +
-                ".sd-paneldynamic__panel-header-button, " +
-                ".sd-paneldynamic__button-container"
-            )
-            .remove();
-
-        /*
-         * Remove SVG icons inside Dynamic Panels.
-         */
-        $container
-            .find(".sd-paneldynamic svg")
-            .remove();
-
-        /*
-         * Remove possible vertical-dot elements.
-         */
-        $container
-            .find(".sd-paneldynamic")
-            .find('[class*="button"], [class*="btn"]')
-            .remove();
+        // Hide mutation controls only. Do not remove document preview buttons,
+        // file paging, icons or other controls needed for read-only review.
+        $container.find(
+            ".sd-paneldynamic__add-btn, .sd-paneldynamic__remove-btn"
+        ).hide();
 
     }
 
@@ -502,21 +472,9 @@ var FormView = (function () {
         }
 
 
-        var pageCount =
-            survey.pages.length;
+        // ViewSubmission presents all submitted sections together, not a wizard.
+        survey.showProgressBar = "off";
 
-
-        if (pageCount > 1) {
-
-            survey.showProgressBar = "top";
-
-            survey.progressBarType = "pages";
-
-        }
-        else {
-
-            survey.showProgressBar = "off";
-        }
     }
 
 
@@ -613,25 +571,6 @@ var FormView = (function () {
     }
 
 
-    /* ============================================================
-       REMOVE FOCUS FROM VIEW CONTROLS
-       ============================================================ */
-
-    function removeFocus() {
-
-        if (!window.jQuery) {
-            return;
-        }
-
-
-        $("#surveyContainer")
-            .find("input, textarea, select, button")
-            .each(function () {
-
-                this.blur();
-
-            });
-    }
     /* ============================================================
    DIGIT BOX SUPPORT
    ============================================================ */
@@ -1164,9 +1103,6 @@ var FormView = (function () {
 
                 /* PIN / OTP / UDID digit boxes. */
                 renderDigitBoxQuestions();
-
-                removeFocus();
-
 
             }, 150);
 

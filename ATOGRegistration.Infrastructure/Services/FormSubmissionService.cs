@@ -9,6 +9,7 @@ using ATOGRegistration.Domain.Enums;
 using ATOGRegistration.Infrastructure.Data;
 using ATOGRegistration.Shared.Models;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 
 namespace ATOGRegistration.Infrastructure.Services
 {
@@ -23,9 +24,10 @@ namespace ATOGRegistration.Infrastructure.Services
         private readonly IPaymentGateService _paymentGate;
         private readonly IRenewalFormData _renewalData;
         private readonly ILicenceSnapshotRefresher _snapshots;
+        private readonly IConfiguration _configuration;
 
         public FormSubmissionService(ILogger<FormSubmissionService> logger, IJsonBase64ImageProcessor imageProcessor, ApplicationDbContext context, IIPAddressService ipService, ICurrentUserService currentUserService, IApplicationWorkflowBridge workflowBridge, IPaymentGateService paymentGate, IRenewalFormData renewalData,
-            ILicenceSnapshotRefresher snapshots)
+            ILicenceSnapshotRefresher snapshots, IConfiguration configuration)
         {
             _snapshots = snapshots;
             _renewalData = renewalData;
@@ -36,6 +38,7 @@ namespace ATOGRegistration.Infrastructure.Services
             _imageProcessor = imageProcessor;
             _ipService = ipService;
             _currentUserService = currentUserService;
+            _configuration = configuration;
         }
         public async Task<Result<FormSubmissionDto>> GetByIdAsync(string id)
         {
@@ -187,6 +190,10 @@ namespace ATOGRegistration.Infrastructure.Services
                 {
                     return Result<FormEditDto>.Fail("Submitted form data not found");
                 }
+
+                // Resolve applicant name from configured dynamic form field
+                dto.ApplicantName = ResolveApplicantName(formDefinitionId, dto.DataJson);
+
                 // A bank receipt waiting for an officer is the status shown (StatusName stays for the role checks)
                 if (await _paymentGate.IsReceiptAwaitingVerificationAsync(applicationId))
                 {
@@ -694,6 +701,33 @@ namespace ATOGRegistration.Infrastructure.Services
             }
 
             return null;
+        }
+        private string? ResolveApplicantName(string formDefinitionId, string? dataJson)
+        {
+            if (string.IsNullOrWhiteSpace(dataJson))
+                return null;
+            
+            var nameField = _configuration[$"ApplicationList:Forms:{formDefinitionId}:NameField"];
+
+            if (string.IsNullOrWhiteSpace(nameField))
+                nameField = "name";
+
+            try
+            {
+                using var document = JsonDocument.Parse(dataJson);
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                    return null;
+                if (!document.RootElement.TryGetProperty(nameField, out var value))
+                    return null;
+                if (value.ValueKind != JsonValueKind.String)
+                    return null;
+                var name = value.GetString();
+                return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
     }
 

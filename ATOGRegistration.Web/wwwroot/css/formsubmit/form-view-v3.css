@@ -575,7 +575,7 @@
         padding: 10px !important;
         border: 1px dashed var(--gov-border) !important;
         border-radius: 8px !important;
-        background: #ffffff !important;
+        background: var(--gov-surface) !important;
         box-shadow: none !important;
         box-sizing: border-box !important;
     }
@@ -621,14 +621,12 @@
         padding: 8px !important;
         border: 1px solid var(--gov-border) !important;
         border-radius: 6px !important;
-        background: #ffffff !important;
+        background: var(--gov-surface) !important;
     }
 
 
     /* Remove Add/Edit/Delete controls */
 
-    #surveyContainer.form-view-container
-    .sd-paneldynamic__button,
     #surveyContainer.form-view-container
     .sd-paneldynamic__remove-btn,
     #surveyContainer.form-view-container
@@ -747,7 +745,7 @@
         margin: 0 !important;
         border: 1px solid var(--gov-control-border) !important;
         border-radius: 4px !important;
-        background: #ffffff !important;
+        background: var(--gov-surface) !important;
         color: var(--gov-text) !important;
         font-size: 0.92rem !important;
         font-weight: 600 !important;
@@ -962,53 +960,7 @@
     }
 
 
-    /* ========================================================
-       FILE UPLOAD - MOBILE
-       ======================================================== */
 
-    #surveyContainer.form-view-container
-    .sd-file {
-        height: 92px !important;
-        min-height: 92px !important;
-        max-height: 92px !important;
-    }
-
-
-        #surveyContainer.form-view-container
-        .sd-file
-        .sd-file__list {
-            padding-left: 8px !important;
-            padding-right: 8px !important;
-            gap: 5px !important;
-        }
-
-
-        #surveyContainer.form-view-container
-        .sd-file
-        .sd-file__preview-item {
-            width: 58px !important;
-            min-width: 58px !important;
-            max-width: 58px !important;
-            height: 78px !important;
-            min-height: 78px !important;
-            max-height: 78px !important;
-        }
-
-
-        #surveyContainer.form-view-container
-        .sd-file
-        .sd-file__image-wrapper,
-        #surveyContainer.form-view-container
-        .sd-file
-        .sd-file__image-wrapper
-        img:not(.sd-file__default-image) {
-            width: 52px !important;
-            height: 52px !important;
-            min-width: 52px !important;
-            min-height: 52px !important;
-            max-width: 52px !important;
-            max-height: 52px !important;
-        }
 }
 
 
@@ -1031,260 +983,148 @@
         break-inside: avoid;
     }
 }
-/* ============================================================
-   17. VIEW PAGE - FILE UPLOAD / PREVIEW
-   Single consolidated section - do not duplicate elsewhere.
-   Desktop preview: 100px minimum, 150px maximum.
-   ============================================================ */
-
-#surveyContainer.form-view-container .sd-question:has(.sd-file) {
-    height: auto !important;
-    min-height: 0 !important;
-    margin-bottom: 8px !important;
-    padding-bottom: 0 !important;
+/* Submitted documents: keep the SurveyJS preview and paging handlers.
+   The list must have room for long filenames and multiple items. */
+#surveyContainer.form-view-container .sd-file {
+    position: relative;
+    min-height: 4.5rem;
+    height: auto;
+    max-height: none;
+    width: 100%;
+    padding: .75rem;
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+    background: var(--gov-light-bg);
+    box-sizing: border-box;
 }
-
-#surveyContainer.form-view-container .sd-question:has(.sd-file) .sd-question__content {
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-/* File outer container */
-#surveyContainer.form-view-container .sd-file,
-#surveyContainer.form-view-container .sd-file.sd-file--readonly {
-    position: relative !important;
-    display: block !important;
-    width: 100% !important;
-    height: 125px !important;
-    min-height: 125px !important;
-    max-height: 125px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    box-sizing: border-box !important;
-}
-
-/* Dashed box */
 #surveyContainer.form-view-container .sd-file__decorator {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 1 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 100% !important;
-    height: 125px !important;
-    min-height: 125px !important;
-    max-height: 125px !important;
-    margin: 0 !important;
-    padding: 5px !important;
-    border: 1px dashed var(--gov-border) !important;
-    border-radius: 7px !important;
-    background: #fff !important;
-    box-shadow: none !important;
-    box-sizing: border-box !important;
+    inset: 0;
+    border: 0;
+    background: transparent;
+    border-radius: var(--gov-radius);
 }
-
-/* Uploaded file list - overlays the dashed box */
-#surveyContainer.form-view-container .sd-file__list {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 20 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 100% !important;
-    height: 125px !important;
-    min-height: 125px !important;
-    max-height: 125px !important;
-    margin: 0 !important;
-    padding: 5px 15px !important;
-    overflow: hidden !important;
-    background: transparent !important;
-    box-sizing: border-box !important;
+#surveyContainer.form-view-container .sd-file--answered .sd-file__decorator {
+    pointer-events: none;
 }
-
-/* SurveyJS page containing preview items */
+#surveyContainer.form-view-container .sd-file--answered .sd-file__list {
+    display: grid;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    box-sizing: border-box;
+}
+/* Grid area overlays outgoing/incoming pages while retaining normal height. */
 #surveyContainer.form-view-container .sd-file__page {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 12px !important;
-    width: max-content !important;
-    max-width: 100% !important;
-    height: 115px !important;
-    min-height: 115px !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
-    box-sizing: border-box !important;
+    grid-area: 1 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: .75rem;
+    position: relative;
+    width: 100%;
+    height: auto;
 }
-
-/* Each uploaded file */
 #surveyContainer.form-view-container .sd-file__preview-item {
-    position: relative !important;
-    display: flex !important;
-    flex: 0 0 110px !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 110px !important;
-    min-width: 110px !important;
-    max-width: 110px !important;
-    height: 115px !important;
-    min-height: 115px !important;
-    max-height: 115px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-sizing: border-box !important;
+    display: flex;
+    flex: 0 1 9rem;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 9rem;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    height: auto;
+    gap: .4rem;
+    margin: 0;
+    padding: .5rem;
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+    background: var(--gov-surface);
 }
-
-/* Preview wrapper: 100px minimum, 150px maximum */
 #surveyContainer.form-view-container .sd-file__image-wrapper {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex: 0 0 100px !important;
-    width: 100px !important;
-    height: 100px !important;
-    min-width: 100px !important;
-    min-height: 100px !important;
-    max-width: 150px !important;
-    max-height: 150px !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    background: #f7f7f7 !important;
-    box-sizing: border-box !important;
+    width: 100%;
+    height: 100px;
+    min-height: 100px;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: var(--gov-radius);
+    background: var(--gov-light-bg);
 }
-
-/* Actual image: never smaller than 100px and never larger than 150px */
-#surveyContainer.form-view-container .sd-file__image-wrapper img,
-#surveyContainer.form-view-container .sd-file__image-wrapper img:not(.sd-file__default-image) {
-    display: block !important;
-    width: 100px !important;
-    height: 100px !important;
-    min-width: 100px !important;
-    min-height: 100px !important;
-    max-width: 150px !important;
-    max-height: 150px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    object-fit: contain !important;
-    box-sizing: border-box !important;
+#surveyContainer.form-view-container .sd-file__image-wrapper img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    object-fit: contain;
 }
-
-/* Document icon */
 #surveyContainer.form-view-container .sd-file__default-image {
-    width: 80px !important;
-    height: 80px !important;
-    min-width: 80px !important;
-    min-height: 80px !important;
-    max-width: 100px !important;
-    max-height: 100px !important;
+    width: 3rem;
+    height: 3rem;
 }
-
-/* File name */
 #surveyContainer.form-view-container .sd-file__sign {
-    width: 105px !important;
-    max-width: 105px !important;
-    margin: 2px 0 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    font-size: 9px !important;
-    line-height: 11px !important;
-    text-align: center !important;
+    position: static;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    font-size: .8rem;
+    line-height: 1.4;
+    text-align: start;
+    overflow-wrap: anywhere;
 }
-
 #surveyContainer.form-view-container .sd-file__sign a {
-    display: block !important;
-    width: 105px !important;
-    min-width: 105px !important;
-    max-width: 105px !important;
-    max-height: 15px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    font-size: 9px !important;
-    line-height: 11px !important;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    -webkit-line-clamp: unset;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font-size: .8rem;
+    line-height: 1.4;
+    color: var(--gov-primary);
+    text-decoration: underline;
+    text-underline-offset: .15em;
 }
-
-/* View only */
+#surveyContainer.form-view-container .sd-file .sv-action-bar {
+    position: relative;
+    inset: auto;
+    padding: .5rem 0 0;
+}
+/* Only hide file mutations, never the separate preview-page navigation. */
 #surveyContainer.form-view-container .sd-file__remove-file-button,
 #surveyContainer.form-view-container .sd-file__choose-btn,
 #surveyContainer.form-view-container .sd-file__actions-container {
     display: none !important;
 }
-
-/* Keep uploaded files visible */
-#surveyContainer.form-view-container .sd-file--answered .sd-file__list {
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    z-index: 20 !important;
-}
-
-/* No focus effect */
-#surveyContainer.form-view-container .sd-file:focus,
-#surveyContainer.form-view-container .sd-file:focus-within,
-#surveyContainer.form-view-container .sd-file__decorator:focus,
-#surveyContainer.form-view-container .sd-file__decorator:focus-within {
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-/* Mobile: keep at least 100x100 as requested */
-@media (max-width: 767.98px) {
-    #surveyContainer.form-view-container .sd-file,
-    #surveyContainer.form-view-container .sd-file.sd-file--readonly,
-    #surveyContainer.form-view-container .sd-file__decorator,
-    #surveyContainer.form-view-container .sd-file__list {
-        height: 115px !important;
-        min-height: 115px !important;
-        max-height: 115px !important;
-    }
-
-    #surveyContainer.form-view-container .sd-file__page {
-        height: 105px !important;
-        min-height: 105px !important;
-    }
-
+@media (max-width: 575.98px) {
     #surveyContainer.form-view-container .sd-file__preview-item {
-        flex-basis: 105px !important;
-        width: 105px !important;
-        min-width: 105px !important;
-        max-width: 105px !important;
-        height: 105px !important;
-        min-height: 105px !important;
-        max-height: 105px !important;
+        flex-basis: 100%;
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
     }
-
     #surveyContainer.form-view-container .sd-file__image-wrapper {
-        flex-basis: 100px !important;
-        width: 100px !important;
-        height: 100px !important;
-        min-width: 100px !important;
-        min-height: 100px !important;
-        max-width: 100px !important;
-        max-height: 100px !important;
+        flex: 0 0 70px;
+        width: 70px;
+        height: 70px;
+        min-height: 70px;
     }
-
-    #surveyContainer.form-view-container .sd-file__image-wrapper img,
-    #surveyContainer.form-view-container .sd-file__image-wrapper img:not(.sd-file__default-image) {
-        width: 100px !important;
-        height: 100px !important;
-        min-width: 100px !important;
-        min-height: 100px !important;
-        max-width: 100px !important;
-        max-height: 100px !important;
+    #surveyContainer.form-view-container .sd-file__sign {
+        flex: 1;
+        min-width: 0;
     }
 }
+
 /* ============================================================
    REMOVE UP/DOWN ARROWS FROM NUMBER INPUTS
    VIEW PAGE ONLY
@@ -1498,4 +1338,274 @@ input[type="number"] {
 .sd-question .select2-container--classic.select2-container--disabled
 .select2-search--inline {
     display: none !important;
+}
+
+/* ViewSubmission presentation: same portal theme, read-only answer cards.
+   Rules here only affect the submitted-form view, not Submit/Edit, workflow
+   stage forms, the designer or the print endpoint. */
+.portal-form-review .portal-review-heading,
+.portal-form-review .portal-review-summary,
+.portal-form-review .portal-review-form-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .85rem 1.25rem;
+}
+.portal-form-review .portal-review-heading .form-header-info {
+    flex: 1 1 22rem;
+}
+.portal-form-review .portal-review-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+.portal-form-review .portal-review-summary {
+    border-top: 1px solid var(--gov-border);
+    padding-top: 1rem;
+    margin-top: 1rem;
+}
+.portal-form-review .portal-form-overview {
+    flex: 1 1 20rem;
+    gap: .9rem 2rem;
+}
+.portal-form-review .portal-form-overview strong {
+    font-size: 1rem;
+}
+.portal-form-review .portal-review-document-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+.portal-form-review .portal-review-document-actions:has(#legacyWorkflowActions:only-child:empty) {
+    display: none;
+}
+.portal-form-review .portal-review-document-actions .btn {
+    min-height: 38px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.portal-form-review .portal-review-form-heading {
+    border-bottom: 1px solid var(--gov-border);
+    padding-bottom: .9rem;
+    margin-bottom: 1rem;
+}
+.portal-form-review .portal-review-readonly {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--gov-text-muted);
+    background: var(--gov-light-bg);
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+    padding: .35rem .65rem;
+}
+
+/* The pages become panels in SurveyJS singlePage mode. Preserve their
+   schema-driven row widths, conditional visibility and order. */
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-panel--as-page {
+    margin: 0 0 1.1rem !important;
+    padding: clamp(.7rem, 1.7vw, 1.15rem) !important;
+    border: 1px solid var(--gov-border) !important;
+    border-radius: var(--gov-radius) !important;
+    background: var(--gov-surface) !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-panel--as-page > .sd-element__header {
+    margin: 0 0 1rem;
+    padding: .7rem .85rem !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-panel--as-page > .sd-element__header .sd-panel__title {
+    font-size: 1.12rem !important;
+    margin: 0 !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-panel:not(.sd-panel--as-page) > .sd-element__header {
+    padding: .35rem 0 !important;
+    margin-bottom: .5rem;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-panel:not(.sd-panel--as-page) > .sd-element__header .sd-panel__title {
+    margin: 0 !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-row {
+    margin-bottom: .35rem !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-question {
+    margin-bottom: 1rem !important;
+    min-width: 0;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-question__header {
+    margin-bottom: .38rem !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-question__title {
+    font-size: .91rem !important;
+    line-height: 1.45 !important;
+    font-weight: 600 !important;
+    color: var(--gov-text-muted) !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-question__content {
+    min-width: 0;
+}
+
+/* Values rather than editable-looking underline fields. Retain native
+   readonly controls, including text selection/copy, and leave digit boxes,
+   radio/checkbox indicators, hidden Select2 selects and matrix layouts alone. */
+.portal-form-review #surveyContainer.form-view-container.portal-survey :is(
+    input[type="text"], input[type="email"], input[type="tel"],
+    input[type="number"], input[type="url"], input[type="password"],
+    input[type="date"], input[type="datetime-local"], input[type="time"],
+    textarea, select:not(.select2-hidden-accessible)
+):not(.select2-search__field),
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-dropdown:not(.sd-tagbox),
+.portal-form-review #surveyContainer.form-view-container.portal-survey .select2-container .select2-selection {
+    background: var(--gov-light-bg) !important;
+    color: var(--gov-text) !important;
+    border: 1px solid var(--gov-border) !important;
+    border-radius: var(--gov-radius) !important;
+    box-shadow: none !important;
+    font-family: var(--gov-font-family) !important;
+    font-size: .95rem !important;
+    font-weight: 500 !important;
+    min-height: 44px !important;
+    padding: .55rem .7rem !important;
+    line-height: 1.45 !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey :is(input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"], input[type="date"], input[type="datetime-local"], input[type="time"]):not(.select2-search__field),
+.portal-form-review #surveyContainer.form-view-container.portal-survey select:not(.select2-hidden-accessible) {
+    height: 44px !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey textarea:not(.select2-search__field) {
+    min-height: 5rem !important;
+    height: auto;
+    field-sizing: content;
+    resize: vertical !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-dropdown:not(.sd-tagbox),
+.portal-form-review #surveyContainer.form-view-container.portal-survey .select2-container .select2-selection--single {
+    height: auto !important;
+    align-items: center;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .select2-container .select2-selection--single {
+    background-image: none !important;
+    padding: .55rem .7rem !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-dropdown__value,
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-dropdown__value-text,
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-dropdown__value-text--readonly,
+.portal-form-review #surveyContainer.form-view-container.portal-survey .select2-container .select2-selection--single .select2-selection__rendered {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    line-height: 1.45 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    font-weight: 500 !important;
+    color: var(--gov-text) !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-dropdown .sv-string-viewer {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .select2-container .select2-selection--multiple,
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-tagbox {
+    min-height: 44px !important;
+    height: auto !important;
+    padding: .45rem .6rem !important;
+    background: var(--gov-light-bg) !important;
+    border: 1px solid var(--gov-border) !important;
+    border-radius: var(--gov-radius) !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .select2-selection--multiple .select2-selection__rendered {
+    flex-wrap: wrap;
+    height: auto !important;
+    line-height: 1.4 !important;
+    transform: none !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .select2-selection__choice {
+    max-width: 100%;
+    background: var(--gov-card-badge-bg);
+    border: 1px solid var(--gov-border);
+    border-radius: var(--gov-radius);
+    color: var(--gov-primary);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey :is(.sd-tagbox__item, .sd-tagbox-item) {
+    background: var(--gov-card-badge-bg);
+    color: var(--gov-primary);
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-dropdown_chevron-button {
+    display: none !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-selectbase__label {
+    line-height: 1.45 !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .sd-paneldynamic__panel {
+    padding: .8rem !important;
+    border-radius: var(--gov-radius) !important;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .form-view-digit-box-container {
+    height: auto !important;
+    flex-wrap: wrap;
+}
+.portal-form-review #surveyContainer.form-view-container.portal-survey .form-view-digit-box-question .sd-question__content {
+    height: auto !important;
+}
+/* Read-only inputs can still receive focus for copying; interactive document
+   links and paging must retain visible keyboard focus. */
+.portal-form-review #surveyContainer.form-view-container.portal-survey :is(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 3px solid var(--gov-focus-inner) !important;
+    outline-offset: 0 !important;
+    box-shadow: 0 0 0 6px var(--gov-focus-outer) !important;
+}
+
+@media (max-width: 767.98px) {
+    .portal-form-review .portal-review-summary,
+    .portal-form-review .portal-form-overview {
+        align-items: stretch;
+    }
+    .portal-form-review .portal-review-document-actions {
+        flex: 1 1 100%;
+    }
+}
+@media (max-width: 575.98px) {
+    .portal-form-review .portal-review-header-actions {
+        width: 100%;
+        align-items: flex-start;
+    }
+    .portal-form-review .portal-form-overview > div {
+        flex: 1 1 100%;
+    }
+    .portal-form-review .portal-review-document-actions .btn {
+        min-height: 44px;
+        flex: 1 1 9rem;
+    }
+    .portal-form-review #surveyContainer.form-view-container.portal-survey .sd-panel--as-page {
+        padding: .65rem !important;
+    }
+}
+@media print {
+    .portal-form-review .portal-review-header-actions,
+    .portal-form-review .portal-review-document-actions,
+    .portal-form-review .portal-review-readonly {
+        display: none !important;
+    }
+    .portal-form-review #surveyContainer.form-view-container.portal-survey .sd-panel--as-page {
+        break-inside: auto;
+        border: 0 !important;
+        padding: 0 !important;
+    }
+}
+/* Preserve the existing high-contrast mode over the readonly surface. */
+:is(html.high-contrast, body.high-contrast) .portal-form-review #surveyContainer.form-view-container.portal-survey :is(
+    input, textarea, select, .sd-dropdown, .sd-tagbox, .select2-selection,
+    .select2-selection__rendered, .sd-panel--as-page, .sd-file, .sd-file__preview-item,
+    .sd-question__title
+) {
+    background: #000 !important;
+    color: #fff !important;
+    border-color: #fff !important;
 }

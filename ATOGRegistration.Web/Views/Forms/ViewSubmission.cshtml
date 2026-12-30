@@ -15,60 +15,36 @@
     <link href="~/css/surveycss/jquery-ui.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/workflow/workflow.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/status-badges.css" asp-append-version="true" />
-    
-    <style>
-        .sd-element--complex.sd-element--with-frame > .sd-element__header {
-            padding-top: 0px !important;
-        }
-
-        
-    </style>
 }
-<div class="container-fluid py-3 portal-form-page">
+<div class="container-fluid py-3 portal-form-page portal-form-review">
 
     <div class="row mb-3">
         <div class="col-12">
             <div class="card border-0 shadow-sm form-page-header">
                 <div class="card-body p-3">
-                    <div class="row align-items-center g-2 mb-3">
-                        <!-- Back Button -->
-                        <div class="col-md-2">
-                            <a href="/" class="text-decoration-none text-muted small">
+                    <div class="portal-review-heading">
+                        <div class="form-header-info">
+                            <h1 class="mb-1 form-title">@Model.Name</h1>
+                            @if (!string.IsNullOrWhiteSpace(Model.Description))
+                            {
+                                <p class="text-muted small mb-0">@Model.Description</p>
+                            }
+                        </div>
+                        <div class="portal-review-header-actions">
+                            <a href="/" class="btn btn-outline-secondary portal-form-back">
                                 <i class="fa-solid fa-arrow-left me-1"></i>
                                 Back to queue
                             </a>
-                        </div>
-                        <!-- Form Name - Center -->
-                        <div class="col-md-8">
-                            <h5 class="mb-0 form-title">
-                                @Model.Name
-                            </h5>
-                            <small class="text-muted small">@Model.Description</small>
-                        </div>
-                        <!-- Status - Right -->
-                        <div class="col-md-2 text-end">
                             @* Status master name and colour (StatusName stays the fixed name used by the role checks below) *@
                             <partial name="_pvApplicationStatus" model="@(new ATOGRegistration.Application.DTOs.ApplicationStatusDisplayDto { Name = string.IsNullOrEmpty(Model.StatusDisplayName) ? Model.StatusName : Model.StatusDisplayName, Color = Model.StatusColor })" />
                         </div>
                     </div>
-                    <!-- Divider -->
-                    <hr class="my-2">
-                    <div class="row align-items-center">
-                        <!-- Applicant Details - Left -->
-                        <div class="col-md-6">
-                            <div class="portal-form-overview">
-                                <div><span>Application number</span><strong>@Model.ApplicationNumber</strong></div>
-                                <div><span>Applicant name</span><strong>@Model.Beneficiary</strong></div>
-                            </div>
-                            @* @if (!string.IsNullOrWhiteSpace(Model.Description))
-                            {
-                                <div class="small text-muted">
-                                    @Model.Description
-                                </div>
-                            } *@
+                    <div class="portal-review-summary">
+                        <div class="portal-form-overview">
+                            <div><span>Application number</span><strong>@Model.ApplicationNumber</strong></div>
+                            <div><span>Applicant name</span><strong>@(Model.ApplicantName ?? "—")</strong></div>
                         </div>
-                        <!-- Action Buttons - Right -->
-                        <div class="col-md-6">
+                        <div class="portal-review-document-actions">
                             <div id="legacyWorkflowActions" class="d-flex flex-wrap justify-content-md-end align-items-center gap-2">
                                 @if (User.IsInRole("Inspectors"))
                                 {
@@ -89,11 +65,6 @@
                                             Convert Form B to Form A
                                         </a>
                                     }
-                                    else
-                                    {
-                                        <span>&nbsp;</span>
-                                    }
-
                                 }
                                 else if (User.IsInRole("SWO"))
                                 {
@@ -125,10 +96,6 @@
                                         </a>
                                     }
                                 }
-                                else
-                                {
-                                    <span>&nbsp;</span>
-                                }
                             </div>
 
                             @* The licence and other documents issued for it, as on its applications list row (kept out of the
@@ -138,7 +105,7 @@
                             }
                             @if (issued != null || Model.Documents.Count > 0)
                             {
-                                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-2">
+                                <div class="d-flex flex-wrap justify-content-md-end align-items-center gap-2 mt-2">
                                     @if (issued != null)
                                     {
                                         <a class="btn btn-sm btn-outline-success" href="/Certificates/Download/@issued.LicenceId" target="_blank" rel="noopener"
@@ -192,7 +159,10 @@
 
     <div class="card preview-form-page portal-form-content">
         <div class="card-body portal-form-content-body">
-            <h2 class="portal-form-review-title">Application details</h2>
+            <div class="portal-review-form-heading">
+                <h2 class="portal-form-review-title mb-0">Application details</h2>
+                <span class="portal-review-readonly"><i class="fas fa-lock" aria-hidden="true"></i> Read only</span>
+            </div>
             <partial name="_FormPresentation" />
             <div id="surveyContainer" class="form-view-container portal-survey" aria-live="polite">
             </div>
@@ -226,7 +196,7 @@
                         </div>
                         <div class="col-7 fw-semibold"
                              id="modalApplicantName">
-                            @Model.Beneficiary
+                            @(Model.ApplicantName ?? "—")
                         </div>
                     </div>
                 </div>
