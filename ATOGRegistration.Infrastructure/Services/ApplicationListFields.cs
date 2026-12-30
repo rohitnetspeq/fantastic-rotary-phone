@@ -1,5 +1,6 @@
 ﻿using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Domain.Entities;
+using ATOGRegistration.Domain.Enums;
 using ATOGRegistration.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
@@ -22,6 +23,9 @@ namespace ATOGRegistration.Infrastructure.Services
         public long? DistrictID { get; init; }
         public DateTime CreatedOn { get; init; }
         public DateTime? SubmittedOn { get; init; }
+        public DateTime? LastModifiedOn { get; init; }
+        public ApplicationStatus Status { get; init; }
+        public int? StatusDetailID { get; init; }
         public string? DataJson { get; init; }
     }
 
@@ -68,13 +72,17 @@ namespace ATOGRegistration.Infrastructure.Services
                        DistrictID = application.DistrictID,
                        CreatedOn = application.CreatedOn,
                        SubmittedOn = application.SubmittedOn,
+                       LastModifiedOn = application.LastModifiedOn,
+                       Status = application.Status,
+                       StatusDetailID = application.StatusDetailID,
                        DataJson = submission.DataJson
                    };
         }
 
         public static async Task<(List<ApplicationListFields> Items, int TotalCount)> GetPageAsync(
             ApplicationDbContext db, IQueryable<utblFormBuilderApplication> applications,
-            IConfiguration configuration, ApplicationListRequest filters, int pageNumber, int pageSize)
+            IConfiguration configuration, ApplicationListRequest filters, int pageNumber, int pageSize,
+            ApplicationListQueue? defaultQueue = null)
         {
             var query = Query(db, applications);
             if (!string.IsNullOrWhiteSpace(filters.ApplicationNumber))
@@ -104,6 +112,13 @@ namespace ATOGRegistration.Infrastructure.Services
                 || filters.DateOfBirthFrom.HasValue || filters.DateOfBirthTo.HasValue
                 || !string.IsNullOrWhiteSpace(filters.ContactNumber);
             var skip = (pageNumber - 1) * pageSize;
+
+            if (sort.Length == 0 && defaultQueue != null)
+            {
+                var queueResolver = await LoadResolverAsync(db, configuration);
+                return await defaultQueue.GetPageAsync(db, query, dynamicFilter, queueResolver,
+                    fields => Matches(fields, filters), skip, pageSize);
+            }
 
             var ordered = sort switch
             {

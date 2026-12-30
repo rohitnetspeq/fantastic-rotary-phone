@@ -697,6 +697,59 @@ namespace ATOGRegistration.Workflow.Services
             return result;
         }
 
+        /// <summary>Composable officer queue query. All query sources must belong to the same EF context.
+        /// The host still supplies its own permission-filtered applications query.</summary>
+        public static async Task<IQueryable<utblWfTask>> GetApplicationQueueOfficerTasksAsync(
+            IQueryable<utblWfTask> tasks, IQueryable<utblWfInstance> instances,
+            IQueryable<string> visibleSubjectIds, PostingAwareDirectory directory,
+            WorkflowDefinitionCache definitions, string userId, CancellationToken cancellationToken = default)
+        {
+            var access = await directory.GetUserAccessAsync(userId, cancellationToken);
+            var open = tasks.Where(t => t.Status == WfTaskStatus.Pending || t.Status == WfTaskStatus.Claimed);
+            var poolIds = EligiblePoolTasks(open, access).Select(t => t.Id);
+
+            // Only evaluate special Wait-for-Event officer buttons at configured nodes.
+            // Most event nodes (including ordinary online payment) have no such buttons.
+            var waits = from t in open
+                        join i in instances on t.InstanceId equals i.Id
+                        where i.CompletedOn == null && i.ApplicantUserId != userId &&
+                              t.TaskType == WfTaskType.External && !t.IsTimer &&
+                              t.AssignedToId != userId && visibleSubjectIds.Contains(i.SubjectId)
+                        select new { Task = t, Instance = i };
+            var nodes = await waits.Select(x => new { x.Instance.DefinitionId, x.Task.NodeId })
+                .Distinct().ToListAsync(cancellationToken);
+
+            var waitIds = new List<Guid>();
+            foreach (var group in nodes.GroupBy(x => x.DefinitionId))
+            {
+                var workflow = await definitions.GetAsync(group.Key, cancellationToken);
+                foreach (var item in group)
+                {
+                    var node = workflow.FindNode(item.NodeId);
+                    if (node == null || node.Type != NodeTypes.WaitForEvent) continue;
+                    var settings = WorkflowJson.ReadParams<WaitForEventParams>(node.Params);
+                    if (settings.OfficerActions.Count == 0 ||
+                        !settings.OfficerRoles.Any(r => !string.IsNullOrWhiteSpace(r)))
+                        continue;
+
+                    var rows = await waits.Where(x => x.Instance.DefinitionId == group.Key && x.Task.NodeId == item.NodeId)
+                        .Select(x => new { x.Task.Id, x.Instance }).ToListAsync(cancellationToken);
+                    foreach (var row in rows)
+                        if (await WorkflowWaitOfficers.CanActAsync(directory, node, row.Instance,
+                                await directory.Jurisdictions.InstanceValuesAsync(row.Instance.Id, cancellationToken),
+                                userId, cancellationToken))
+                            waitIds.Add(row.Id);
+                }
+            }
+
+            return open.Where(t =>
+                ((t.TaskType == WfTaskType.Consult || t.TaskType == WfTaskType.External)
+                    && t.AssignedToId == userId && !t.IsTimer) ||
+                ((t.TaskType == WfTaskType.Official || t.TaskType == WfTaskType.Generate)
+                    && (t.AssignedToId == userId || (t.AssignedToId == null && t.ClaimedById == userId))) ||
+                poolIds.Contains(t.Id) || waitIds.Contains(t.Id));
+        }
+
         /// <summary>In-memory twin of <see cref="PoolTasksAsync"/> for an already loaded task.</summary>
         private static bool IsInPoolOf(utblWfTask task, WorkflowUserAccess access)
         {
@@ -949,6 +1002,12 @@ namespace ATOGRegistration.Workflow.Services
         private async Task<IQueryable<utblWfTask>> PoolTasksAsync(IQueryable<utblWfTask> tasks, string userId, CancellationToken cancellationToken)
         {
             var access = await _directory.GetUserAccessAsync(userId, cancellationToken);
+            return EligiblePoolTasks(tasks, access);
+        }
+
+        // Same pool rules for the inbox and the application queue. No second copy of role/jurisdiction logic.
+        private static IQueryable<utblWfTask> EligiblePoolTasks(IQueryable<utblWfTask> tasks, WorkflowUserAccess access)
+        {
             var permissions = access.Permissions.ToList();
             var districts = access.DistrictIds.ToList();
             var blocks = access.BlockIds.ToList();

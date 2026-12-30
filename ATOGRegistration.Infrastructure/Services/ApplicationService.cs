@@ -97,7 +97,8 @@ namespace ATOGRegistration.Infrastructure.Services
             try
             {
                 // The query and workflow actions must be evaluated for the same signed-in user.
-                var currentUserId = _services.GetRequiredService<ICurrentUserService>().UserID;
+                var currentUser = _services.GetRequiredService<ICurrentUserService>();
+                var currentUserId = currentUser.UserID;
                 if (string.IsNullOrWhiteSpace(currentUserId) ||
                     !string.Equals(userId, currentUserId, StringComparison.Ordinal))
                     return Result<PaginatedResult<ApplicationListItemDto>>.Fail("Invalid application user.");
@@ -160,8 +161,12 @@ namespace ATOGRegistration.Infrastructure.Services
                 if (filters.StatusDetailID.HasValue)
                     applications = applications.Where(a => a.StatusDetailID == filters.StatusDetailID.Value);
 
+                var configuration = _services.GetRequiredService<IConfiguration>();
+                var defaultQueue = string.IsNullOrWhiteSpace(filters.SortBy)
+                    ? ApplicationListQueue.Create(_services, configuration, currentUserId, currentUser.Roles)
+                    : null;
                 var (page, totalCount) = await ApplicationListFields.GetPageAsync(
-                    _context, applications, _services.GetRequiredService<IConfiguration>(), filters, pageNumber, pageSize);
+                    _context, applications, configuration, filters, pageNumber, pageSize, defaultQueue);
                 if (page.Count == 0)
                     return Result<PaginatedResult<ApplicationListItemDto>>.Succeed(
                         new PaginatedResult<ApplicationListItemDto>(Array.Empty<ApplicationListItemDto>(), totalCount, pageNumber, pageSize));
