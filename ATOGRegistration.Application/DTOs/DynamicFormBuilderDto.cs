@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ATOGRegistration.Application.DTOs
 {
@@ -141,6 +142,8 @@ namespace ATOGRegistration.Application.DTOs
         // Null for forms that do not fill the applicant's name, district, block or GPU (e.g. TA/TO registration):
         // these columns must stay nullable or reading the row throws and the form cannot be opened
         public string? Beneficiary { get; set; }
+        [NotMapped]
+        public string? ApplicantName { get; set; }
         public string? DistrictName { get; set; }
         public string? BlockName { get; set; }
         public string? GPUName { get; set; }
