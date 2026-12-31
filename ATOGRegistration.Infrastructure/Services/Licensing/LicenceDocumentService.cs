@@ -2,19 +2,22 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ATOGRegistration.Application.DTOs;
 using ATOGRegistration.Application.Interfaces;
+using ATOGRegistration.Domain.Entities;
 using ATOGRegistration.Infrastructure.Data;
 using ATOGRegistration.Licensing.Interfaces;
 using ATOGRegistration.Licensing.Models.Enums;
 using ATOGRegistration.Licensing.Services;
 using ATOGRegistration.Shared.Models;
 using ATOGRegistration.Workflow.Interfaces;
+using System.Text;
+using System.Text.Json.Nodes;
 
 namespace ATOGRegistration.Infrastructure.Services.Licensing
 {
     /// <summary>
     /// What a licence / certificate or an issued document needs to print, for any service: the record, its page
     /// settings and the details fixed when it was issued. A designed template (Admin → Licences → Templates) is
-    /// rendered here, its images (photos, signatures) put in as data; a Razor view is rendered by the Web app. Given to
+    /// rendered here, its images (photos, the final approver's signature and stamp) put in as data; a Razor view is rendered by the Web app. Given to
     /// the holder (documents: when their type allows), to administrators, and to officers who acted on the application
     /// or can act on it now; refused to anyone else. The Web app makes the PDF with Rotativa.
     /// </summary>
@@ -23,22 +26,29 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
         private const long MaxImageBytes = 3 * 1024 * 1024;
         private const string NoImage = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+
+        // The template editor's preview, where the application's approver has none (or no application is chosen)
+        private static readonly string SampleSignature = Sample("<path d='M10 45 C30 5 40 5 38 40 S60 20 70 35 S95 45 110 25 S140 40 190 30' fill='none' stroke='#1e3a8a' stroke-width='2'/><text x='100' y='57' font-size='10' text-anchor='middle' fill='#6b7280'>Sample signature</text>", 200, 60);
+        private static readonly string SampleStamp = Sample("<circle cx='60' cy='60' r='56' fill='none' stroke='#6d28d9' stroke-width='3'/><circle cx='60' cy='60' r='42' fill='none' stroke='#6d28d9'/><text x='60' y='64' font-size='12' text-anchor='middle' fill='#6d28d9'>Sample stamp</text>", 120, 120);
+
         private readonly ILicensingService _licensing;
         private readonly IDocumentIssuingService _documents;
         private readonly IWorkflowQueryService _workflow;
         private readonly LicenceSnapshotBuilder _snapshots;
         private readonly IFileStorageService _files;
+        private readonly IUserSignatureService _signatures;
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<LicenceDocumentService> _logger;
 
         public LicenceDocumentService(ILicensingService licensing, IDocumentIssuingService documents, IWorkflowQueryService workflow, LicenceSnapshotBuilder snapshots,
-            IFileStorageService files, ApplicationDbContext dbContext, ILogger<LicenceDocumentService> logger)
+            IFileStorageService files, IUserSignatureService signatures, ApplicationDbContext dbContext, ILogger<LicenceDocumentService> logger)
         {
             _licensing = licensing;
             _documents = documents;
             _workflow = workflow;
             _snapshots = snapshots;
             _files = files;
+            _signatures = signatures;
             _dbContext = dbContext;
             _logger = logger;
         }
@@ -159,7 +169,7 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
                 IsValid = true,
                 SnapshotJson = snapshot
             };
-            dto.RenderedHtml = await RenderAsync(request.Body ?? string.Empty, snapshot, header, header, cancellationToken);
+            dto.RenderedHtml = await RenderAsync(request.Body ?? string.Empty, snapshot, header, header, preview: true, cancellationToken);
             dto.RenderedCss = request.Css;
             return Result<LicenceDocumentDto>.Succeed(dto);
         }
@@ -180,7 +190,7 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
             }
             try
             {
-                dto.RenderedHtml = await RenderAsync(template.Body, snapshot, licence, document, cancellationToken);
+                dto.RenderedHtml = await RenderAsync(template.Body, snapshot, licence, document, preview: false, cancellationToken);
                 dto.RenderedCss = template.Css;
                 dto.DocumentView = null;
                 if (!string.IsNullOrWhiteSpace(template.PageSize))
@@ -194,14 +204,36 @@ namespace ATOGRegistration.Infrastructure.Services.Licensing
             }
         }
 
-        private async Task<string> RenderAsync(string body, string snapshot, DocumentHeader? licence, DocumentHeader? document, CancellationToken cancellationToken)
+        private async Task<string> RenderAsync(string body, string snapshot, DocumentHeader? licence, DocumentHeader? document, bool preview, CancellationToken cancellationToken)
         {
-            var rendered = DocumentTemplateEngine.Parse(body).Render(DocumentModel.Build(snapshot, licence, document));
+            var model = DocumentModel.Build(snapshot, licence, document);
+            // Only for templates that print them
+            if (body.Contains("final_approval", StringComparison.Ordinal))
+                await AddSignatureAsync(model, snapshot, licence?.Number ?? document?.Number, preview, cancellationToken);
+            var rendered = DocumentTemplateEngine.Parse(body).Render(model);
             var html = rendered.Html.Replace(RenderedTemplate.ImagePlaceholder(-1), NoImage, StringComparison.Ordinal);
             for (var i = 0; i < rendered.ImagePaths.Count; i++)
                 html = html.Replace(RenderedTemplate.ImagePlaceholder(i), await ImageDataAsync(rendered.ImagePaths[i], cancellationToken), StringComparison.Ordinal);
             return html;
         }
+
+        /// <summary>The final approver's signature and stamp, as they were when the application was approved.</summary>
+        private async Task AddSignatureAsync(JsonObject model, string snapshot, string? number, bool preview, CancellationToken cancellationToken)
+        {
+            string? signature = null, stamp = null;
+            if (DocumentModel.FinalApprover(snapshot) is { } approver)
+            {
+                signature = await _signatures.GetForApprovalAsync(approver.UserId, UserSignatureKind.Signature, approver.On, cancellationToken);
+                stamp = await _signatures.GetForApprovalAsync(approver.UserId, UserSignatureKind.Stamp, approver.On, cancellationToken);
+                if (!preview && (signature == null || stamp == null))
+                    _logger.LogWarning("{Number}: no image is uploaded for its approver {User}: {Missing}", number, approver.UserId,
+                        signature != null ? "stamp" : stamp != null ? "signature" : "signature or stamp");
+            }
+            DocumentModel.SetSignature(model, signature ?? (preview ? SampleSignature : null), stamp ?? (preview ? SampleStamp : null));
+        }
+
+        private static string Sample(string shapes, int width, int height) => "data:image/svg+xml;base64," + Convert.ToBase64String(
+            Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}' font-family='Arial'>{shapes}</svg>"));
 
         /// <summary>An uploaded image as a data URI (the PDF tool cannot sign in to fetch it); anything else: a blank image.</summary>
         private async Task<string> ImageDataAsync(string path, CancellationToken cancellationToken)

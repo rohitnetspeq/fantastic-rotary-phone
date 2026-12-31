@@ -31,6 +31,11 @@
         ['Amount in words', '{{ total | rupees_in_words }}'],
         ['Officer report answer', '{{ reports.report_name.question }}'],
         ['Approved by (last action)', '{{ last_approval.by }}, {{ last_approval.on | day }}'],
+        ['Final approver’s signature', '{% if final_approval.signature %}<img src="{{ final_approval.signature }}" alt="Signature" style="height:60px;max-width:200px;" />{% endif %}'],
+        ['Final approver’s stamp', '{% if final_approval.stamp %}<img src="{{ final_approval.stamp }}" alt="Stamp" style="height:110px;max-width:160px;" />{% endif %}'],
+        ['Signature block (stamp, signature, name)', '<table style="width:100%">\n  <tr>\n    <td style="width:60%;height:120px;vertical-align:bottom">{% if final_approval.stamp %}<img src="{{ final_approval.stamp }}" alt="Stamp" style="height:110px;max-width:160px;" />{% endif %}</td>\n'
+            + '    <td style="text-align:center;vertical-align:bottom">{% if final_approval.signature %}<img src="{{ final_approval.signature }}" alt="Signature" style="height:60px;max-width:200px;" /><br />{% endif %}\n'
+            + '      <strong>{{ final_approval.by }}</strong><br />{{ final_approval.on | day }}</td>\n  </tr>\n</table>'],
         ['Fees paid', '{% for fee in fees %}{{ fee.purpose }}: {{ fee.amount | money }} ({{ fee.reference }}){% endfor %}'],
         ['Today', '{{ today | day }}']
     ];

@@ -38,6 +38,7 @@ namespace ATOGRegistration.Infrastructure.Data
                 Link("Admin", 100, "Workflows", "fa fa-diagram-project", "/Admin/Workflows/Index", "Workflow.Manage"),
                 Link("Admin", 110, "Payments", "fa fa-credit-card", "/Admin/PaymentSettings/Index", "Payment.Manage"),
                 Link("Admin", 115, "Licences", "fa fa-certificate", "Admin/Licences/Index", "Licensing.Manage"),
+                Link("Admin", 118, "Approver Signatures", "fa fa-signature", "/Admin/ApproverSignatures/Index", "ApproverSignatures.Manage"),
                 Link("Admin", 120, "Forms Fill Out", "fa fa-clipboard-list", "/Forms/Index", "FormBuilder.GetActive"),
 
 
