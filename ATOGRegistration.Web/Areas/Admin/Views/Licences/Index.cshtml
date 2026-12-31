@@ -766,6 +766,7 @@
                         <div class="form-text">
                             {{ data.question }} prints an answer; {{ data.district | label }} a choice's text; {{ data.date | day }}, {{ total | money }}, {{ total | rupees_in_words }};
                             {% if data.type == "NEC" %}…{% else %}…{% endif %}; {% for row in data.plots %}…{% endfor %}.
+                            For the final approver's signature and rubber stamp, put the cursor where they go and choose them under "or a snippet"; the preview shows samples when the approver has none.
                             Use tables for layout (the PDF tool is an older browser). See docs/licensing_module.md (Templates).
                         </div>
                         <label class="form-label mt-2" for="tplCss">Styles <span class="text-muted">(optional CSS)</span></label>

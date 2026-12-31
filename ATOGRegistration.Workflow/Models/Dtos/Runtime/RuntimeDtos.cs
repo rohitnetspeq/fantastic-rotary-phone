@@ -518,6 +518,10 @@ namespace ATOGRegistration.Workflow.Models.Dtos.Runtime
         public string? CurrentNodeName { get; set; }
         public bool IsApproved { get; set; }
         public DateTime? ApprovedOn { get; set; }
+
+        /// <summary>Who approved it finally (for the host, not sent by the API); the applicant when their payment completed it.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? ApprovedById { get; set; }
         public DateTime StartedOn { get; set; }
         public DateTime? CompletedOn { get; set; }
         public List<InboxItemDto> OpenTasks { get; set; } = new();

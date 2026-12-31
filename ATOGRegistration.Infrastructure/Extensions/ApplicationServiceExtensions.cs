@@ -30,6 +30,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<IOpenInfoService, OpenInfoService>();
         services.AddScoped<ISiteBrandingService, SiteBrandingService>();
+        services.AddScoped<IUserSignatureService, UserSignatureService>();
 
         // Forms and applications
         services.AddScoped<IFormBuilderService, FormBuilderService>();
