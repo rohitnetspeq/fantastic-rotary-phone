@@ -766,6 +766,7 @@ namespace ATOGRegistration.Workflow.Services
                 CurrentNodeName = instance.CurrentNodeName,
                 IsApproved = instance.IsApproved,
                 ApprovedOn = instance.ApprovedOn,
+                ApprovedById = instance.ApprovedById,
                 StartedOn = instance.StartedOn,
                 CompletedOn = instance.CompletedOn,
                 OpenTasks = openTasks,

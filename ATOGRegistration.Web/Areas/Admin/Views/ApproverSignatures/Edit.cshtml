@@ -1,0 +1,71 @@
+@using ATOGRegistration.Domain.Entities
+@model ATOGRegistration.Application.DTOs.ApproverSignatureDto
+@{
+    ViewData["Title"] = "Signature & stamp: " + Model.Name;
+    ViewData["PageTitle"] = "Signature & stamp";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var cards = new[]
+    {
+        (Kind: UserSignatureKind.Signature, Title: "Signature", Icon: "fa-signature", Image: Model.Signature, Hint: "Sign on white paper and crop closely; wider than tall."),
+        (Kind: UserSignatureKind.Stamp, Title: "Rubber stamp", Icon: "fa-stamp", Image: Model.Stamp, Hint: "The office stamp, cropped closely; about as wide as tall.")
+    };
+}
+
+<a asp-action="Index" class="small"><i class="fa fa-arrow-left me-1" aria-hidden="true"></i>All officers</a>
+<h1 class="h5 fw-semibold mt-2 mb-0">@Model.Name</h1>
+<p class="small text-muted">@Model.Email</p>
+<p class="text-muted">
+    Printed on the certificates and licences this officer finally approves, where the service's template places them. A
+    new image is used from their next approval; certificates already approved keep the earlier one.
+</p>
+
+@if (TempData["SignatureSaved"] is string saved)
+{
+    <div class="alert alert-success" role="status">@saved</div>
+}
+@if (TempData["SignatureError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="row g-4">
+    @foreach (var card in cards)
+    {
+        var id = "sig" + (int)card.Kind;
+        <div class="col-lg-6">
+            <section class="card border-0 shadow-sm h-100" aria-labelledby="@(id)Title">
+                <div class="card-body p-4">
+                    <h2 class="h6 fw-semibold" id="@(id)Title"><i class="fa @card.Icon me-2" aria-hidden="true"></i>@card.Title</h2>
+                    <div class="border rounded bg-white d-flex align-items-center justify-content-center p-3 mb-2" style="height:170px">
+                        <img id="@(id)Preview" src="@card.Image?.DataUri" alt="@card.Title" class="@(card.Image == null ? "d-none" : "")" style="max-width:100%;max-height:100%;object-fit:contain" />
+                        <span id="@(id)Empty" class="text-muted @(card.Image == null ? "" : "d-none")">Not uploaded yet</span>
+                    </div>
+                    <p class="small text-muted" id="@(id)State">
+                        @(card.Image == null ? "None in use." : "In use since " + card.Image.UploadedOn.ToLocalTime().ToString("dd MMM yyyy, HH:mm") + ".")
+                    </p>
+                    <form method="post" asp-action="Save" enctype="multipart/form-data">
+                        <input type="hidden" name="userId" value="@Model.UserId" />
+                        <input type="hidden" name="kind" value="@card.Kind" />
+                        <label class="form-label" for="@(id)File">@(card.Image == null ? "Choose an image" : "Replace with")</label>
+                        <input type="file" class="form-control sig-file" id="@(id)File" name="image" accept="image/png,image/jpeg" required
+                               data-preview="@(id)Preview" data-empty="@(id)Empty" data-state="@(id)State" aria-describedby="@(id)Hint @(id)State" />
+                        <div class="form-text" id="@(id)Hint">PNG or JPG, up to 512 KB; a PNG with a transparent background looks best. @card.Hint</div>
+                        <button type="submit" class="btn btn-primary-purple mt-3"><i class="fa fa-upload me-1" aria-hidden="true"></i>Save @card.Title.ToLowerInvariant()</button>
+                    </form>
+                    @if (card.Image != null)
+                    {
+                        <form method="post" asp-action="Remove" class="mt-2 sig-remove" data-confirm="Remove the @card.Title.ToLowerInvariant() of @Model.Name? Certificates they approve from now on will not carry it.">
+                            <input type="hidden" name="userId" value="@Model.UserId" />
+                            <input type="hidden" name="kind" value="@card.Kind" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    }
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/signature/approver-signature.js" asp-append-version="true"></script>
+}

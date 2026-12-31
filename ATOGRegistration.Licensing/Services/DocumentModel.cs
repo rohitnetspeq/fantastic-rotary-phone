@@ -16,7 +16,8 @@ namespace ATOGRegistration.Licensing.Services
     /// <item><c>reports.&lt;report&gt;.*</c>: the latest answers of each officer report form, by the form's name in
     /// lower case with _ for spaces (e.g. reports.valuation_report.total) or by its id;</item>
     /// <item><c>application.number / type / submitted_on / applicant_name</c>;</item>
-    /// <item><c>approvals</c> (step, action, by, on, remarks), <c>last_approval</c>; <c>fees</c> (purpose, amount,
+    /// <item><c>approvals</c> (step, action, by, on, remarks), <c>last_approval</c>; <c>final_approval</c> (the same, of
+    /// who approved it finally, with <c>signature</c> and <c>stamp</c>: their images, for &lt;img src&gt;); <c>fees</c> (purpose, amount,
     /// paid_on, mode, reference, challan), <c>fees_total</c>;</item>
     /// <item><c>licence.*</c> and <c>document.*</c>: number, name, issued_on, valid_from, valid_to, status, valid, version,
     /// earlier_number, values.&lt;key&gt; (carried values);</item>
@@ -76,16 +77,10 @@ namespace ATOGRegistration.Licensing.Services
 
             var approvals = new JsonArray();
             foreach (var approval in (snapshot["approvals"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
-                approvals.Add(new JsonObject
-                {
-                    ["step"] = Copy(approval["step"]),
-                    ["action"] = Copy(approval["action"]),
-                    ["by"] = Copy(approval["by"]),
-                    ["on"] = Copy(approval["on"]),
-                    ["remarks"] = Copy(approval["remarks"])
-                });
+                approvals.Add(Approval(approval));
             model["last_approval"] = approvals.Count > 0 ? Copy(approvals[^1]) : null;
             model["approvals"] = approvals;
+            model["final_approval"] = snapshot["finalApproval"] is JsonObject final ? Approval(final) : null;
 
             var fees = new JsonArray();
             var total = 0m;
@@ -110,6 +105,33 @@ namespace ATOGRegistration.Licensing.Services
             model["document"] = Header(document ?? licence);
             return model;
         }
+
+        /// <summary>Who approved a snapshot's application finally, and when (UTC); null when not known (an older snapshot).</summary>
+        public static (string UserId, DateTime On)? FinalApprover(string? snapshotJson) =>
+            Parse(snapshotJson)["finalApproval"] is JsonObject final
+                && final["byId"] is JsonValue id && id.TryGetValue<string>(out var userId) && userId.Length > 0
+                && final["on"] is JsonValue on && on.TryGetValue<DateTime>(out var date)
+                ? (userId, date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date) : null;
+
+        /// <summary>Puts the final approver's images (data URIs; null: none) into the model.</summary>
+        public static void SetSignature(JsonObject model, string? signature, string? stamp)
+        {
+            if (signature == null && stamp == null)
+                return;
+            if (model["final_approval"] is not JsonObject final)
+                model["final_approval"] = final = new JsonObject();
+            final["signature"] = signature;
+            final["stamp"] = stamp;
+        }
+
+        private static JsonObject Approval(JsonObject approval) => new()
+        {
+            ["step"] = Copy(approval["step"]),
+            ["action"] = Copy(approval["action"]),
+            ["by"] = Copy(approval["by"]),
+            ["on"] = Copy(approval["on"]),
+            ["remarks"] = Copy(approval["remarks"])
+        };
 
         /// <summary>A rule's field, from the model: "data.x", "reports.r.x", "application.type"; a bare name is a form answer.</summary>
         public static object? Resolve(JsonObject model, string field)

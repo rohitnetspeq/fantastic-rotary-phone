@@ -8,6 +8,7 @@ namespace ATOGRegistration.Infrastructure.Permissions
     ///   Permission.Manage – permissions, permission groups, role defaults, menus, and the people/roles they are given to.
     ///                       Whoever holds it can grant any key, themselves included: give it as carefully as Super Admin.
     ///   Branding.Manage   – Admin → Branding (site names, footer, logo)
+    ///   ApproverSignatures.Manage – the signatures and rubber stamps of all approvers
     ///   Applications.ViewAll – every application, not only those of the person's work and jurisdiction (no endpoint)
     /// These keys apply even to controllers listed in PermissionSettings:IgnoreControllers (Account, Permission), so the
     /// screens are never left open. A key changed in utblAppPermissions still takes precedence.
@@ -18,6 +19,7 @@ namespace ATOGRegistration.Infrastructure.Permissions
         public const string ManageBranding = PlatformPermissions.ManageBranding;
         public const string ViewAllApplications = PlatformPermissions.ViewAllApplications;
         public const string TakeOverApplications = PlatformPermissions.TakeOverApplications;
+        public const string ManageApproverSignatures = PlatformPermissions.ManageApproverSignatures;
 
         /// <summary>
         /// Keys code checks that no endpoint carries, with their name in the permission matrix: seeded as rows without a
@@ -34,7 +36,8 @@ namespace ATOGRegistration.Infrastructure.Permissions
             [ManagePermissions] = "Manage permissions",
             [ManageBranding] = "Manage branding",
             [ViewAllApplications] = "See all applications",
-            [TakeOverApplications] = "Take over applications (applicant's OTP)"
+            [TakeOverApplications] = "Take over applications (applicant's OTP)",
+            [ManageApproverSignatures] = "Upload approvers' signatures and stamps"
         };
 
         private static readonly Dictionary<string, string> ByAction = new(StringComparer.OrdinalIgnoreCase)
@@ -44,7 +47,11 @@ namespace ATOGRegistration.Infrastructure.Permissions
             ["Account.UserByID"] = ManagePermissions,
             ["SiteBranding.Save"] = ManageBranding,
             ["ApplicationHandover.SendCode"] = TakeOverApplications,
-            ["ApplicationHandover.Verify"] = TakeOverApplications
+            ["ApplicationHandover.Verify"] = TakeOverApplications,
+            ["ApproverSignatures.List"] = ManageApproverSignatures,
+            ["ApproverSignatures.Get"] = ManageApproverSignatures,
+            ["ApproverSignatures.Save"] = ManageApproverSignatures,
+            ["ApproverSignatures.Remove"] = ManageApproverSignatures
         };
 
         /// <summary>The key of a platform configuration endpoint, or null for any other.</summary>

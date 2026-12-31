@@ -29,5 +29,11 @@ namespace ATOGRegistration.Application.Helpers
         /// Take over). Give it to the VLE role.
         /// </summary>
         public const string TakeOverApplications = "Applications.TakeOver";
+
+        /// <summary>
+        /// Uploading the signatures and rubber stamps of all approvers, printed on the certificates they finally approve.
+        /// Its holder can change what any officer's certificates are signed with: give it to a particular administrator.
+        /// </summary>
+        public const string ManageApproverSignatures = "ApproverSignatures.Manage";
     }
 }

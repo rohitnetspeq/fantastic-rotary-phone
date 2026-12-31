@@ -35,6 +35,7 @@ namespace ATOGRegistration.Infrastructure.Data
         public DbSet<utblGenSiteBranding> utblGenSiteBrandings { get; set; } = null!;
         public DbSet<utblUserProfile> utblUserProfiles { get; set; } = null!;
         public DbSet<utblAppHandover> utblAppHandovers { get; set; } = null!;
+        public DbSet<utblAppUserSignature> utblAppUserSignatures { get; set; } = null!;
         public DbSet<utblFormBuilderFileAttachment> utblFormBuilderFileAttachments { get; set; } = null!;
 
         // Zones
