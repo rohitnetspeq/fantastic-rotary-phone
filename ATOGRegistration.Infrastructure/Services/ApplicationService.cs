@@ -291,7 +291,7 @@ namespace ATOGRegistration.Infrastructure.Services
                         .Fail("Invalid application user.");
                 }
                 var pageNumber = Math.Max(filter.PageNo, 1);
-                var pageSize = filter.PageSize is > 0 and <= 50 ? filter.PageSize : 10;
+                var pageSize = filter.PageSize is > 0 and <= 100 ? filter.PageSize : 10;
 
                 // Same visibility as the dashboard's beneficiary list (zone mapping for officers, everything for admins)
                 var query = await _applicationFilterService.GetApplicationQueryAsync();
@@ -312,13 +312,6 @@ namespace ATOGRegistration.Infrastructure.Services
                     query = query.Where(x => x.Application.GPUID == filter.GPU.Value);
                 }
 
-                if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
-                {
-                    var term = filter.SearchTerm.Trim();
-                    query = query.Where(x =>
-                        (x.Application.Name != null && x.Application.Name.Contains(term)) ||
-                        (x.Application.ApplicationNumber != null && x.Application.ApplicationNumber.Contains(term)));
-                }
 
                 var configuration = _services
     .GetRequiredService<IConfiguration>();
@@ -344,11 +337,12 @@ namespace ATOGRegistration.Infrastructure.Services
                 {
                     PageNumber = pageNumber,
                     PageSize = pageSize,
+                    SearchTerm = filter.SearchTerm?.Trim() ?? string.Empty,
                     SortBy = sortBy,
                     SortDescending = string.Equals(
-                        filter.SortDirection,
-                        "desc",
-                        StringComparison.OrdinalIgnoreCase)
+                    filter.SortDirection,
+                    "desc",
+                    StringComparison.OrdinalIgnoreCase)
                 };
 
                 var defaultQueue = string.IsNullOrWhiteSpace(listRequest.SortBy)
