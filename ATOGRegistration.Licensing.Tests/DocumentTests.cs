@@ -80,6 +80,23 @@ namespace ATOGRegistration.Licensing.Tests
             Assert.Equal($"<img src=\"{RenderedTemplate.ImagePlaceholder(0)}\"><img src=\"{RenderedTemplate.ImagePlaceholder(-1)}\"><img src=\"{DocumentModel.QrPlaceholder}\">", rendered.Html);
         }
 
+        [Fact]
+        public void The_final_approvers_signature_and_stamp_are_printed_where_the_template_puts_them()
+        {
+            const string body = "{% if final_approval.signature %}<img src=\"{{ final_approval.signature }}\">{% endif %}{% if final_approval.stamp %}stamp{% endif %}|{{ final_approval.by }}";
+            const string snapshot = """
+                { "approvals": [ { "by": "Clerk", "byId": "u2", "on": "2026-11-23T09:00:00" } ],
+                  "finalApproval": { "by": "Revenue Officer", "byId": "u1", "on": "2026-11-22T11:00:00" } }
+                """;
+            var model = DocumentModel.Build(snapshot, Licence, null);
+            Assert.Equal("|Revenue Officer", DocumentTemplateEngine.Parse(body).Render(model).Html);
+            DocumentModel.SetSignature(model, "data:image/png;base64,iVB+/w==", null);
+            Assert.Equal("<img src=\"data:image/png;base64,iVB+/w==\">|Revenue Officer", DocumentTemplateEngine.Parse(body).Render(model).Html);
+
+            Assert.Equal(("u1", new DateTime(2026, 11, 22, 11, 0, 0)), DocumentModel.FinalApprover(snapshot));
+            Assert.Null(DocumentModel.FinalApprover(Snapshot)); // recorded before final approvers were kept
+        }
+
         [Theory]
         [InlineData("{% if data.x %}open", "Line 1: '{% if %}' is not closed with '{% endif %}'.")]
         [InlineData("\n{{ data.x | shout }}", "Line 2: Unknown filter 'shout'")]
